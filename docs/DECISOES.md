@@ -1,0 +1,23 @@
+# Decisões
+
+## Fase 0
+
+- **Repositório `SoccerHTML`**, a pedido do autor. O nome do jogo continua provisório e mora em `src/config/app.ts`.
+- **TypeScript 6.0**, não 7: o `typescript-eslint` atual ainda não aceita a versão 7.
+- **Repositório público:** exigência do GitHub Pages no plano gratuito.
+
+## Fase 1
+
+- **O lance é simulado inteiro quando o dedo solta** e a cena reproduz a gravação. Motivos: replay idêntico, resultado salvo antes da animação, e robôs com as mesmas regras do jogador.
+- **Personagens por código.** Não achei pacote CC0 com chute e defesa de goleiro. O [Universal Animation Library do Quaternius](https://quaternius.com/packs/universalanimationlibrary.html) é CC0, mas só tem movimentos gerais. Além disso, a defesa só vale se a mão desenhada for a mão da física.
+- **Atributo 60 no laboratório.** Com 45 (início da carreira) o erro é grande demais para treinar o dedo. As metas do GDD são medidas com 45 e 85 na simulação. O painel muda o atributo.
+- **Erro com queda geométrica** entre 1,10 m (20) e 0,18 m (95), e caudas cortadas em 2 desvios. O GDD só fixa as pontas; assim cada ponto melhora a mira na mesma proporção e nenhum chute sai absurdo.
+- **Bola parada sem anel**, como a falta. O anel existe só com bola rolando e no rebote.
+- **O contato conta quando o dedo começa a se mover**, não quando encosta. Dá para apoiar o dedo e esperar o anel.
+- **Arraste que termina abaixo da linha do gol** prolonga a direção pelo chão até o gol. Um arraste curto manda a bola rasteira para o lado apontado.
+- **Força mínima automática:** se a força do gesto não chega ao gol, sobe só o necessário. Chute fraco sai lento e alto, mas chega.
+- **Na falta o goleiro demora 0,36 s a mais para reagir**, porque a barreira tapa a visão. Sem isso quase nenhuma falta entrava.
+- **O vento não entra na prévia.** O jogador compensa pela indicação na tela.
+- **Rebote dá um segundo chute, uma vez só.**
+- **O atleta some 0,1 s depois do contato** e volta na comemoração. Com a câmera baixa atrás da bola, o corpo taparia o voo.
+- **Clima por cenário:** parada de dia, rolando no fim de tarde, falta à noite. Chuva e estádio por divisão ficam para a carreira.
