@@ -1,0 +1,165 @@
+import { create } from 'zustand';
+import { ATLETA_LAB, criarSituacao } from '../core/cenarios';
+import { CHUTES, pontuar, situacaoDesafio, type Pontos } from '../core/desafio';
+import type { Atributos, Resultado, Situacao } from '../core/tipos';
+import { gravar, salvoInicial, type Marca, type Salvo } from '../save/local';
+import type { Fase, Palco } from '../scene/palco';
+import { som } from '../audio/som';
+
+export type Modo = 'primeiro' | 'desafio' | 'treino';
+export type Treino = 'parada' | 'rolando' | 'falta';
+export type Tela = 'jogo' | 'menu' | 'placar';
+
+interface Loja {
+  tela: Tela;
+  modo: Modo;
+  treino: Treino;
+  sit: Situacao | null;
+  fase: Fase;
+  seed: number;
+  marcas: Marca[];
+  /** Quantas marcas já podem aparecer (o resultado é salvo antes de ser visto). */
+  vistas: number;
+  gols: number;
+  tentativas: number;
+  resultado: Resultado | null;
+  pontos: Pontos | null;
+  bateuRecorde: boolean;
+  /** Recorde ao começar: o último chute pode ser gravado duas vezes, com o rebote. */
+  recordeAntes: { pontos: number; gols: number };
+  dica: { texto: string; n: number } | null;
+  semContexto: boolean;
+  arrastando: boolean;
+  salvo: Salvo;
+  atleta: Atributos;
+  nivelFixo: number | null;
+}
+
+export const useLoja = create<Loja>(() => ({
+  tela: 'jogo', modo: 'primeiro', treino: 'parada', sit: null, fase: 'vazio', seed: 0, marcas: [], vistas: 0, gols: 0, tentativas: 0,
+  resultado: null, pontos: null, bateuRecorde: false, recordeAntes: { pontos: 0, gols: 0 }, dica: null, semContexto: false, arrastando: false, salvo: salvoInicial(), atleta: { ...ATLETA_LAB }, nivelFixo: null,
+}));
+const { getState: ler, setState: por } = useLoja;
+
+let palco: Palco | null = null;
+export const definirPalco = (p: Palco | null) => { palco = p; };
+export const obterPalco = () => palco;
+
+const novaSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]!;
+
+function salvar(m: Partial<Salvo>): void {
+  const salvo = { ...ler().salvo, ...m };
+  por({ salvo });
+  void gravar(salvo);
+}
+
+function montar(s: Situacao): void {
+  const { atleta, nivelFixo } = ler();
+  const sit = nivelFixo === null ? s : { ...s, goleiro: { ...s.goleiro, nivel: nivelFixo } };
+  por({ sit, resultado: null, pontos: null, dica: null, arrastando: false, tela: 'jogo' });
+  palco?.montar(sit, atleta);
+}
+
+export function iniciar(salvo: Salvo): void {
+  por({ salvo });
+  aplicarOpcoes();
+  if (salvo.jaJogou) irParaMenu(); else primeiroChute();
+}
+
+export function primeiroChute(): void {
+  por({ modo: 'primeiro' });
+  const s = criarSituacao('parada', 2024, 12, 'direita');
+  montar({ ...s, bola: { x: -0.6, z: 15.5, vx: 0, vz: 0 }, goleiro: { nivel: 12, x: 0.75, z: 0.7 } });
+}
+
+export function comecarDesafio(continuar = false): void {
+  const d = ler().salvo.desafio;
+  const seed = continuar && d ? d.seed : novaSeed();
+  const marcas = continuar && d ? d.marcas : [];
+  por({ modo: 'desafio', seed, marcas, vistas: marcas.length, bateuRecorde: false, recordeAntes: { pontos: ler().salvo.recorde, gols: ler().salvo.recordeGols } });
+  if (!continuar) salvar({ desafio: null, jaJogou: true });
+  montar(situacaoDesafio(seed, marcas.length));
+}
+
+export function comecarTreino(t: Treino): void {
+  por({ modo: 'treino', treino: t, gols: 0, tentativas: 0 });
+  proximoTreino();
+}
+function proximoTreino(): void {
+  const { treino } = ler();
+  const seed = novaSeed();
+  montar(criarSituacao(treino, seed, 45 + (seed % 16)));
+}
+
+/** Ação principal depois de um lance. */
+export function proximo(): void {
+  const { modo, marcas, resultado } = ler();
+  som.toque();
+  if (modo === 'primeiro') { if (resultado?.gol) comecarDesafio(); else primeiroChute(); return; }
+  if (modo === 'treino') { proximoTreino(); return; }
+  if (marcas.length >= CHUTES) { por({ tela: 'placar' }); return; }
+  montar(situacaoDesafio(ler().seed, marcas.length));
+}
+
+export function repetirLance(): void { const s = ler().sit; if (s) montar(s.tipo === 'rebote' ? { ...s } : s); }
+
+export function irParaMenu(): void {
+  // Ao fundo, um lance parado; o menu cobre os toques.
+  montar(criarSituacao('parada', 31, 40, 'normal'));
+  por({ tela: 'menu' });
+}
+
+export const total = (m: readonly Marca[]) => m.reduce((s, x) => s + x.pontos, 0);
+export const totalGols = (m: readonly Marca[]) => m.filter((x) => x.gol).length;
+
+/** O índice em jogo é `vistas`: um rebote reescreve a mesma marca. */
+export function decidiu(r: Resultado): void {
+  const { modo, marcas, vistas, seed, salvo, recordeAntes: ra } = ler();
+  if (modo !== 'desafio') { if (!salvo.jaJogou) salvar({ jaJogou: true }); return; }
+  const antes = marcas.slice(0, vistas);
+  let seq = 0;
+  for (let i = antes.length - 1; i >= 0 && antes[i]!.gol; i--) seq++;
+  const p = pontuar(r, seq);
+  const novas = [...antes, { gol: r.gol, pontos: p.total }];
+  por({ marcas: novas });
+  if (novas.length < CHUTES) { salvar({ desafio: { seed, marcas: novas } }); return; }
+  const t = total(novas), g = totalGols(novas);
+  por({ bateuRecorde: t > ra.pontos });
+  salvar({ desafio: null, recorde: Math.max(t, ra.pontos), recordeGols: Math.max(g, ra.gols) });
+}
+
+export function mostrou(r: Resultado): void {
+  const { modo, marcas, gols, tentativas } = ler();
+  por({ resultado: r });
+  if (modo === 'treino') por({ gols: gols + (r.gol ? 1 : 0), tentativas: tentativas + 1 });
+  if (modo !== 'desafio') return;
+  const antes = marcas.slice(0, -1);
+  let seq = 0;
+  for (let i = antes.length - 1; i >= 0 && antes[i]!.gol; i--) seq++;
+  por({ vistas: marcas.length, pontos: pontuar(r, seq) });
+}
+
+export function mudarFase(fase: Fase): void { por({ fase }); }
+let nDica = 0;
+export function mostrarDica(texto: string): void { por({ dica: { texto, n: ++nDica } }); }
+export function mudarArraste(arrastando: boolean): void { por({ arrastando }); }
+export function mudarContexto(semContexto: boolean): void { por({ semContexto }); }
+
+export function opcao(k: keyof Salvo['opcoes']): void {
+  const o = ler().salvo.opcoes;
+  salvar({ opcoes: { ...o, [k]: !o[k] } });
+  aplicarOpcoes();
+  som.liberar();
+  som.toque();
+}
+
+export function aplicarOpcoes(): void {
+  const o = ler().salvo.opcoes;
+  som.calar(o.mudo);
+  if (!palco) return;
+  palco.reduzirMovimento = o.reduzir;
+  palco.folgaTempo = o.maisTempo ? 1.6 : 1;
+}
+
+export const definirAtleta = (a: Partial<Atributos>) => por({ atleta: { ...ler().atleta, ...a } });
+export const definirNivel = (n: number | null) => por({ nivelFixo: n });

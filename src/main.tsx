@@ -1,11 +1,11 @@
-import './ui/tokens.css';
+import '@fontsource/barlow-condensed/latin-600.css';
 import '@fontsource/barlow-condensed/latin-800.css';
+import './ui/tokens.css';
+import './ui/estilo.css';
 import { createRoot } from 'react-dom/client';
-import { APP } from './config/app';
+import { App } from './ui/App';
 
-createRoot(document.getElementById('app')!).render(
-  <main style={{ minHeight: '100dvh', display: 'grid', placeContent: 'center', textAlign: 'center', color: 'var(--papel)', font: '800 var(--t-manchete)/1 var(--fonte)' }}>
-    {APP.nome}
-    <small style={{ fontSize: 'var(--t-corpo)', color: 'var(--sol)', marginTop: 12 }}>O gramado está sendo cortado</small>
-  </main>,
-);
+// Zoom por pinça no iOS ignora o viewport.
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+
+createRoot(document.getElementById('app')!).render(<App />);

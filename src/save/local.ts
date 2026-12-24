@@ -1,0 +1,54 @@
+import { openDB, type IDBPDatabase } from 'idb';
+import { APP } from '../config/app';
+
+export interface Marca { gol: boolean; pontos: number }
+export interface Salvo {
+  schemaVersion: 1;
+  jaJogou: boolean;
+  recorde: number;
+  recordeGols: number;
+  opcoes: { mudo: boolean; reduzir: boolean; maisTempo: boolean };
+  /** Desafio em andamento: a seed refaz os dez lances. */
+  desafio: { seed: number; marcas: Marca[] } | null;
+}
+
+export function salvoInicial(reduzir = false): Salvo {
+  return { schemaVersion: 1, jaJogou: false, recorde: 0, recordeGols: 0, opcoes: { mudo: false, reduzir, maisTempo: false }, desafio: null };
+}
+
+/** Aceita só o que reconhece; dado estranho volta ao padrão em vez de quebrar. */
+export function validar(x: unknown, padrao = salvoInicial()): Salvo {
+  if (typeof x !== 'object' || x === null || (x as Salvo).schemaVersion !== 1) return padrao;
+  const s = x as Partial<Salvo>;
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0);
+  const d = s.desafio;
+  const ok = d && typeof d.seed === 'number' && Array.isArray(d.marcas) && d.marcas.length < 10 &&
+    d.marcas.every((m) => typeof m?.gol === 'boolean' && typeof m.pontos === 'number');
+  return {
+    schemaVersion: 1,
+    jaJogou: s.jaJogou === true,
+    recorde: num(s.recorde),
+    recordeGols: num(s.recordeGols),
+    opcoes: { ...padrao.opcoes, ...(s.opcoes ?? {}) },
+    desafio: ok ? d : null,
+  };
+}
+
+let db: Promise<IDBPDatabase> | null = null;
+const abrir = () => (db ??= openDB(APP.slug, 1, { upgrade: (d) => { d.createObjectStore('kv'); } }));
+
+export async function carregar(padrao: Salvo): Promise<Salvo> {
+  try {
+    return validar(await (await abrir()).get('kv', 'estado'), padrao);
+  } catch {
+    return padrao; // aba anônima ou armazenamento bloqueado: joga sem salvar
+  }
+}
+
+export async function gravar(s: Salvo): Promise<void> {
+  try {
+    await (await abrir()).put('kv', s, 'estado');
+  } catch {
+    db = null;
+  }
+}

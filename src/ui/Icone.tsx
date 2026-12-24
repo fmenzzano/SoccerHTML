@@ -1,0 +1,19 @@
+const D: Record<string, string> = {
+  som: 'M4 9v6h4l5 4V5L8 9zM16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12',
+  mudo: 'M4 9v6h4l5 4V5L8 9zM16.5 9.5l5 5M21.5 9.5l-5 5',
+  casa: 'M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6',
+  ajuste: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5',
+  x: 'M6 6l12 12M18 6L6 18',
+  bola: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8.5l3.6 2.6-1.4 4.2H9.8l-1.4-4.2zM12 3v5.5M20.5 9.5l-4.9 1.6M17.5 19l-3.3-3.7M6.5 19l3.3-3.7M3.5 9.5l4.9 1.6',
+  taca: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 5 3.5 5M17 6h3c0 3-1 5-3.5 5M12 14v4M8 20h8',
+  seta: 'M3 12h17M14 6l6 6-6 6',
+  parada: 'M3 20h18M12 9a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 3v3M5 5l2 2M19 5l-2 2',
+  rolando: 'M2 20h20M15 8a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM2 9h6M4 13h3M3 5h9',
+  falta: 'M3 21V9M8 21V9M13 21V9M3 6.5v0M8 6.5v0M13 6.5v0M17 21c5-6 5-12-1-17M16 4l5 0M16 4l1 5',
+};
+export function Icone({ nome }: { nome: string }) {
+  return <svg className="icone" viewBox="0 0 24 24" aria-hidden="true"><path d={D[nome]} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+}
+export function Continuar({ texto, aoTocar }: { texto: string; aoTocar: () => void }) {
+  return <button className="principal" onClick={aoTocar}>{texto}</button>;
+}
