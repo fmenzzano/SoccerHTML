@@ -107,9 +107,18 @@
 - **Não há revenda**, combinado com o autor; a janela avisa.
 
 ## Visual do jogador e luxo
-- **Cabelo, barba, brinco, faixa, camisa e manga são grátis** e aparecem no avatar e em campo. O que custa dinheiro é só para a foto do Perfil e não mexe no jogo.
+- **Pele, cabelo, barba, camisa e manga são grátis.** Faixa, tiara, bandana, brinco, munhequeira e luvas se compram no próprio editor, uma vez só. Quem já usava continua dono. Nada disso mexe na habilidade.
 - **Enfeites do seu jogador em malhas próprias** (`src/scene/enfeites.ts`), fora das instanciadas: é um atleta só, e o resto do elenco não paga por isso.
 - **O texto da faixa vai na testa e na nuca**, porque a câmera do chute fica atrás.
 - **Companhia é relacionamento, não item de loja**, e só a partir dos 18 anos do personagem.
 - **Luxo não tem conta mensal nem revenda**: paga uma vez e escolhe o que aparece.
 - **Carros e casas redesenhados** em quadro largo, com vidro, brilho, rodas e sombra; os desenhos antigos eram pequenos demais para ter detalhe.
+
+## Campinho, gols e meio-campo
+- **O campinho é uma encenação contínua em canvas** (`src/ui/jogada.ts`), separada do relógio. Antes cada minuto dava um destino novo às bolinhas: elas andavam 0,3 s e ficavam paradas até o minuto seguinte, e isso era a travada.
+- **O minuto de jogo grava com até 3 s de atraso.** A carreira cresceu com a Europa (de 9 para 35 KB) e era escrita inteira a cada minuto. Lance aberto, resultado de lance e fim de jogo continuam gravando na hora; o sorteio tem semente, então voltar alguns minutos não muda o destino.
+- **O placar vira quando a bola entra**, 1,25 s depois do minuto do gol, com vinheta na cor de quem marcou. A narração espera junto, para não contar antes.
+- **O time marca mais sem você** (`golsTime` 0,45 para 0,8) e o rival também (1,05 para 1,2), para a taxa de vitórias não mudar.
+- **Passe e drible no meio-campo não terminam em chute:** o acerto solta um ataque do time no minuto seguinte, o erro abre contra-ataque.
+- **O fim de jogo segue sozinho em 3,5 s**, com o botão se enchendo; tocar vai na hora.
+- **O pedido de aumento é decidido e gravado antes da cena**: fechar a janela não muda a resposta.
