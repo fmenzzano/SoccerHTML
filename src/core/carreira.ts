@@ -5,7 +5,7 @@ import { RODADAS, caiEm, classificar, golsDoCraque, lancarPlacar, novoMundo, pla
 import { craque, nota, novaPartida, partesDaNota, passou, placarPenaltis, type ItemNota, type Numeros, type Partida, type Peso, type Posicao } from './partida';
 import { Rng, derivar } from './rng';
 import type { Atributos } from './tipos';
-import { conferir, somar, type Marcas } from './conquistas';
+import { conferir, somar, type Marcas, contarLances } from './conquistas';
 import { BICHO, DATAS, FASES, campeao, chaveDe, clubeDe, novaCopa, novoPlayoff, passarFase, passarPlayoff, quemSobe, simularPlayoffs, soma, type Confronto, type Copa, type Playoff } from './copa';
 import { BICHO_LIB, BICHO_MUNDIAL, BRASIL_2027, DATAS_LIB, FASES_LIB, GRUPOS, campeaoLib, hojeNaLiberta, novaLiberta, novoMundial, passarLiberta, vagasBrasil, vivoNaLib, type Liberta, type Mundial } from './liberta';
 import { aprenderEmCampo, progressoNovo, type Evoluiu, type Progresso } from './treino';
@@ -361,17 +361,12 @@ export function encerrarPartida(c0: Carreira): Carreira {
 
 function contarMarcas(c: Carreira, p: Partida, n: number, craqueEu: boolean, classico: boolean): void {
   const e = p.eu, ganhou = p.nos > p.eles;
-  somar(c, 'jogos'); somar(c, 'gols', e.gols); somar(c, 'assist', e.assist); somar(c, 'passes', e.passesCertos); somar(c, 'dribles', e.driblesCertos);
-  somar(c, 'faltas', e.faltas); somar(c, 'penaltis', e.penaltis);
+  somar(c, 'jogos'); contarLances(c, e);
   if (ganhou) somar(c, 'vitorias');
   if (ganhou && classico) somar(c, 'classicos');
-  if (e.gols >= 3) somar(c, 'triplos');
   if (n >= 10) somar(c, 'notas10');
   if (craqueEu) somar(c, 'craques');
   if (partesDaNota(p).some((x) => x.item === 'limpo')) somar(c, 'semErro');
-  c.jogosMarcando = e.gols > 0 ? c.jogosMarcando + 1 : 0;
-  c.marcas.maisGols = Math.max(c.marcas.maisGols ?? 0, e.gols);
-  c.marcas.seqGols = Math.max(c.marcas.seqGols ?? 0, c.jogosMarcando);
 }
 
 /** Camisa 10 e faixa de capitão vêm com tempo de casa e confiança, e podem ir embora. */

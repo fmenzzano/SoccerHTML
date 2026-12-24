@@ -1,4 +1,5 @@
 import type { Carreira } from './carreira';
+import type { Numeros } from './partida';
 
 export type Metal = 'bronze' | 'prata' | 'ouro' | 'lenda';
 export type Familia = 'gols' | 'passe' | 'partida' | 'clube' | 'vida';
@@ -56,6 +57,23 @@ escada('vida', 'torcida', (c) => c.torcida, (n) => `Leve a torcida a ${n}%`, [[9
 
 export const CONQUISTAS: readonly Conquista[] = L;
 export const conquista = (id: string) => CONQUISTAS.find((q) => q.id === id);
+
+/** O que os seus lances somam. Vale no fim do jogo e, durante ele, para avisar na hora. */
+export function contarLances(c: Carreira, e: Numeros): void {
+  somar(c, 'gols', e.gols); somar(c, 'assist', e.assist); somar(c, 'passes', e.passesCertos); somar(c, 'dribles', e.driblesCertos);
+  somar(c, 'faltas', e.faltas); somar(c, 'penaltis', e.penaltis);
+  if (e.gols >= 3) somar(c, 'triplos');
+  c.jogosMarcando = e.gols > 0 ? c.jogosMarcando + 1 : 0;
+  c.marcas.maisGols = Math.max(c.marcas.maisGols ?? 0, e.gols);
+  c.marcas.seqGols = Math.max(c.marcas.seqGols ?? 0, c.jogosMarcando);
+}
+/** Conquistas que o jogo em andamento já garantiu. Só entram na sala de troféus no apito final. */
+export function garantidas(c0: Carreira): string[] {
+  if (!c0.partida) return [];
+  const c = { ...c0, marcas: { ...c0.marcas } };
+  contarLances(c, c0.partida.eu);
+  return CONQUISTAS.filter((q) => !c0.conquistas.includes(q.id) && q.valor(c0) < q.meta && q.valor(c) >= q.meta).map((q) => q.id);
+}
 
 /** Guarda as que acabaram de ser cumpridas. Conquista ganha não se perde. */
 export function conferir(c: Carreira): Carreira {

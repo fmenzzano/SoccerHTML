@@ -14,7 +14,7 @@ export type Peso = 'comum' | 'importante' | 'decisivo';
 
 interface Chance { min: number; tipo: TipoChance; seed: number; /** Depois de dois erros seguidos a próxima vem mais limpa. */ alivio: boolean }
 export interface Linha { min: number; quem: 'nos' | 'eles' | 'neutro' | 'eu'; texto: number; tipo: TipoLinha; gol?: boolean }
-export type TipoLinha = 'inicio' | 'posse' | 'ataque' | 'perigo' | 'defesa' | 'golDeles' | 'golNosso' | 'intervalo' | 'fim' | 'chance' | 'meuGol' | 'minhaAssist' | 'errei' | 'bomPasse' | 'bomDrible' | 'quase'
+export type TipoLinha = 'inicio' | 'ritmo' | 'posse' | 'ataque' | 'perigo' | 'defesa' | 'golDeles' | 'golNosso' | 'intervalo' | 'fim' | 'chance' | 'meuGol' | 'minhaAssist' | 'errei' | 'bomPasse' | 'bomDrible' | 'quase'
   | 'penaltis' | 'penNosso' | 'penNossoNao' | 'penDeles' | 'penDelesNao' | 'penMinha' | 'penMeu' | 'penMeuNao'
   | 'banco' | 'entrou' | 'golSobra' | 'contra' | 'golContra' | 'grito' | 'impedido';
 
@@ -72,8 +72,23 @@ const J = T.jogo;
 
 /** Quantos lances cabem no jogo, no ritmo de agora. */
 function lancesPrevistos(p: Partida): number {
-  const n = J.lances * J.ritmo[p.postura] * (1 + p.momento * J.momentoLances) * (0.82 + p.elenco * 0.003) + (p.peso === 'comum' ? 0 : 0.7) + (p.posicao === 'meio' ? 0.4 : 0);
-  return lim(n, J.minimo, J.maximo);
+  const n = J.lances * (1 + p.momento * J.momentoLances) * (0.82 + p.elenco * 0.003) + (p.peso === 'comum' ? 0 : 0.7) + (p.posicao === 'meio' ? 0.4 : 0);
+  return lim(n * J.ritmo[p.postura], J.minimo, J.maximo);
+}
+/** De quantos em quantos minutos costuma vir um lance seu, em passos de cinco. */
+export const minutosPorLance = (p: Partida) => Math.round(90 / lancesPrevistos(p) / 5) * 5;
+/** Texto que ainda não saiu neste jogo: anda pela lista em vez de sortear. */
+const textoNovo = (p: Partida, tipo: TipoLinha) => (p.seed % 97) + p.linhas.filter((l) => l.tipo === tipo).length;
+/** Trocar o empenho vale na hora: o tempo que falta para o próximo lance encolhe ou estica junto. */
+export function mudarPostura(p0: Partida, postura: Postura): Partida {
+  if (p0.fim || p0.disputa || postura === p0.postura) return p0;
+  const p: Partida = { ...p0, postura }, agora = Math.max(p.min, p.entra);
+  p.prox = agora + Math.max(0, p.prox - agora) * (J.ritmo[p0.postura] / J.ritmo[postura]);
+  if (p.min < p.entra || p.aberta !== null) return p;
+  // Só a última troca seguida fica na narração.
+  const antes = p.linhas.at(-1)?.tipo === 'ritmo' ? p.linhas.slice(0, -1) : p.linhas;
+  p.linhas = [...antes, { min: p.min, quem: 'eu', tipo: 'ritmo', texto: ['poupar', 'normal', 'tudo'].indexOf(postura) }];
+  return p;
 }
 const vao = (p: Partida, rng: Rng) => Math.max(5, Math.round((88 / lancesPrevistos(p)) * rng.entre(0.72, 1.28)));
 
@@ -106,7 +121,7 @@ const pesoMomento = (p: Partida) => lim(1.25 - (p.forcaDeles - 45) * 0.012, 0.75
 /** Energia por minuto no empenho e na posição de agora. */
 export const gastoPorMinuto = (p: Partida, postura = p.postura) => J.gasto[postura] * J.esforco[p.posicao];
 /** Com quanta energia você deve acabar se seguir assim, contando os lances que costumam vir. */
-export const energiaNoFim = (p: Partida) => Math.max(0, p.energia - (gastoPorMinuto(p) + J.gastoLance * J.lancesMinuto * J.ritmo[p.postura]) * Math.max(0, 90 - Math.max(p.min, p.entra)));
+export const energiaNoFim = (p: Partida) => Math.max(0, p.energia - (gastoPorMinuto(p) + (J.gastoLance * lancesPrevistos(p)) / 90) * Math.max(0, 90 - Math.max(p.min, p.entra)));
 
 /** Gols esperados por minuto, sem contar os seus lances. */
 export function riscos(p: Partida): { nosso: number; deles: number } {
@@ -123,7 +138,7 @@ export function avancar(p0: Partida): Partida {
   if (p0.disputa) return cobrar(p0);
   const p: Partida = { ...p0, min: p0.min + 1, linhas: p0.linhas };
   const rng = new Rng(derivar(p.seed, 1000 + p.min));
-  const linha = (quem: Linha['quem'], tipo: TipoLinha, gol = false) => { p.linhas = [...p.linhas, { min: p.min, quem, tipo, texto: rng.inteiro(0, 99), ...(gol ? { gol } : {}) }]; };
+  const linha = (quem: Linha['quem'], tipo: TipoLinha, gol = false) => { p.linhas = [...p.linhas, { min: p.min, quem, tipo, texto: textoNovo(p, tipo), ...(gol ? { gol } : {}) }]; };
   if (p.min > p.entra) p.energia = Math.max(0, p.energia - gastoPorMinuto(p));
   if (p.entra && p.min === p.entra) { linha('eu', 'entrou'); return p; }
   p.momento *= 0.985;
@@ -148,9 +163,11 @@ export function avancar(p0: Partida): Partida {
     return p;
   }
   if (p.min === 45) linha('neutro', 'intervalo');
-  else if (rng.next() < 0.3) {
-    const nosso = p.bola > 0, forte = Math.abs(p.bola) > 0.55;
-    linha(nosso ? 'nos' : 'eles', forte ? (rng.next() < 0.6 ? 'perigo' : 'defesa') : rng.next() < 0.5 ? 'posse' : 'ataque');
+  else {
+    // Ataque narrado tem desfecho no minuto seguinte, do mesmo time: a narração conta uma jogada, não frases soltas.
+    const u = p.linhas.at(-1)!, segue = u.tipo === 'ataque' && u.min === p.min - 1;
+    if (segue) { p.bola = u.quem === 'nos' ? 0.75 : -0.75; linha(u.quem, rng.next() < 0.5 ? 'perigo' : 'defesa'); }
+    else if (rng.next() < J.narra) linha(p.bola > 0 ? 'nos' : 'eles', rng.next() < 0.3 ? 'posse' : 'ataque');
   }
   return fechar(p, linha);
 }
@@ -202,8 +219,7 @@ export function aplicarLance(antes: Partida, etapas: readonly Etapa[]): Partida 
   const p: Partida = { ...antes, eu: { ...antes.eu }, linhas: [...antes.linhas], aberta: null };
   // Cobrança da disputa decide a vaga, mas não conta como gol do jogo.
   if (p.disputa) { const gol = etapas.some((e) => e.tipo === 'chute' && e.gol); return anotar(p, 'nos', gol, gol ? 'penMeu' : 'penMeuNao', p.seed % 97); }
-  const rng = new Rng(derivar(p.seed, 5000 + p.min));
-  const linha = (tipo: TipoLinha, gol = false) => p.linhas.push({ min: p.min, quem: 'eu', tipo, texto: rng.inteiro(0, 99), ...(gol ? { gol } : {}) });
+  const linha = (tipo: TipoLinha, gol = false) => p.linhas.push({ min: p.min, quem: 'eu', tipo, texto: textoNovo(p, tipo), ...(gol ? { gol } : {}) });
   const tipo = antes.aberta === null ? null : antes.chances[antes.aberta]?.tipo;
   let m = 0, errou = false;
   etapas.forEach((e, i) => {

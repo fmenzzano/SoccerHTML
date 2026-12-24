@@ -83,8 +83,9 @@ describe('carreira', () => {
   it('narração usa o artigo do clube', () => {
     const v = { eles: 'Ferroviária', nos: 'Flamengo', time: 'Flamengo', rival: 'Dudu', eu: 'Tião', nome: 'Dudu', colega: 'Alê' };
     expect(textoLinha('golDeles', 0, v)).toBe('Gol da Ferroviária. Dudu não perdoa.');
-    expect(textoLinha('posse', 0, v)).toBe('O Flamengo toca de lado, sem pressa.');
-    expect(textoLinha('posse', 3, v)).toBe('Lateral cobrado curto pelo Flamengo.');
+    expect(textoLinha('posse', 2, v)).toBe('O Flamengo esfria a partida e chama o adversário.');
+    expect(textoLinha('ataque', 1, v)).toBe('Escanteio para o Flamengo. A área está cheia...');
+    expect(textoLinha('ataque', 3, v)).toBe('Roubada de bola! O Flamengo parte com três contra dois...');
     expect(textoLinha('inicio', 0, v)).toBe('Bola rolando! Flamengo e Ferroviária em campo.');
   });
   it('gol rende dinheiro, e a carreira acaba na idade certa', () => {
@@ -240,7 +241,7 @@ describe('partida justa', () => {
     for (let s = 0; s < 60; s++) {
       let p: Partida = { ...K.comecarPartida(nova(2, s)).partida!, postura: 'poupar', elenco: 0 };
       while (!p.fim) { p = avancar(p); if (p.aberta !== null) p = aplicarLance(p, [chute(false)]); }
-      expect(p.chances.length).toBeGreaterThanOrEqual(3);
+      expect(p.chances.length).toBeGreaterThanOrEqual(2);
     }
   });
   it('entrosamento deixa o chute mais perto do gol', () => {
