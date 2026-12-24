@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { criarSituacao } from '../src/core/cenarios';
 import { LEVE, arrastar, fase } from './apoio';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -140,4 +141,25 @@ test('sem o arquivo do corpo o jogo abre com o boneco simples e troca quando a i
   await page.evaluate("window.__jogo.pratica.praticar('falta')");
   await fase(page, 'mira');
   expect(await J(page, 'palco.modelo !== null')).toBe(true);
+});
+
+test('câmera do chute fica parada, e a bola não sai da tela no voo nem no replay', async ({ page }) => {
+  await page.goto(`./?teste=1${LEVE}`); await fase(page, 'mira');
+  const casos = Array.from({ length: 8 }, (_, i) => ({ s: criarSituacao(i % 2 ? 'falta' : 'parada', 100 + i, 60), x: (i % 4) * 1.6 - 2.4 }));
+  const r = await page.evaluate(`(() => {
+    const q = window.__jogo.palco, v = q.cam.position.clone(), a = {}; cancelAnimationFrame(q.raf); q.r.render = () => {};
+    for (const n of ['finalizacao', 'forca', 'efeito', 'passe', 'drible', 'velocidade', 'mentalidade']) a[n] = 75;
+    return ${JSON.stringify(casos)}.map((k) => {
+      q.montar(k.s, a); q.mudar('mira'); q.tempoJogo = 0; q.posicionarCamera(0);
+      q.chutar({ alvoX: k.x, alvoY: 1.9, forca: 0.7, efeito: 0.2, contato: 'perfeito', atrasoContato: 0, cavadinha: false, tempoJogo: 0 });
+      const p = q.cam.position.clone(), bate = q.grav.eventos.find((e) => ['bloqueio', 'corpo', 'espalmada', 'trave'].includes(e.tipo)); let andou = 0, fora = 0, voo = 0;
+      for (let n = 0; n < 500 && q.fase !== 'fim'; n++) {
+        q.passo(1 / 60); v.copy(q.bola.position).project(q.cam); const some = v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1;
+        if (q.fase === 'replay' && some) fora++;
+        if (q.fase === 'voo' && (!bate || q.tVoo < bate.t)) { voo++; andou = Math.max(andou, q.cam.position.distanceTo(p)); if (some) fora++; }
+      }
+      return { andou, fora, voo };
+    });
+  })()`) as { andou: number; fora: number; voo: number }[];
+  for (const x of r) { expect(x.voo).toBeGreaterThan(5); expect(x.andou).toBeLessThan(0.05); expect(x.fora).toBe(0); }
 });

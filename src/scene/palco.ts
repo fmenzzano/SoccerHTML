@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { T, porAtributo } from '../config/tuning';
+import { CAMPO } from '../core/campo';
 import { DT, RAIO_BOLA } from '../core/campo';
 import { criarRebote } from '../core/cenarios';
 import { chao, forcas, novaBola } from '../core/fisica';
 import { lerGesto, type Gesto, type Ponto } from '../core/gesto';
-import { PASSO_QUADRO, avaliarContato, bolaEm, defensorEm, lancar, novaGravacao, simular } from '../core/lance';
+import { MAX_QUADROS, PASSO_QUADRO, avaliarContato, bolaEm, defensorEm, lancar, novaGravacao, simular } from '../core/lance';
 import { Rng } from '../core/rng';
 import { companheiroEm, impedido, lancarPasse, linhaImpedimento, mandarCorrer, simularPasse } from '../core/passe';
 import { DRIBLES, bolaNaFinta, depoisDoDrible, janelaDrible, ladoDaSaida, sabe, type NomeDrible } from '../core/drible';
@@ -51,6 +52,8 @@ const JUNTAS_POSE = ['pelve', 'peito', 'cabeca', 'maoE', 'maoD', 'peE', 'peD', '
 const DPRS = [2, 1.5, 1.2, 1];
 /** Segundos da gravação que cabem no tempo do golpe (`T.tempo.atrasoChute`) e quanto ela acelera depois do contato. */
 const PASSADA_GRAVADA = 0.27, SEGUE_CHUTE = 1.6;
+/** Câmera do chute quando a bola sairia da tela: até quantos metros recua e a que velocidade, em m/s. */
+const RECUO = { max: 7, vel: 13 };
 const MAX = 8; // atleta, goleiro e até seis defensores
 
 export class Palco {
@@ -122,7 +125,9 @@ export class Palco {
 
   private quadro: Quadro = { x: 0, y: 2, z: 24, ox: 0, oy: 1, oz: 0, fov: 45 };
   private olhar = new THREE.Vector3();
-  private alvoCam = new THREE.Vector3();
+  private tFim = 0;
+  private origemReplay = { x: 0, z: 20 };
+  private recuos = new Float32Array(MAX_QUADROS);
   private alvoOlhar = new THREE.Vector3();
 
   private raf = 0;
@@ -505,6 +510,10 @@ export class Palco {
     // Momento em que o desfecho fica claro para quem assiste.
     const ultimo = (...t: Evento['tipo'][]) => this.grav.eventos.findLast((e) => t.includes(e.tipo))?.t;
     this.tMarco = ultimo('gol', 'fora', 'encaixe') ?? Math.max(0, this.res.duracao - 0.45);
+    // Bola que bateu em alguém e foi embora: não espera ela parar lá longe.
+    this.tFim = this.res.duracao;
+    const bateu = ultimo('bloqueio', 'corpo', 'espalmada', 'trave');
+    if (!s.companheiros && !this.res.gol && !this.res.rebote && !this.res.continua && bateu !== undefined && bateu + 0.75 < this.tFim) { this.tFim = bateu + 0.75; this.tMarco = Math.min(this.tMarco, bateu + 0.4); }
     this.rastro.limpar(); this.rastro.forca(c.forca);
     if (this.debug) this.desenharTrajetoria();
     this.mudar('golpe');
@@ -644,13 +653,14 @@ export class Palco {
           som.chute(f); vibrar(12 + 18 * f); this.squash = 1; this.tremor = Math.max(this.tremor, f * 0.35);
           som.perigo(0.8); this.estadio.animo = 0.5;
           this.mudar('voo');
+          if (!s.companheiros) { const o = bolaEm(s, this.res!.comando.tempoJogo); enquadrar(o.x, o.z, this.cam.aspect, this.quadro); this.medirRecuo(); }
         }
         break;
       case 'voo': {
         this.tVoo += dt;
         this.dispararEventos(false);
         if (this.tVoo >= this.tMarco) this.mostrarSeFinal();
-        if (this.tVoo >= this.res!.duracao) this.depoisDoVoo();
+        if (this.tVoo >= this.tFim) this.depoisDoVoo();
         break;
       }
       case 'festa':
@@ -661,6 +671,7 @@ export class Palco {
             this.tVoo = Math.max(0, g - 0.75); this.proxEvento = 0;
             while (this.proxEvento < this.grav.eventos.length && this.grav.eventos[this.proxEvento]!.t < this.tVoo) this.proxEvento++;
             this.rastro.limpar(); this.confete.pontos.visible = false;
+            { const o = Math.min(this.grav.n - 1, Math.floor(this.tVoo / DT)) * PASSO_QUADRO; this.origemReplay = { x: this.grav.quadros[o]!, z: Math.max(4, this.grav.quadros[o + 2]!) }; }
             this.mudar('replay'); this.posicionarCamera(0);
           } else this.encerrar();
         }
@@ -819,8 +830,9 @@ export class Palco {
       else if (f === 'finta' && !arranca) { g.tipo = 'corte'; g.lado = this.fugiu; g.t = 0.12 + fk * 0.62; g.inclina = this.fugiu * (fk < 0.22 ? -0.3 * Math.sin((fk / 0.22) * Math.PI) : 0.3 * Math.sin(((fk - 0.22) / 0.78) * Math.PI)); g.giro = giro - this.fugiu * Math.sin(fk * Math.PI) * 0.4; }
       if (antes || s.companheiros) g.olha = b;
     }
-    // Depois do contato o corpo sairia na frente da bola: a câmera "passa" por ele.
-    if (f === 'voo' && !s.companheiros && !this.reduzirMovimento && (nv ? Math.hypot(this.cam.position.x - p.pelve.x, this.cam.position.z - p.pelve.z) < 1.9 || this.cam.position.z < p.pelve.z : this.tFase > 0.1)) e.esconder(0);
+    // No replay a câmera fica por cima do ombro: só a bola e o gol interessam.
+    if (f === 'replay' && !s.companheiros) e.esconder(0);
+    else if (f === 'voo' && !s.companheiros && !this.reduzirMovimento && (nv ? Math.hypot(this.cam.position.x - p.pelve.x, this.cam.position.z - p.pelve.z) < 1.9 || this.cam.position.z < p.pelve.z : this.tFase > 0.1)) e.esconder(0);
     else {
       if (f !== this.faseDesenhada) { this.faseDesenhada = f; this.tTroca = 0; for (const j of JUNTAS_POSE) this.poseTroca[j].copy(this.poseAntes[j]); }
       this.tTroca += dt;
@@ -919,6 +931,25 @@ export class Palco {
     this.aplicarQuadro(1);
   }
 
+  /**
+   * Quanto a câmera recua, no próprio eixo, em cada quadro da gravação para a bola caber na tela.
+   * Quase sempre é zero. No desvio que volta para o meio, ela sai antes e devagar, e não vai e vem.
+   */
+  private medirRecuo(): void {
+    const g = this.grav, q = this.quadro, r = this.recuos, tv = Math.tan((q.fov * Math.PI) / 360) * 0.92, th = tv * this.cam.aspect, passo = RECUO.vel * DT;
+    const f = new THREE.Vector3(q.ox - q.x, q.oy - q.y, q.oz - q.z).normalize(), d = new THREE.Vector3(0, 1, 0).cross(f).normalize(), c = new THREE.Vector3().crossVectors(f, d);
+    for (let i = 0; i < g.n; i++) {
+      const o = i * PASSO_QUADRO; V.set(g.quadros[o]! - q.x, g.quadros[o + 1]! - q.y, g.quadros[o + 2]! - q.z);
+      r[i] = Math.min(RECUO.max, Math.max(0, Math.abs(V.dot(d)) / th - V.dot(f), Math.abs(V.dot(c)) / tv - V.dot(f)));
+    }
+    for (let i = g.n - 2; i >= 0; i--) r[i] = Math.max(r[i]!, r[i + 1]! - passo);
+    // Antes de a bola bater em alguém a câmera não se mexe: entregaria o desfecho.
+    const bate = g.eventos.find((e) => e.tipo === 'bloqueio' || e.tipo === 'corpo' || e.tipo === 'espalmada' || e.tipo === 'trave')?.t ?? 0;
+    for (let i = 0; i < g.n && i * DT <= bate; i++) r[i] = 0;
+    r[0] = 0;
+    for (let i = 1; i < g.n; i++) r[i] = Math.max(r[i - 1]!, Math.min(r[i]!, r[i - 1]! + passo * 1.6));
+  }
+
   private aplicarQuadro(k: number): void {
     const q = this.quadro;
     this.cam.position.lerp(V.set(q.x, q.y, q.z), k);
@@ -945,26 +976,22 @@ export class Palco {
       this.aplicarQuadro(this.suave ? 1 - Math.exp(-dt * 11) : 1);
     } else if (f === 'replay') {
       const l = this.ladoReplay;
-      this.cam.position.set(l * 7.6, 2.7, 9.2);
-      this.olhar.set(b.x * 0.4, 1.0 + b.y * 0.25, Math.min(5, b.z) * 0.45 - 0.5);
-      this.cam.fov = 56;
+      // Parada atrás de onde a bola vem, mais baixa e fechada no gol que a do chute.
+      const o = this.origemReplay, d = Math.hypot(o.x, o.z), ux = o.x / d, uz = o.z / d, r = d + 8;
+      this.cam.position.set(ux * r + uz * l * 1.6, 3, uz * r - ux * l * 1.6);
+      this.olhar.set(0, 0.7, 0);
+      this.cam.fov = (Math.atan((CAMPO.golLargura * uz) / 0.74 / 2 / r / this.cam.aspect) * 360) / Math.PI;
     } else if (f === 'festa' && this.res!.gol && this.tFase > 0.45 && !this.reduzirMovimento) {
       const o = bolaEm(this.sit!, this.res!.comando.tempoJogo);
       const g = Math.atan2(o.x, o.z), k = this.tFase;
       this.cam.position.set(o.x + Math.sin(g) * 6.2 + 0.7, 1.15, o.z + Math.cos(g) * 6.2);
       this.olhar.set(o.x + Math.sin(g) * k * 0.85, 1.62, o.z + Math.cos(g) * k * 0.85);
       this.cam.fov = 48;
-    } else if (!this.reduzirMovimento && (f === 'voo' || (f === 'festa' && !this.res!.gol))) {
-      // Com o atleta novo a câmera espera a perna subir antes de ir atrás da bola.
-      const z = this.modelo && f === 'voo' && this.tFase < 0.1 ? this.cam.position.z : Math.max(12.5, Math.min(this.cam.position.z, b.z + 6.5));
-      this.alvoCam.set(b.x * 0.55 * Math.min(1, z / 14), 2.1, z);
-      this.alvoOlhar.set(Math.max(-3, Math.min(3, b.x)) * 0.35, Math.max(1.1, Math.min(b.y, 5) * 0.45 + 0.5), 0);
-      const k = 1 - Math.exp(-dt * 5);
-      this.cam.position.lerp(this.alvoCam, k);
-      this.olhar.lerp(this.alvoOlhar, k);
-      const tv = 4.0 / this.cam.position.z / this.cam.aspect;
-      const fov = Math.min(68, (Math.atan(tv) * 360) / Math.PI);
-      this.cam.fov += (fov - this.cam.fov) * k;
+    } else if ((f === 'voo' || f === 'festa') && this.res!.duracao > 0) {
+      // Câmera parada: quem se mexe é a bola. O quadro só abre, devagar, se ela fosse sair dele.
+      const q = this.quadro, x = Math.max(0, Math.min(this.grav.n - 1.001, this.tVoo / DT)), i = Math.floor(x), abre = this.recuos[i]! + ((this.recuos[i + 1] ?? this.recuos[i]!) - this.recuos[i]!) * (x - i), v = V.set(q.x - q.ox, q.y - q.oy, q.z - q.oz).normalize();
+      this.cam.position.set(q.x + v.x * abre, q.y + v.y * abre, q.z + v.z * abre);
+      this.olhar.set(q.ox, q.oy, q.oz); this.cam.fov = q.fov;
     }
     this.cam.lookAt(this.olhar);
     if (this.tremor > 0) {
