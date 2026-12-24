@@ -18,6 +18,8 @@ import { Situacoes } from './Situacoes';
 import { Bola, Camisa } from './Camisa';
 import * as V from '../core/vida';
 import { overall } from '../core/jornada';
+import { avisos } from '../core/avisos';
+import { FATIA, artilharia, concorre, melhores, naLiga, valorPremio, type Lider, type TipoPremio } from '../core/premios';
 import { MARCAS } from '../data/vida';
 import { Atividade, Bens, Estrelas, MOTIVO, NovasConquistas, Semana, Trofeus, Treinos, Aviso } from './Atleta';
 import { Barra, Conta, Cresce, Falta, Folego } from './Barras';
@@ -105,7 +107,7 @@ export function Contrato() {
 const ABAS: [C.Aba, string, string][] = [['inicio', 'Início', 'casa'], ['perfil', 'Perfil', 'pessoa'], ['jornada', 'Jornada', 'subir'], ['tabela', 'Tabela', 'tabela'], ['loja', 'Loja', 'loja'], ['situacoes', 'Lances', 'apito']];
 export function Casa() {
   const c = useMinha()!, aba = C.useCarreira((s) => s.aba);
-  const b = clubeBase(c.clube);
+  const b = clubeBase(c.clube), novos = avisos(c);
   return (
     <div className="casa">
       <header className="cabeca">
@@ -118,14 +120,14 @@ export function Casa() {
       {aba === 'inicio' && <div className="gramado"><button onClick={() => C.irAba('proximo')}><span>Próximo jogo</span><Bola /></button></div>}
       <nav>{ABAS.map(([k, n, i]) => (
         <button key={k} aria-current={aba === k ? 'page' : undefined} onClick={() => (k === 'situacoes' ? P.abrirSituacoes('casa') : C.irAba(k))}><Icone nome={i} />{n}
-          {((k === 'perfil' && K.ATRIBUTOS.some((a) => c.pontos >= K.custoPonto(c.ficha[a]) && c.ficha[a] < 95)) || (k === 'jornada' && (c.propostas.length > 0 || (!!c.patrocinio && !c.patrocinio.ativo)))) && <u aria-label="novidade" />}
+          {novos.some((a) => a.aba === k) && <u aria-label="novidade" />}
         </button>))}</nav>
     </div>
   );
 }
 
 function Inicio() {
-  const c = useMinha()!, livres = V.livres(c);
+  const c = useMinha()!, livres = V.livres(c), novo = avisos(c)[0];
   const n = textoNoticia(c.noticia, c.nome, clubeBase(c.clube).nome, c.noticia.a ? clubeBase(c.noticia.a).nome : '', K.meuPais(c));
   return (
     <>
@@ -136,8 +138,8 @@ function Inicio() {
       </section>
       <button className="botao-semana" onClick={() => C.irAba('semana')}><Icone nome="agenda" /><span><b>Sua semana</b>{livres === 0 ? 'Tudo feito' : livres === 1 ? '1 espaço livre' : `${livres} espaços livres`}</span><i className="espacos" aria-hidden="true">{Array.from({ length: V.VIDA.espacos }, (_, i) => <i key={i} className={i < V.VIDA.espacos - livres ? 'usado' : ''} />)}</i></button>
       <CartaoPasso />
-      {c.propostas.length > 0 && <button className="alerta" onClick={() => C.irAba('jornada')}><b>{c.propostas.length === 1 ? 'Chegou proposta' : `${c.propostas.length} propostas`}</b>Ver quem quer você</button>}
-      {c.propostas.length === 0 && <article className="jornal"><h2>{n.titulo}</h2><p>{n.texto}</p></article>}
+      {novo && <button className="alerta" onClick={() => C.irAba(novo.aba, novo.secao)}><b>{novo.titulo}</b>{novo.texto}</button>}
+      {!novo && <article className="jornal"><h2>{n.titulo}</h2><p>{n.texto}</p></article>}
     </>
   );
 }
@@ -188,26 +190,45 @@ function Proximo() {
 function Tabela() {
   const c = useMinha()!;
   const minhaDiv = K.meuClube(c).div;
-  const pais = K.meuPais(c), br = pais === 'BR';
+  const pais = K.meuPais(c), br = pais === 'BR', novos = avisos(c), abre = C.useCarreira((x) => x.secao), [ver, setVer] = useState<'times' | 'gols' | 'notas'>(abre === 'gols' || abre === 'notas' ? abre : 'times');
+  useEffect(() => { C.marcarVisto('tabela', ver); }, [ver]);
   const [aba, setAba] = useState<Divisao | 'copa' | 'america' | 'champions'>(minhaDiv), div = aba === 'copa' || aba === 'america' || aba === 'champions' ? minhaDiv : aba;
   const abas = <div className={`grupo ${br ? 'cinco' : 'quatro'}`}>{[...divisoesDe(pais), 'copa' as const, br ? 'america' as const : 'champions' as const].map((d) => <button key={d} aria-pressed={d === aba} onClick={() => setAba(d)}><b>{d === 'copa' ? (pais === 'POR' ? 'Taça' : 'Copa') : d === 'america' ? 'América' : d === 'champions' ? 'Europa' : br ? SERIE(c, d) : d === 'A' ? '1ª div.' : '2ª div.'}</b></button>)}</div>;
   if (aba === 'copa') return <>{abas}<Copa /></>;
   if (aba === 'america') return <>{abas}<America /></>;
   if (aba === 'champions') return <>{abas}<Europa /></>;
   const t = classificar(c.clubes, div);
-  const art = [...c.clubes.filter((x) => x.div === div).map((x) => ({ n: nomeCraque(x.craque), id: x.id, g: x.gols, eu: false, astro: ehCraque(x.craque) })), ...(div === minhaDiv ? [{ n: c.nome, id: c.clube, g: c.temporada.gols - (c.temporada.fora ?? 0), eu: true, astro: false }] : [])].sort((a, b) => b.g - a.g || Number(b.eu) - Number(a.eu)).slice(0, 5);
   return (
     <>
       {abas}
+      <div className="grupo tres">{([['times', 'Times'], ['gols', 'Artilharia'], ['notas', 'Notas']] as const).map(([k, n]) => <button key={k} aria-pressed={ver === k} onClick={() => setVer(k)}><b>{n}</b>{novos.some((a) => a.aba === 'tabela' && a.secao === k) && <u aria-label="novidade" />}</button>)}</div>
+      {ver !== 'times' ? <Lideres c={c} div={div} tipo={ver} /> : <>
       {c.playoff && div === 'B' && <Playoffs />}
       <table><thead><tr><th>Clube</th><th>P</th><th>J</th><th>V</th><th>SG</th></tr></thead>
         <tbody>{t.map((x, i) => (
           <tr key={x.id} className={`${x.id === c.clube ? 'eu' : ''} ${div === 'A' && i < (br ? VAGAS_LIB : PAISES[pais].vagas) ? 'america' : sobeEm(div, i + 1, pais) ? 'sobe' : playoffEm(div, i + 1, pais) ? 'joga' : ''} ${caiEm(div, i + 1, t.length, pais) ? 'cai' : ''}`}>
             <td><i>{i + 1}</i><Escudo id={x.id} tam={20} />{clubeBase(x.id).nome}</td><td>{pontos(x)}</td><td>{x.j}</td><td>{x.v}</td><td>{x.gp - x.gc}</td></tr>))}</tbody></table>
       <p className="legenda">{div === 'A' && <span className="america">{br ? 'Libertadores' : 'Champions'}</span>}{div !== 'A' && <span className="sobe">Sobe</span>}{br && div === 'B' && <span className="joga">Playoff</span>}{(br ? div !== 'C' : div === 'A') && <span className="cai">Cai</span>}</p>
-      <h2>Artilharia</h2>
-      <ol className="artilharia">{art.map((a) => <li key={a.id + String(a.eu)} className={a.eu ? 'eu' : ''}><Escudo id={a.id} tam={20} />{a.n}{a.astro && <Icone nome="estrela" />}<b>{a.g}</b></li>)}</ol>
+      <h2>Quanto paga</h2>
+      <Paga div={div} clube={c.clube} tipos={['campeao', 'vice', 'terceiro', 'artilheiro', 'melhor']} /></>}
     </>
+  );
+}
+
+const NOTA2 = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const NOME_PREMIO: Record<TipoPremio, string> = { campeao: 'Campeão', vice: '2º lugar', terceiro: '3º lugar', acesso: 'Acesso', artilheiro: 'Artilheiro', melhor: 'Melhor jogador' };
+function Paga({ div, clube, tipos }: { div: Divisao; clube: string; tipos: (keyof typeof FATIA)[] }) {
+  return <ul className="paga">{tipos.map((t) => <li key={t}>{NOME_PREMIO[t]}<b>{dinheiro(valorPremio(t, div, clube))}</b></li>)}</ul>;
+}
+/** Artilheiros ou melhores notas. Se você não está entre os dez, a sua linha vem no fim. */
+function Lideres({ c, div, tipo }: { c: K.Carreira; div: Divisao; tipo: 'gols' | 'notas' }) {
+  const gols = tipo === 'gols', l = gols ? artilharia(c, div) : melhores(c, div), meu = l.findIndex((x) => x.eu), minha = K.meuClube(c).div === div;
+  const linha = (x: Lider, i: number) => <li key={`${x.id}${x.eu}`} className={x.eu ? 'eu' : ''}><i>{i + 1}</i><Escudo id={x.id} tam={22} /><span>{x.eu ? c.nome : nomeCraque(x.craque)}{!x.eu && ehCraque(x.craque) && <Icone nome="estrela" />}<small>{clubeBase(x.id).nome}</small></span><b>{gols ? x.v : NOTA2(x.v)}</b></li>;
+  return (
+    <><p>{gols ? 'Gols só neste campeonato. Quem termina na frente leva o prêmio de artilheiro.' : 'Média das notas neste campeonato. Quem termina na frente é o melhor jogador.'}</p>
+      {!gols && minha && naLiga(c).jogos > 0 && !concorre(c) && <p className="previsao banco">Você precisa jogar metade das rodadas para concorrer.</p>}
+      {l.length === 0 || l[0]!.v === 0 ? <p>O campeonato ainda vai começar. A lista aparece depois da primeira rodada.</p> : <ol className="artilharia lideres">{l.slice(0, 10).map(linha)}{meu >= 10 && linha(l[meu]!, meu)}</ol>}
+      <Paga div={div} clube={c.clube} tipos={[gols ? 'artilheiro' : 'melhor']} /></>
   );
 }
 
@@ -270,8 +291,9 @@ function Playoffs() {
 
 const SECOES = [['chuteiras', 'Chuteiras'], ['casa', 'Moradia'], ['carro', 'Carro'], ['luxo', 'Luxo']] as const;
 function Loja() {
-  const [s, setS] = useState<(typeof SECOES)[number][0]>('chuteiras');
-  return <><div className="grupo quatro">{SECOES.map(([k, n]) => <button key={k} aria-pressed={s === k} onClick={() => setS(k)}><b>{n}</b></button>)}</div>{s === 'chuteiras' ? <Chuteiras /> : s === 'luxo' ? <Luxos /> : <Bens tipo={s} />}</>;
+  const c = useMinha()!, abre = C.useCarreira((x) => x.secao), [s, setS] = useState<(typeof SECOES)[number][0]>(SECOES.find(([k]) => k === abre)?.[0] ?? 'chuteiras'), novos = avisos(c);
+  useEffect(() => { C.marcarVisto('loja', s); }, [s]);
+  return <><div className="grupo quatro">{SECOES.map(([k, n]) => <button key={k} aria-pressed={s === k} onClick={() => setS(k)}><b>{n}</b>{novos.some((a) => a.aba === 'loja' && a.secao === k) && <u aria-label="novidade" />}</button>)}</div>{s === 'chuteiras' ? <Chuteiras /> : s === 'luxo' ? <Luxos /> : <Bens tipo={s} />}</>;
 }
 /** Uma lista só, da mais simples à mais cara. */
 const RANQUE = [...CHUTEIRAS].sort((a, b) => a.preco - b.preco);
@@ -420,7 +442,7 @@ function Resultado({ c, r }: { c: K.Carreira; r: K.PosJogo }) {
     </>
   );
 }
-const GANHO: Record<K.TipoGanho, string> = { salario: 'Salário', gols: 'Gols', assist: 'Assistências', bicho: 'Bicho da vitória', patrocinio: 'Patrocínio', meta: 'Meta do patrocínio', contas: 'Contas da casa e do carro', titulo: 'Prêmio da temporada' };
+const GANHO: Record<K.TipoGanho, string> = { salario: 'Salário', gols: 'Gols', assist: 'Assistências', bicho: 'Bicho da vitória', patrocinio: 'Patrocínio', meta: 'Meta do patrocínio', contas: 'Contas da casa e do carro', titulo: 'Prêmio da colocação', artilheiro: 'Prêmio de artilheiro', melhor: 'Prêmio de melhor jogador' };
 /** De onde veio cada real, uma linha por vez. */
 function Extrato({ r }: { r: K.PosJogo }) {
   const l = r.extrato!, total = l.reduce((s, x) => s + x.valor, 0), fim = 400 + l.length * 260;
@@ -474,14 +496,16 @@ export function FimTemporada() {
       <Escudo id={h.clube} tam={84} />
       <h1>{f.titulo ? (f.div === 'A' && pais !== 'BR' ? `Campeão ${PAISES[pais].gentilico}!` : `Campeão da ${divisao(pais, f.div)}!`) : f.subiu ? f.playoff ? 'Subiu nos playoffs!' : 'Subiu de divisão!' : f.caiu ? 'Rebaixado' : `${f.pos}º lugar na ${divisao(pais, f.div)}`}</h1>
       <p>{f.titulo ? (f.subiu ? 'Taça no armário e vaga na divisão de cima.' : 'O país inteiro sabe o seu nome.') : f.subiu ? 'A cidade não dormiu.' : f.caiu ? 'Ano para esquecer. Dá para recomeçar ou sair.' : 'Temporada encerrada.'}</p>
-      <dl><div><dt>Seus gols</dt><dd>{h.gols}</dd></div><div><dt>Assistências</dt><dd>{h.assist}</dd></div><div><dt>Nota média</dt><dd>{NOTA(h.media)}</dd></div>{f.premio > 0 && <div><dt>Prêmio</dt><dd>{dinheiro(f.premio)}</dd></div>}</dl>
+      <dl><div><dt>Seus gols</dt><dd>{h.gols}</dd></div><div><dt>Assistências</dt><dd>{h.assist}</dd></div><div><dt>Nota média</dt><dd>{NOTA(h.media)}</dd></div></dl>
+      {!!f.premios?.length && <ul className="paga">{f.premios.map((x) => <li key={x.tipo}>{NOME_PREMIO[x.tipo]}<b>{dinheiro(x.valor)}</b></li>)}</ul>}
+      {f.artilheiro && f.melhor && <p>{f.artilheiro.eu ? <b>Você foi o artilheiro, com {f.artilheiro.v} gols!</b> : <>Artilheiro: {nomeCraque(f.artilheiro.craque)}, {f.artilheiro.v} gols.</>} {f.melhor.eu ? <b>E o melhor jogador do campeonato, com média {NOTA2(f.melhor.v)}!</b> : <>Melhor jogador: {nomeCraque(f.melhor.craque)}, média {NOTA2(f.melhor.v)}.</>}</p>}
       {f.copa && <p><b>E a {PAISES[pais].copa} também é de vocês!</b></p>}
       {f.champions && <p><b>{f.mundial ? 'Campeões da Europa e do mundo no mesmo ano!' : 'Campeões da Champions!'}</b></p>}
       {f.liberta && <p><b>{f.mundial ? 'Campeões da América e do mundo no mesmo ano!' : 'Campeões da Libertadores!'}</b></p>}
       {f.vaga && <p>O clube está na próxima {pais === 'BR' ? 'Libertadores' : 'Champions'}.</p>}
       {f.playoff && !f.subiu && <p>O acesso escapou nos playoffs.</p>}
       {f.declinio && <p>Com {c.idade} anos, as pernas já pesam: velocidade, força e drible caíram um pouco.</p>}
-    </div><div className="fim-folha"><button className="principal" onClick={C.seguir}>{c.aposentado ? 'Pendurar as chuteiras' : c.propostas.length ? 'Ver propostas e seguir' : 'Próxima temporada'}</button></div></div>
+    </div><div className="fim-folha"><button className="principal" onClick={C.seguir}>{c.aposentado ? 'Pendurar as chuteiras' : 'Abrir janela'}</button></div></div>
   );
 }
 

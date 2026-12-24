@@ -139,3 +139,9 @@
 - **Cerca de 5 segundos por cobrança em 1x**, mais lento que a partida: é o momento mais tenso do jogo. Em 2x cai para a metade.
 - **A tela diz sempre quem bate, o que a cobrança vale e quantas faltam para a sua.**
 - **O exemplo na aba Lances usa a mesma tela e as mesmas regras,** sem tocar na carreira.
+
+## Prêmios, janela e avisos
+- **Segundo e terceiro também recebem** (metade e 30% do campeão), e há prêmio de artilheiro e de melhor jogador (40%). Só valem jogos do campeonato.
+- **A nota dos craques dos outros clubes é estimada** pelos gols dele e pela campanha do time: o jogo não simula lance a lance quem não é você. Para concorrer é preciso jogar metade das rodadas.
+- **Entre uma temporada e outra abre a janela de transferências.** Até quatro propostas, três clubes para procurar com resposta na hora, um pedido de mais dinheiro por proposta e a renovação com o clube atual. Nada fecha sem assinatura.
+- **A bolinha só aparece quando há algo novo a fazer** (`core/avisos.ts`). O que é oportunidade some depois de visto; proposta, patrocínio e ponto livre ficam até você resolver.

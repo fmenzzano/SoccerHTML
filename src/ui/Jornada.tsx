@@ -1,5 +1,6 @@
 /** Perfil do jogador e o caminho dele: próximos passos, clubes possíveis e contrato. */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { avisos } from '../core/avisos';
 import * as K from '../core/carreira';
 import * as V from '../core/vida';
 import { barraDe, caminhoOverall } from '../core/treino';
@@ -56,7 +57,7 @@ export function Perfil() {
   );
 }
 export function Historico({ h }: { h: K.Temporada[] }) {
-  return <section><h2>Temporadas</h2><ul className="historico">{[...h].reverse().map((x) => <li key={x.ano}><Escudo id={x.clube} tam={22} /><span><b>{x.pos}º na {divisao(paisDe(x.clube), x.div)}{paisDe(x.clube) !== 'BR' && `, ${PAISES[paisDe(x.clube)].nome}`}</b>{x.gols} gols, {x.assist} assist., nota {x.media.toLocaleString('pt-BR', { minimumFractionDigits: 1 })}</span>{(x.titulo || x.copa || x.liberta || x.champions || x.mundial) && <em className="tacas-ano"><Icone nome="taca" /><small>{[x.titulo && divisao(paisDe(x.clube), x.div), x.copa && 'Copa', x.liberta && 'América', x.champions && 'Champions', x.mundial && 'Mundial'].filter(Boolean).join(', ')}</small></em>}</li>)}</ul></section>;
+  return <section><h2>Temporadas</h2><ul className="historico">{[...h].reverse().map((x) => <li key={x.ano}><Escudo id={x.clube} tam={22} /><span><b>{x.pos}º na {divisao(paisDe(x.clube), x.div)}{paisDe(x.clube) !== 'BR' && `, ${PAISES[paisDe(x.clube)].nome}`}</b>{x.gols} gols, {x.assist} assist., nota {x.media.toLocaleString('pt-BR', { minimumFractionDigits: 1 })}</span>{(x.titulo || x.copa || x.liberta || x.champions || x.mundial || x.artilheiro || x.melhor) && <em className="tacas-ano"><Icone nome="taca" /><small>{[x.titulo && divisao(paisDe(x.clube), x.div), x.copa && 'Copa', x.liberta && 'América', x.champions && 'Champions', x.mundial && 'Mundial', x.artilheiro && 'Artilheiro', x.melhor && 'Melhor jogador'].filter(Boolean).join(', ')}</small></em>}</li>)}</ul></section>;
 }
 
 /** O passo da vez, na tela inicial. */
@@ -68,11 +69,12 @@ export function CartaoPasso() {
 
 const SECOES = [['passos', 'Passos'], ['clubes', 'Clubes'], ['contrato', 'Contrato']] as const;
 export function Jornada() {
-  const c = useMinha(), [s, setS] = useState<(typeof SECOES)[number][0]>('passos');
+  const c = useMinha(), abre = C.useCarreira((x) => x.secao), [s, setS] = useState<(typeof SECOES)[number][0]>(SECOES.find(([k]) => k === abre)?.[0] ?? 'passos'), novos = avisos(c);
+  useEffect(() => { C.marcarVisto('jornada', s); }, [s]);
   return (
     <>
       {c.propostas.map((p, i) => <Proposta key={p.clube} p={p} i={i} />)}
-      <div className="grupo tres">{SECOES.map(([k, n]) => <button key={k} aria-pressed={s === k} onClick={() => setS(k)}><b>{n}</b></button>)}</div>
+      <div className="grupo tres">{SECOES.map(([k, n]) => <button key={k} aria-pressed={s === k} onClick={() => setS(k)}><b>{n}</b>{novos.some((a) => a.aba === 'jornada' && a.secao === k) && <u aria-label="novidade" />}</button>)}</div>
       <div className="secao" key={s}>{s === 'passos' ? <Passos /> : s === 'clubes' ? <Clubes /> : <Contrato />}</div>
     </>
   );
