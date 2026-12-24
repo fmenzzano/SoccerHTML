@@ -698,6 +698,8 @@ export class Palco {
     const t = this.tempoJogo;
     const antes = f === 'entrada' || f === 'mira', canhoto = this.atr.pe === 'esquerdo' && !this.vezDoColega, pe = canhoto ? -1 : 1;
     const nv = this.modelo; nv?.passo(dt);
+    // Passada a ginga, ele corre de verdade: a pose do corte não pode ficar parada enquanto o corpo avança.
+    const arranca = f === 'finta' && this.tFase >= T.drible.finta, foge = Math.min(1, this.arranque * 4);
     const finta = f === 'finta' || this.arranque > 0, fk = f === 'finta' ? Math.min(1, this.tFase / T.drible.finta) : finta ? 1 : 0;
 
     // Bola
@@ -708,7 +710,7 @@ export class Palco {
       if (antes && anda > 0 && anda < 1) { V.set(q.z - b.z, 0, -(q.x - b.x)).normalize(); this.bola.rotateOnWorldAxis(V, anda / RAIO_BOLA); }
       if (finta) { const l = 1 - (1 - fk) * (1 - fk); q.x = s.bola.x + this.fugiu * 1.7 * l; q.z = bolaEm(s, t).z - 3.4 * fk - this.arranque * 5.5; }
       // Condução: um toque por passada, a bola foge e o pé alcança.
-      const toque = nv && s.tipo === 'drible' ? Math.sin(nv.passada(0) * Math.PI) * 0.34 * (f === 'finta' ? 1 - fk : 1) : 0;
+      const toque = nv && s.tipo === 'drible' ? Math.sin(nv.passada(0) * Math.PI) * 0.34 * (arranca ? foge : f === 'finta' ? 1 - fk : 1) : 0;
       b.set(q.x, RAIO_BOLA, q.z - toque);
       this.estica = 0;
     }
@@ -723,7 +725,7 @@ export class Palco {
 
     // Atleta
     const c = f === 'entrada' || f === 'mira' ? t : this.res ? this.res.comando.tempoJogo : t;
-    const o = finta ? { x: b.x, z: b.z + (nv && f === 'finta' ? Math.sin(nv.passada(0) * Math.PI) * 0.34 * (1 - fk) : 0) } : bolaEm(s, c);
+    const o = finta ? { x: b.x, z: b.z + (nv && f === 'finta' ? Math.sin(nv.passada(0) * Math.PI) * 0.34 * (arranca ? foge : 1 - fk) : 0) } : bolaEm(s, c);
     const giro = Math.atan2(o.x, o.z);
     const gol = this.res?.gol;
     if (finta && f === 'fim') poseParado(p, o.x - pe * 0.42, o.z + 0.75, giro, this.relogio);
@@ -757,7 +759,7 @@ export class Palco {
     if (nv && p.gesto) {
       const g = p.gesto;
       if (g.tipo === 'chute') g.t = f === 'golpe' ? -PASSADA_GRAVADA * (1 - Math.min(1, this.tFase / T.tempo.atrasoChute) ** 1.2) : s.companheiros ? 0.24 * (1 - Math.exp(-(f === 'voo' ? this.tFase : this.tVoo) * 7)) : (f === 'voo' ? this.tFase : this.tVoo) * SEGUE_CHUTE;
-      else if (f === 'finta') { g.tipo = 'corte'; g.lado = this.fugiu; g.t = 0.12 + fk * 0.62; g.inclina = this.fugiu * (fk < 0.22 ? -0.3 * Math.sin((fk / 0.22) * Math.PI) : 0.3 * Math.sin(((fk - 0.22) / 0.78) * Math.PI)); g.giro = giro - this.fugiu * Math.sin(fk * Math.PI) * 0.4; }
+      else if (f === 'finta' && !arranca) { g.tipo = 'corte'; g.lado = this.fugiu; g.t = 0.12 + fk * 0.62; g.inclina = this.fugiu * (fk < 0.22 ? -0.3 * Math.sin((fk / 0.22) * Math.PI) : 0.3 * Math.sin(((fk - 0.22) / 0.78) * Math.PI)); g.giro = giro - this.fugiu * Math.sin(fk * Math.PI) * 0.4; }
       if (antes || s.companheiros) g.olha = b;
     }
     // Depois do contato o corpo sairia na frente da bola: a câmera "passa" por ele.

@@ -5,6 +5,8 @@ import type { Aparencia } from '../data/aparencia';
 import * as K from '../core/carreira';
 import * as V from '../core/vida';
 import * as Tr from '../core/treino';
+import * as J from '../core/janela';
+import { ver as ver_ } from '../core/avisos';
 import { NOME_ATRIBUTO } from '../data/textos';
 import { conquista, garantidas } from '../core/conquistas';
 import { criarSituacao } from '../core/cenarios';
@@ -32,6 +34,8 @@ interface Estado {
   seed: number;
   teste: { i: number; marcas: boolean[] };
   aba: Aba;
+  /** Seção em que a aba deve abrir. */
+  secao: string;
   /** Explicação do overall aberta no Perfil. */
   explica: boolean;
   treino: { k: K.Atributo; i: number; marcas: boolean[] };
@@ -48,7 +52,7 @@ interface Estado {
   avisadas: string[];
 }
 export const useCarreira = create<Estado>(() => ({
-  rascunho: { nome: '', pe: 'direito', estilo: 'matador', pele: 2, pais: 'BR' }, seed: 1, teste: { i: 0, marcas: [] }, aba: 'inicio', explica: false, treino: { k: 'finalizacao', i: 0, marcas: [] }, atividade: null, recado: '', antes: null, etapas: [], rapido: false, reuniao: null, avisos: [], avisadas: [],
+  rascunho: { nome: '', pe: 'direito', estilo: 'matador', pele: 2, pais: 'BR' }, seed: 1, teste: { i: 0, marcas: [] }, aba: 'inicio', secao: '', explica: false, treino: { k: 'finalizacao', i: 0, marcas: [] }, atividade: null, recado: '', antes: null, etapas: [], rapido: false, reuniao: null, avisos: [], avisadas: [],
 }));
 const { getState: ver, setState: mudar } = useCarreira;
 
@@ -114,10 +118,12 @@ export function abrir(aba: Aba = 'inicio'): void {
   const c = atual();
   if (!c) { abrirCriacao(); return; }
   mudar({ aba, recado: '' });
-  L.por({ tela: c.partida ? 'partida' : c.posJogo ? 'posjogo' : c.fimTemporada ? 'temporada' : c.aposentado ? 'fim' : 'casa' });
+  L.por({ tela: c.partida ? 'partida' : c.posJogo ? 'posjogo' : c.fimTemporada ? 'temporada' : c.aposentado ? 'fim' : c.janela ? 'janela' : 'casa' });
   som.toque();
 }
-export const irAba = (aba: Aba) => { mudar({ aba, recado: '', explica: false }); som.toque(); };
+/** `secao` abre a tela já no lugar certo, para quem veio de um aviso. */
+export const irAba = (aba: Aba, secao = '') => { mudar({ aba, secao, recado: '', explica: false }); if (!secao) marcarVisto(aba); som.toque(); };
+export function marcarVisto(aba: string, secao?: string): void { const c = atual(); if (!c) return; const d = ver_(c, aba, secao); if (d !== c) gravar(d); }
 export const explicarOverall = (explica = true) => { mudar({ aba: 'perfil', explica }); som.toque(); };
 /** Ação da vida fora de campo. Conquista nova entra no recado. */
 export function viver(f: (c: K.Carreira) => K.Carreira, recado: string): void {
@@ -129,6 +135,15 @@ export function viver(f: (c: K.Carreira) => K.Carreira, recado: string): void {
 export const evoluir = (k: K.Atributo) => com((c) => K.evoluir(c, k));
 export const comprar = (id: string) => com((c) => K.comprar(c, id));
 export const aceitar = (i: number) => { com((c) => K.aceitarProposta(c, i)); mudar({ aba: 'inicio' }); };
+// ---------- Janela de transferências ----------
+const naJanela = (f: (c: K.Carreira) => K.Carreira) => com(f);
+export function procurar(id: string): void { naJanela((c) => J.procurar(c, id)); const r = atual()!.janela?.respostas.at(-1); if (r?.clube === id) { if (r.sim) som.ponto(4); else som.uuh(); } }
+export function negociar(i: number): 'sim' | 'nao' | 'saiu' { const r = J.negociar(atual()!, i); gravar(r.c); if (r.deu === 'sim') som.ponto(4); else som.uuh(); return r.deu; }
+export function pedirMais(): 'sim' | 'nao' { const r = J.pedirMais(atual()!); gravar(r.c); if (r.deu === 'sim') som.ponto(4); else som.uuh(); return r.deu; }
+export const renovar = () => { naJanela(J.renovar); sairDaJanela(); };
+export const assinarCom = (i: number) => { naJanela((c) => J.assinarCom(c, i)); if (!atual()!.janela) abrir('inicio'); };
+export function sairDaJanela(): void { gravar(J.fecharJanela(atual()!)); abrir('inicio'); }
+
 export function aumento(): void {
   const de = atual()!;
   com(K.pedirAumento);

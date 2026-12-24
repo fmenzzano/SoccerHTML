@@ -53,7 +53,7 @@ const SO = process.argv[4], EMPENHO = (process.argv[5] || undefined) as Postura 
 for (const robo of (['iniciante', 'medio', 'experiente'] as const).filter((r) => !SO || r === SO)) {
   for (const k of Object.keys(conta)) delete conta[k];
   const linhas = Array.from({ length: TEMP }, () => ({ m: 0, g: 0, a: 0, j: 0, din: 0, div: 0, nota: 0, sal: 0 }));
-  let chs = 0, naCh = 0, foraDoBrasil = 0, viagens = 0;
+  let arts = 0, mels = 0, chs = 0, naCh = 0, foraDoBrasil = 0, viagens = 0;
   let libs = 0, naLib = 0, mundiais = 0, copas = 0, fases = 0, playoffs = 0, subiuPlay = 0, pen = 0, jogosAno = 0;
   let treinos = 0, v = 0, e = 0, d = 0, tit = 0, nch = 0, reservas = 0, energias = 0;
   const fim = { conq: 0, casa: 0, carro: 0, tor: 0, patro: 0 };
@@ -99,6 +99,8 @@ for (const robo of (['iniciante', 'medio', 'experiente'] as const).filter((r) =>
       const h = c.historico[t]!, l = linhas[t]!;
       l.m += media(c.ficha); l.g += h.gols / h.jogos; l.a += h.assist / h.jogos; l.j++; l.din += c.dinheiro; l.div += meuClube(c).div === 'A' ? 1 : 0; l.nota += h.media; l.sal += c.salario;
       if (h.titulo) tit++;
+      if (h.artilheiro) arts++;
+      if (h.melhor) mels++;
       if (h.copa) copas++;
       if (h.liberta) libs++;
       if (h.champions) chs++;
@@ -110,7 +112,7 @@ for (const robo of (['iniciante', 'medio', 'experiente'] as const).filter((r) =>
     fim.conq += c.conquistas.length / N; fim.casa += c.casa / N; fim.carro += c.carro / N; fim.tor += c.torcida / N; fim.patro += (c.marcas.patrocinios ?? 0) / N;
   }
   const J = v + e + d;
-  console.log(`\n== ${robo}: V ${(v / J * 100).toFixed(0)}% E ${(e / J * 100).toFixed(0)}% D ${(d / J * 100).toFixed(0)}% | títulos/carreira ${(tit / N).toFixed(1)} | lances/jogo ${(nch / J).toFixed(1)}`);
+  console.log(`\n== ${robo}: V ${(v / J * 100).toFixed(0)}% E ${(e / J * 100).toFixed(0)}% D ${(d / J * 100).toFixed(0)}% | títulos/carreira ${(tit / N).toFixed(1)} | artilheiro ${(arts / N).toFixed(1)}, melhor ${(mels / N).toFixed(1)} | lances/jogo ${(nch / J).toFixed(1)}`);
   console.log(Object.entries(conta).map(([k, [a, b]]) => `${k} ${(a / b * 100).toFixed(0)}%`).join(' · '));
   console.log(`treinos por jogo ${(treinos / J).toFixed(2)} | banco ${(reservas / J * 100).toFixed(1)}% | energia no apito ${(energias / J).toFixed(0)} | no fim: ${Object.entries(fim).map(([k, x]) => `${k} ${x.toFixed(1)}`).join(', ')}`);
   console.log(`copa: ${(fases / N / TEMP).toFixed(1)} fases por ano, ${copas} taças em ${N * TEMP} anos | ${pen} disputas de pênaltis | playoffs ${playoffs}, subiu em ${subiuPlay} | ${(jogosAno / N / TEMP).toFixed(1)} jogos por ano`);

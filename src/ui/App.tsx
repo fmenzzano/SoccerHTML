@@ -8,6 +8,7 @@ import { Palco } from '../scene/palco';
 import { Continuar, Icone } from './Icone';
 import * as L from './loja';
 import * as C from './carreira';
+import { Janela } from './Janela';
 import { Aposentado, Casa, Contrato, Criar, FimTemporada, DisputaDeExemplo, Partida, PosJogo } from './Telas';
 import { Conta } from './Conta';
 import { Aprender, MaoGuia, TelaSituacoes, PlacarPenaltis, TopoPratica } from './Situacoes';
@@ -60,6 +61,7 @@ export function App() {
       {tela === 'partida' && <Partida />}
       {tela === 'posjogo' && <PosJogo />}
       {tela === 'temporada' && <FimTemporada />}
+      {tela === 'janela' && <Janela />}
       {tela === 'fim' && <Aposentado />}
       {tela === 'situacoes' && <TelaSituacoes />}
       {tela === 'disputa' && <DisputaDeExemplo />}

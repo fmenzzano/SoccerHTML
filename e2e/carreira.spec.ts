@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { LEVE, arrastar, fase } from './apoio';
+import * as K from '../src/core/carreira';
+import { aplicarLance, avancar } from '../src/core/partida';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const J = (p: Page, f: string) => p.evaluate(`(() => { const { palco, loja, carreira } = window.__jogo; const s = loja.useLoja.getState(); const c = s.salvo.carreira; return ${f}; })()`) as Promise<any>;
@@ -490,4 +492,26 @@ test('gol do rival: o placar só vira quando a bola entra, e o fim de jogo segue
   await expect(page.locator('.gol-tv.deles')).toBeVisible({ timeout: 4000 }); expect((await page.locator('.placar-tv strong').allTextContents()).sort()).toEqual(['0', '1']);
   await expect(page.locator('.pos-jogo')).toBeVisible({ timeout: 25_000 });
   expect(erros).toEqual([]);
+});
+
+test('fim do ano: prêmios, janela de transferências e artilharia na tabela', async ({ page }) => {
+  let c = K.novaCarreira({ nome: 'Tião', pe: 'direito', estilo: 'matador', seed: 11, acertos: 2 });
+  for (let i = 0; i < 60 && !c.fimTemporada; i++) {
+    c = K.comecarPartida(c); let p = c.partida!;
+    while (!p.fim) { p = avancar(p); if (p.aberta !== null) p = aplicarLance(p, [{ tipo: 'chute', gol: true, destaques: [], quase: false }]); }
+    c = K.encerrarPartida({ ...c, partida: p });
+  }
+  await page.goto('?teste=1'); await fase(page, 'mira');
+  await page.evaluate(`(() => { const g = window.__jogo; g.loja.salvar({ tutorial: true, jaJogou: true, carreira: ${JSON.stringify({ ...c, posJogo: null })} }); g.carreira.abrir('inicio'); })()`);
+  await expect(page.getByText('Você foi o artilheiro', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Abrir janela' }).click();
+  await expect(page.getByRole('heading', { name: 'Janela de transferências' })).toBeVisible();
+  await page.getByRole('button', { name: 'Procurar clube' }).click();
+  await page.getByRole('button', { name: 'Procurar', exact: true }).first().click();
+  await expect(page.getByText('Você ainda pode falar com 2 clubes', { exact: false }).or(page.locator('.oferta:not(.fica)').first())).toBeVisible();
+  const novo = c.janela!.renova;
+  await page.locator('.fica').getByRole('button', { name: 'Renovar' }).click();
+  expect(await page.evaluate('window.__jogo.loja.ler().salvo.carreira.salario')).toBe(novo);
+  await page.locator('nav button', { hasText: 'Tabela' }).click();
+  for (const aba of ['Artilharia', 'Notas']) { await page.getByRole('button', { name: aba }).click(); await expect(page.getByRole('button', { name: aba })).toHaveAttribute('aria-pressed', 'true'); }
 });
