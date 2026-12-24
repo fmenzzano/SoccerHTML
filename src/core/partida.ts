@@ -16,7 +16,8 @@ interface Chance { min: number; tipo: TipoChance; seed: number; /** Depois de do
 export interface Linha { min: number; quem: 'nos' | 'eles' | 'neutro' | 'eu'; texto: number; tipo: TipoLinha; gol?: boolean }
 export type TipoLinha = 'inicio' | 'ritmo' | 'posse' | 'ataque' | 'perigo' | 'defesa' | 'golDeles' | 'golNosso' | 'intervalo' | 'fim' | 'chance' | 'meuGol' | 'minhaAssist' | 'errei' | 'bomPasse' | 'bomDrible' | 'quase'
   | 'penaltis' | 'penNosso' | 'penNossoNao' | 'penDeles' | 'penDelesNao' | 'penMinha' | 'penMeu' | 'penMeuNao'
-  | 'banco' | 'entrou' | 'golSobra' | 'contra' | 'golContra' | 'grito' | 'impedido' | 'embalo' | 'golEmbalo' | 'passeMeio' | 'dribleMeio' | 'erreiMeio';
+  | 'banco' | 'entrou' | 'golSobra' | 'contra' | 'golContra' | 'grito' | 'impedido' | 'embalo' | 'golEmbalo' | 'passeMeio' | 'dribleMeio' | 'erreiMeio'
+  | 'pedalada' | 'caneta' | 'elastico' | 'roleta' | 'chapeu';
 
 export interface Numeros { gols: number; assist: number; chutes: number; /** Chutes que o goleiro ou a trave salvaram. */ quase: number; passes: number; passesCertos: number; dribles: number; driblesCertos: number; /** Gols de falta e de pênalti. */ faltas: number; penaltis: number }
 
@@ -24,6 +25,7 @@ export interface Numeros { gols: number; assist: number; chutes: number; /** Chu
 export interface Entrada {
   seed: number; mandante: boolean; neutro?: boolean;
   forcaNossa: number; forcaDeles: number;
+  /** Começo de carreira: o rival chega menos. */ estreia?: boolean;
   peso: Peso; energia: number;
   /** Jogador famoso é mais marcado. */
   marcacao: number;
@@ -125,12 +127,14 @@ export const gastoPorMinuto = (p: Partida, postura = p.postura) => J.gasto[postu
 /** Com quanta energia você deve acabar se seguir assim, contando os lances que costumam vir. */
 export const energiaNoFim = (p: Partida) => Math.max(0, p.energia - (gastoPorMinuto(p) + (J.gastoLance * lancesPrevistos(p)) / 90) * Math.max(0, 90 - Math.max(p.min, p.entra)));
 
+/** Jogo ganho desacelera: sem isto, um gol sofrido puxa o outro e o placar vira bola de neve. */
+const freio = (deles: number, nosso: number) => J.tiraOPe ** Math.max(0, deles - nosso - 1) * J.muitosGols ** Math.max(0, deles - 3);
 /** Gols esperados por minuto, sem contar os seus lances. */
 export function riscos(p: Partida): { nosso: number; deles: number } {
   const m = p.momento * pesoMomento(p), pos = J.exposicao[p.posicao];
   return {
     nosso: (lambda(p.forcaNossa, p.forcaDeles, p.neutro ? null : p.mandante) * J.golsTime * Math.exp(m * J.momentoNosso)) / 90,
-    deles: (lambda(p.forcaDeles, p.forcaNossa, p.neutro ? null : !p.mandante) * J.golsRival * pos * Math.exp(-m * J.momentoDeles)) / 90,
+    deles: (lambda(p.forcaDeles, p.forcaNossa, p.neutro ? null : !p.mandante) * J.golsRival * pos * Math.exp(-Math.max(J.momentoPiso, m) * J.momentoDeles) * freio(p.eles, p.nos) * (p.estreia ? J.estreia : 1)) / 90,
   };
 }
 
@@ -151,7 +155,7 @@ export function avancar(p0: Partida): Partida {
   if (p.contra) {
     p.contra = false;
     p.bola = -0.8;
-    if (sorte < J.contra * J.exposicao[p.posicao] * lim(Math.exp((p.forcaDeles - p.forcaNossa) * 0.02), 0.6, 1.6)) { sofrer(p); linha('eles', 'golContra', true); } else linha('eles', 'contra');
+    if (sorte < J.contra * freio(p.eles, p.nos) * J.exposicao[p.posicao] * lim(Math.exp((p.forcaDeles - p.forcaNossa) * 0.02), 0.6, 1.6)) { sofrer(p); linha('eles', 'golContra', true); } else linha('eles', 'contra');
     return fechar(p, linha);
   }
   // Bola ganha no meio vira ataque do time, com ou sem você.
@@ -248,7 +252,7 @@ export function aplicarLance(antes: Partida, etapas: readonly Etapa[]): Partida 
       else { errou = true; m -= meio ? 12 : 18; p.contra = true; linha(meio ? 'erreiMeio' : 'errei'); }
     } else if (e.tipo === 'drible') {
       p.eu.dribles++;
-      if (e.ok) { p.eu.driblesCertos++; m += 7; if (meio) { p.embalo = true; linha('dribleMeio'); } else if (ultima) linha('bomDrible'); } else { errou = true; m -= meio ? 12 : 18; p.contra = true; linha(meio ? 'erreiMeio' : 'errei'); }
+      if (e.ok) { p.eu.driblesCertos++; m += 7; if (e.qual && e.qual !== 'corte') { m += 3; linha(e.qual); } else if (meio) linha('dribleMeio'); else if (ultima) linha('bomDrible'); if (meio) p.embalo = true; } else { errou = true; m -= meio ? 12 : 18; p.contra = true; linha(meio ? 'erreiMeio' : 'errei'); }
     } else if (e.tipo === 'sobra') {
       if (e.gol) { p.nos++; m += 10; linha('golSobra', true); } else linha('quase');
     } else if (e.gol) { p.eu.assist++; p.nos++; m += 14; linha('minhaAssist', true); } else linha('bomPasse');

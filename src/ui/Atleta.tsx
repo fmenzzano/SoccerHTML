@@ -35,14 +35,14 @@ export function Semana() {
       <div className="quatro-barras"><Barra rotulo="Energia" v={c.energia} /><Barra rotulo="Técnico" v={c.moral} /><Barra rotulo="Elenco" v={c.elenco} /><Barra rotulo="Torcida" v={c.torcida} /></div>
       {banco && <p className="previsao banco">{MOTIVO[banco]}</p>}
       <p className="recado" role="status">{recado || (livres ? `Escolha até ${livres} encontros. O tempo que sobrar é descanso.` : 'Agenda cheia. Ainda dá para treinar.')}</p>
-      <button className="botao-semana" onClick={() => C.irAba('treinos')}><Icone nome="chuteira" /><span><b>Treinar</b>{c.semana.treinos.length ? `${c.semana.treinos.length} ${c.semana.treinos.length === 1 ? 'treino feito' : 'treinos feitos'}. Dá para fazer mais` : 'Um por atributo. O primeiro é grátis'}</span></button>
-      <div className="acoes-semana">{acoes.map(([a, nome, icone, texto, fazer]) => {
+      <div className="acoes-semana">
+        <button onClick={() => C.irAba('treinos')}><Icone nome="chuteira" /><span><b>Treinar</b><small>{c.semana.treinos.length ? `${c.semana.treinos.length} ${c.semana.treinos.length === 1 ? 'treino feito' : 'treinos feitos'}. Dá para fazer mais` : 'Um por atributo. O primeiro é grátis'}</small></span><Icone nome="seta" /></button>
+        {acoes.map(([a, nome, icone, texto, fazer]) => {
         const feito = c.semana.feitas.includes(a);
         return <button key={a} disabled={!V.pode(c, a)} className={feito ? 'feita' : ''} onClick={fazer}><Icone nome={icone} /><span><b>{nome}</b><small>{feito ? 'Feito nesta semana' : livres && !V.pode(c, a) ? (a === 'churrasco' && c.dinheiro < V.custoChurrasco(c) ? 'Falta dinheiro para a carne' : 'Cansado demais') : texto}</small></span></button>;
       })}</div>
       <div className="remedios">{(Object.keys(REMEDIOS) as Remedio[]).map((id) => { const r = REMEDIOS[id], usado = c.semana.remedios.includes(id); return (
         <button key={id} disabled={usado || c.dinheiro < r.preco || c.energia >= 100} onClick={() => C.viver((x) => V.tomar(x, id), `${r.nome}: corpo novo.`)}><b>{r.nome}</b><small>{usado ? 'Usado' : `Recupera energia, ${dinheiro(r.preco)}`}</small></button>); })}</div>
-      <button className="principal preso" onClick={() => C.irAba('proximo')}>Ir para o jogo</button>
     </>
   );
 }
@@ -64,7 +64,7 @@ export function Treinos() {
         <li key={k}><div><b>{NOME_ATRIBUTO[k]}</b><small>{TREINO_DE[k]}</small><i><s style={{ width: `${(c.progresso[k] / Tr.barraDe(c.ficha[k])) * 100}%` }} /></i></div>
           <strong>{c.ficha[k]}</strong>
           <button disabled={!!t} onClick={() => C.treinar(k)} aria-label={`Treinar ${NOME_ATRIBUTO[k]}`}>{t === 'feito' ? 'Feito' : t === 'energia' ? 'Cansado' : 'Treinar'}{!t || t === 'dinheiro' ? <small>{preco ? dinheiro(preco) : 'grátis'}</small> : null}</button></li>); })}</ul>
-      <button className="principal" onClick={() => C.irAba('proximo')}>Ir para o jogo</button>
+      <button className="secundario" onClick={() => C.irAba('semana')}>Voltar para a semana</button>
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { T, porAtributo } from '../src/config/tuning';
+import { T, velocidadeForte } from '../src/config/tuning';
 import { criarSituacao } from '../src/core/cenarios';
 import { avaliarContato, bolaEm, simular } from '../src/core/lance';
 import { Rng, derivar } from '../src/core/rng';
@@ -34,7 +34,7 @@ export function chutarRobo(s: Situacao, a: Atributos, robo: Robo, rng: Rng): Res
   const c: Comando = {
     alvoX: (cavadinha ? lado * 1.6 : xc) + rng.gauss() * r.erro,
     alvoY: cavadinha ? 1.2 : Math.max(0.12, (alto ? rng.entre(1.4, 2.05) : rng.entre(0.2, 0.8)) + rng.gauss() * r.erro * 0.8),
-    forca: porCima ? (rng.entre(20.5, 24) - T.chute.velFraca) / (porAtributo(T.chute.velForte, a.forca) - T.chute.velFraca) : rng.entre(r.forca[0], r.forca[1]),
+    forca: porCima ? (rng.entre(20.5, 24) - T.chute.velFraca) / (velocidadeForte(a.forca) - T.chute.velFraca) : rng.entre(r.forca[0], r.forca[1]),
     efeito: rng.next() < r.efeito ? lado * rng.entre(0.3, 1) : 0,
     contato: s.temAnel ? avaliarContato(atraso) : 'bom',
     atrasoContato: atraso,

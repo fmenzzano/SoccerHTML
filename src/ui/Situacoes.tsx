@@ -3,6 +3,9 @@ import { PRATICAS, TUTORIAL, pratica, type Grupo } from '../data/situacoes';
 import { placarPenaltis, type Partida } from '../core/partida';
 import { clubeBase } from '../data/clubes';
 import { companheiroEm } from '../core/passe';
+import { velocidadeForte } from '../config/tuning';
+import { NOMES_DRIBLE, janelaDrible, sabe } from '../core/drible';
+import { Repertorio } from './Repertorio';
 import { Icone } from './Icone';
 import * as L from './loja';
 import * as P from './pratica';
@@ -11,13 +14,21 @@ const GRUPOS: Grupo[] = ['Finalização', 'Criação', 'Bola parada'];
 
 /** Lista para testar cada tipo de lance fora da carreira. Nada aqui muda o jogador. */
 export function Situacoes() {
-  const { nivel, meus } = P.usePratica(), c = L.useLoja((s) => s.salvo.carreira);
+  const { nivel, quem } = P.usePratica(), c = L.useLoja((s) => s.salvo.carreira), eu = quem || (c ? 0 : 60), a = P.atributosDe(eu);
   return (
     <div className="situacoes">
       <p>Escolha um lance e jogue quantas vezes quiser. Nada aqui conta para a carreira.</p>
       <h2>Goleiro e marcação</h2>
       <div className="grupo tres">{P.NIVEIS.map(([n, v]) => <button key={v} aria-pressed={nivel === v} onClick={() => P.ajustar({ nivel: v })}><b>{n}</b></button>)}</div>
-      {c && <><h2>Quem joga</h2><div className="grupo"><button aria-pressed={meus} onClick={() => P.ajustar({ meus: true })}><b>{c.nome}</b></button><button aria-pressed={!meus} onClick={() => P.ajustar({ meus: false })}><b>Atleta nível 60</b></button></div></>}
+      <h2>Quem joga</h2>
+      <div className="grupo tres">
+        {c && <button aria-pressed={!eu} onClick={() => P.ajustar({ quem: 0 })}><b>{c.nome}</b></button>}
+        {P.ATLETAS.map(([v]) => <button key={v} aria-pressed={eu === v} onClick={() => P.ajustar({ quem: v })}><b>Nível {v}</b></button>)}
+      </div>
+      <div className="quem-joga"><b>{eu ? P.ATLETAS.find(([v]) => v === eu)![1] : 'Seu jogador, como está hoje'}</b>
+        <dl><div><dt>Chute mais forte</dt><dd>{Math.round(velocidadeForte(a.forca) * 3.6)} km/h</dd></div><div><dt>Tempo para driblar</dt><dd>{janelaDrible(a, nivel).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} s</dd></div></dl>
+      </div>
+      <details className="ver-dribles"><summary>Dribles que sabe: {NOMES_DRIBLE.filter((d) => sabe(a, d)).length} de {NOMES_DRIBLE.length}</summary><Repertorio a={a} /></details>
       {GRUPOS.map((g) => (
         <section key={g}><h2>{g}</h2>
           {PRATICAS.filter((p) => p.grupo === g).map((p) => (

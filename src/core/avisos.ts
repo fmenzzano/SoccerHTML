@@ -2,6 +2,7 @@
 import { CHUTEIRAS } from '../data/chuteiras';
 import { CARROS, CASAS } from '../data/vida';
 import { ATRIBUTOS, custoPonto, janelaAberta, meuClube, todos, type Carreira } from './carreira';
+import { DRIBLES, melhorDrible } from './drible';
 import { interesse } from './jornada';
 import { artilharia, melhores } from './premios';
 
@@ -19,6 +20,8 @@ export function avisos(c: Carreira): Aviso[] {
   if (c.propostas.length) por('proposta', 'jornada', undefined, c.propostas.length === 1 ? 'Chegou proposta' : `${c.propostas.length} propostas`, 'Ver quem quer você');
   if (c.patrocinio && !c.patrocinio.ativo) por('patrocinio', 'jornada', 'contrato', 'Patrocínio na mesa', 'Responda antes de entrar em campo');
   if (ATRIBUTOS.some((a) => c.pontos >= custoPonto(c.ficha[a]) && c.ficha[a] < 95)) por('pontos', 'perfil', undefined, 'Ponto livre', 'Escolha o que melhorar');
+  const novo = melhorDrible(c.ficha.drible);
+  if (novo !== 'corte') por('drible', 'perfil', undefined, `Drible novo: ${DRIBLES[novo].nome}`, 'Ver como se faz', novo);
   // No começo da carreira não há o que pedir: espera alguns jogos com números para mostrar.
   if (c.rodada >= c.proxAumento && c.temporada.jogos >= 3) por('aumento', 'jornada', 'contrato', 'Hora de falar de salário', 'Já dá para pedir aumento', `${c.ano}.${c.proxAumento}`);
   if (!c.playoff && !c.mundial && !c.candidatura && c.rodada >= c.proxCandidatura && c.temporada.jogos >= 3) {

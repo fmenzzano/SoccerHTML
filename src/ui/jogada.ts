@@ -228,7 +228,7 @@ export class Jogada {
       const quer = vel > 1.5 ? Math.atan2(q.vy, q.vx) : Math.atan2(b.y - q.y, b.x - q.x), dif = Math.atan2(Math.sin(quer - q.giro), Math.cos(quer - q.giro));
       q.giro += dif * (1 - Math.exp(-dt * 9));
     }));
-    const k = 1 - Math.exp(-dt * 4.5), alvo: [number, number, number] = this.apito >= 0 ? [72, 47, 1.35] : penal ? (cobra ? (cobra.t < PENAL.anda * 0.6 ? [76, 32, 1.5] : [88, 32, 2.3]) : sit ? [86, 32, 2] : [76, 32, 1.45]) : sit ? [...noMapa(sit.bola), 1.55] : r ? [r.lado ? 14 : 86, 32, 1.22] : [50, 32, 1];
+    const k = 1 - Math.exp(-dt * 4.5), alvo: [number, number, number] = penal ? (cobra ? (cobra.t < PENAL.anda * 0.6 ? [76, 32, 1.5] : [88, 32, 2.3]) : sit ? [86, 32, 2] : [76, 32, 1.45]) : [50, 32, 1];
     this.zoom += (alvo[2] - this.zoom) * k; this.foco[0] += (alvo[0] - this.foco[0]) * k; this.foco[1] += (alvo[1] - this.foco[1]) * k;
     this.rastro.push({ x: b.x, y: b.y - b.z }); if (this.rastro.length > 12) this.rastro.shift();
   }

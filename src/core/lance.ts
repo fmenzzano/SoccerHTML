@@ -1,4 +1,4 @@
-import { T, porAtributo } from '../config/tuning';
+import { T, elite, porAtributo, velocidadeForte } from '../config/tuning';
 import { CAMPO, DT, RAIO_BOLA } from './campo';
 import { criarRebote } from './cenarios';
 import { capsula, chao, forcas, novaBola, rede, resolverCavadinha, resolverChute, traves, velocidade, type Bola } from './fisica';
@@ -88,8 +88,8 @@ export function lancar(b: Bola, a: Atributos, c: Comando, alvoX: number, alvoY: 
   b.wx = 0; b.wz = 0;
   // Traço aberto para a direita: rotação que faz a bola voltar para a esquerda.
   const trivela = (a.pe === 'direito' && c.efeito < 0) || (a.pe === 'esquerdo' && c.efeito > 0);
-  b.wy = c.efeito * porAtributo(T.chute.rotacaoMax, a.efeito) * (trivela ? T.chute.trivela : 1);
-  const v = T.chute.velFraca + (porAtributo(T.chute.velForte, a.forca) - T.chute.velFraca) * c.forca;
+  b.wy = c.efeito * (porAtributo(T.chute.rotacaoMax, a.efeito) + T.chute.eliteCurva * elite(a.efeito)) * (trivela ? T.chute.trivela : 1);
+  const v = T.chute.velFraca + (velocidadeForte(a.forca) - T.chute.velFraca) * c.forca;
   resolverChute(b, alvoX, Math.max(RAIO_BOLA + 0.02, alvoY), v, T.chute.elevacaoMaxGraus);
 }
 

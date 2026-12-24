@@ -11,7 +11,7 @@ Gerado por `npm run sim`, com 10.000 chutes por cenário e atleta.
 | Iniciante, atributo 45 | 30 a 35% | **30.5%** | 30.3% | 30.6% | 18.3% | dentro |
 | Médio, atributo 45 | sem meta | **45.2%** | 44.7% | 45.6% | 21.7% |  |
 | Experiente, atributo 45 | 45 a 50% | **50.0%** | 48.9% | 51.2% | 24.1% | dentro |
-| Experiente, atributo 85, goleiro de elite | 50 a 60% | **54.8%** | 54.9% | 54.6% | 31.9% | dentro |
+| Experiente, atributo 85, goleiro de elite | 50 a 60% | **59.7%** | 60.6% | 58.8% | 35.8% | dentro |
 | Laboratório: médio, atributo 60 | sem meta | **52.1%** | 52.1% | 52.1% | 28.6% |  |
 
 ## Como termina o que não foi gol
@@ -27,9 +27,9 @@ Gerado por `npm run sim`, com 10.000 chutes por cenário e atleta.
 | Experiente, atributo 45 | parada | 23.7% | 20.8% | 3.6% | 3.0% | 0.0% |
 | Experiente, atributo 45 | rolando | 21.4% | 16.5% | 2.9% | 2.1% | 5.9% |
 | Experiente, atributo 45 | falta | 35.6% | 7.9% | 5.4% | 9.1% | 17.8% |
-| Experiente, atributo 85, goleiro de elite | parada | 29.9% | 13.5% | 1.4% | 0.4% | 0.0% |
-| Experiente, atributo 85, goleiro de elite | rolando | 25.7% | 11.2% | 1.0% | 0.3% | 7.0% |
-| Experiente, atributo 85, goleiro de elite | falta | 42.8% | 3.5% | 3.5% | 1.7% | 16.6% |
+| Experiente, atributo 85, goleiro de elite | parada | 22.2% | 15.4% | 1.4% | 0.4% | 0.0% |
+| Experiente, atributo 85, goleiro de elite | rolando | 19.7% | 12.9% | 1.1% | 0.4% | 7.1% |
+| Experiente, atributo 85, goleiro de elite | falta | 37.9% | 4.5% | 3.6% | 1.8% | 16.5% |
 | Laboratório: médio, atributo 60 | parada | 19.3% | 23.4% | 2.9% | 2.2% | 0.0% |
 | Laboratório: médio, atributo 60 | rolando | 16.7% | 20.1% | 2.6% | 2.0% | 6.5% |
 | Laboratório: médio, atributo 60 | falta | 33.4% | 12.0% | 5.0% | 5.8% | 15.2% |
@@ -41,7 +41,7 @@ Entre as bolas que chegaram à linha de fundo, fração de todos os chutes que c
 - Iniciante, atributo 45: 34.6% (bola parada)
 - Médio, atributo 45: 47.0% (bola parada)
 - Experiente, atributo 45: 50.8% (bola parada)
-- Experiente, atributo 85, goleiro de elite: 55.3% (bola parada)
+- Experiente, atributo 85, goleiro de elite: 60.8% (bola parada)
 - Laboratório: médio, atributo 60: 54.5% (bola parada)
 
 ## Limites desta simulação

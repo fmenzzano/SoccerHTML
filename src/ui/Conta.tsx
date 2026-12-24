@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { baixar, confirmarCodigo, entrou, enviarJa, pedirCodigo, sairDaConta, temNuvem } from '../save/nuvem';
-import { gerarCodigo, lerCodigo } from '../save/codigo';
+import { gerarArquivo, gerarCodigo, lerArquivo, lerCodigo } from '../save/codigo';
+import type { Salvo } from '../save/local';
+import { Icone } from './Icone';
 import type { Carreira } from '../core/carreira';
 import * as L from './loja';
 
 const resumo = (c: Carreira) => `${c.nome}, ano ${c.ano}, rodada ${c.rodada + 1}`;
 
 /** Leva a carreira para outro aparelho: por conta (se configurada) ou por código. */
-export function Conta({ fechar }: { fechar: () => void }) {
+export function Conta({ fechar, trocou }: { fechar: () => void; trocou: () => void }) {
   const c = L.useLoja((s) => s.salvo.carreira);
   const [msg, setMsg] = useState('');
   const [codigo, setCodigo] = useState('');
@@ -19,11 +21,12 @@ export function Conta({ fechar }: { fechar: () => void }) {
   const abrir = async () => { const x = await lerCodigo(codigo); setNova(x); setMsg(x ? '' : 'Esse código não abriu. Confira se copiou inteiro.'); };
   return (
     <div className="folha">
-      <h1>Guardar a carreira</h1>
+      <h1>Salvar ou abrir carreira</h1>
       {temNuvem() && <Entrar />}
+      <Arquivo trocou={trocou} />
       <section>
-        <h2>Código da carreira</h2>
-        <p>A carreira fica salva neste aparelho. Com o código você continua em outro.</p>
+        <h2>Ou por código</h2>
+        <p>Um texto para copiar e colar, quando não der para mandar arquivo.</p>
         {c && <button className="secundario" onClick={() => void copiar()}>Copiar código de {c.nome}</button>}
         <label className="campo"><span>Colar um código</span><textarea rows={3} value={codigo} spellCheck={false} onChange={(e) => { setCodigo(e.target.value); setNova(null); }} /></label>
         {nova ? <button className="principal" onClick={() => { L.salvar({ carreira: nova, jaJogou: true }); setNova(null); setCodigo(''); setMsg('Carreira aberta.'); }}>{c ? `Trocar por ${resumo(nova)}` : `Abrir ${resumo(nova)}`}</button>
@@ -32,6 +35,34 @@ export function Conta({ fechar }: { fechar: () => void }) {
       </section>
       <div className="fim-folha"><button className="principal" onClick={fechar}>Pronto</button></div>
     </div>
+  );
+}
+
+/** iPhone e Android abrem a folha de compartilhar; no computador o arquivo desce direto. */
+async function salvarArquivo(s: Salvo): Promise<string> {
+  const f = gerarArquivo(s);
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [f] })) {
+    try { await navigator.share({ files: [f] }); return 'Pronto. Guarde esse arquivo: ele é a sua carreira.'; } catch (e) { if ((e as Error).name === 'AbortError') return ''; }
+  }
+  const a = document.createElement('a'), url = URL.createObjectURL(f);
+  a.href = url; a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  return `Arquivo salvo: ${f.name}`;
+}
+function Arquivo({ trocou }: { trocou: () => void }) {
+  const salvo = L.useLoja((s) => s.salvo), c = salvo.carreira;
+  const [msg, setMsg] = useState(''), [novo, setNovo] = useState<Salvo | null>(null);
+  const escolher = async (f: File | undefined) => { if (!f) return; const x = await lerArquivo(f).catch(() => null); setNovo(x); setMsg(x ? '' : 'Esse arquivo não é uma carreira do jogo.'); };
+  const trocar = () => { const n = novo!; L.salvar({ ...n, tutorial: true, jaJogou: true, recorde: Math.max(n.recorde, salvo.recorde), recordeGols: Math.max(n.recordeGols, salvo.recordeGols) }); trocou(); };
+  return (
+    <section className="arquivo">
+      <h2>Arquivo da carreira</h2>
+      <p>Salve o arquivo em um aparelho e abra no outro. No iPhone, o Safari e o ícone na Tela de Início guardam carreiras separadas: use o arquivo para passar de um para o outro.</p>
+      {c && <button className="principal" onClick={() => void salvarArquivo(salvo).then(setMsg)}><Icone nome="nuvem" />Salvar arquivo</button>}
+      {novo ? <div className="recomecar" role="alertdialog" aria-label="Abrir carreira"><p>{c ? `Abrir ${resumo(novo.carreira!)}? Ela toma o lugar de ${resumo(c)}.` : `Abrir ${resumo(novo.carreira!)}?`}</p>
+        <div className="grupo"><button onClick={() => setNovo(null)}><b>Cancelar</b></button><button aria-pressed onClick={trocar}><b>Abrir</b></button></div></div>
+        : <label className="secundario escolhe-arquivo">Abrir arquivo<input type="file" onChange={(e) => { const q = e.currentTarget; void escolher(q.files?.[0]).finally(() => { q.value = ''; }); }} /></label>}
+      {msg && <p role="status">{msg}</p>}
+    </section>
   );
 }
 

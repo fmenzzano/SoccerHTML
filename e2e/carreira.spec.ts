@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { LEVE, arrastar, fase } from './apoio';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import * as K from '../src/core/carreira';
 import { aplicarLance, avancar } from '../src/core/partida';
 
@@ -395,7 +397,7 @@ test('login por código guarda e recupera a carreira', async ({ page }) => {
   const entrar = async () => {
     await page.evaluate('window.__jogo.loja.irParaMenu()');
     await page.getByRole('button', { name: 'Opções' }).click();
-    await page.getByRole('button', { name: /Guardar a carreira/ }).click();
+    await page.getByRole('button', { name: /Salvar ou abrir carreira/ }).click();
     await page.getByLabel('E-mail').fill('teste@exemplo.test');
     await page.getByRole('button', { name: 'Receber código' }).click();
     await page.getByLabel(/Código de 6 dígitos/).fill('123456');
@@ -501,7 +503,7 @@ test('fim do ano: prêmios, janela de transferências e artilharia na tabela', a
     while (!p.fim) { p = avancar(p); if (p.aberta !== null) p = aplicarLance(p, [{ tipo: 'chute', gol: true, destaques: [], quase: false }]); }
     c = K.encerrarPartida({ ...c, partida: p });
   }
-  await page.goto('?teste=1'); await fase(page, 'mira');
+  await page.goto(`./?teste=1${LEVE}`); await fase(page, 'mira');
   await page.evaluate(`(() => { const g = window.__jogo; g.loja.salvar({ tutorial: true, jaJogou: true, carreira: ${JSON.stringify({ ...c, posJogo: null })} }); g.carreira.abrir('inicio'); })()`);
   await expect(page.getByText('Você foi o artilheiro', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Abrir janela' }).click();
@@ -514,4 +516,27 @@ test('fim do ano: prêmios, janela de transferências e artilharia na tabela', a
   expect(await page.evaluate('window.__jogo.loja.ler().salvo.carreira.salario')).toBe(novo);
   await page.locator('nav button', { hasText: 'Tabela' }).click();
   for (const aba of ['Artilharia', 'Notas']) { await page.getByRole('button', { name: aba }).click(); await expect(page.getByRole('button', { name: aba })).toHaveAttribute('aria-pressed', 'true'); }
+});
+
+test('arquivo da carreira: salva num aparelho e abre em outro vazio', async ({ page, browser }, info) => {
+  const c = { ...K.novaCarreira({ nome: 'Tião', pe: 'direito', estilo: 'matador', seed: 11, acertos: 2 }), dinheiro: 4321 };
+  await page.goto(`./?teste=1${LEVE}`); await fase(page, 'mira');
+  await page.evaluate(`(() => { const g = window.__jogo; g.loja.salvar({ tutorial: true, jaJogou: true, recorde: 777, carreira: ${JSON.stringify(c)} }); g.carreira.abrir('perfil'); })()`);
+  await page.evaluate('delete Navigator.prototype.canShare');
+  await page.getByRole('button', { name: /Salvar em arquivo/ }).click();
+  const [baixa] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Salvar arquivo' }).click()]);
+  expect(baixa.suggestedFilename()).toBe('camisa10-tiao-ano-1-rodada-1.json');
+  await page.screenshot({ path: `.shots/${info.project.name}-arquivo.png`, scale: 'css' });
+  const outro = await (await browser.newContext({ viewport: page.viewportSize(), hasTouch: true, isMobile: true })).newPage();
+  await outro.goto(new URL(`./?teste=1${LEVE}`, page.url()).href); await fase(outro, 'mira');
+  await outro.evaluate('window.__jogo.loja.irParaMenu()');
+  await outro.getByRole('button', { name: 'Já tenho uma carreira' }).click();
+  await outro.locator('input[type=file]').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"a":1}') });
+  await expect(outro.getByText('Esse arquivo não é uma carreira do jogo.')).toBeVisible();
+  const disco = join(tmpdir(), `${info.project.name}-${baixa.suggestedFilename()}`); await baixa.saveAs(disco);
+  await outro.locator('input[type=file]').setInputFiles(disco); await expect(outro.getByRole('alertdialog')).toBeVisible();
+  await outro.getByRole('button', { name: 'Abrir', exact: true }).click();
+  await expect(outro.getByRole('button', { name: /Continuar com Tião/ })).toBeVisible();
+  expect(await outro.evaluate('(() => { const s = window.__jogo.loja.ler().salvo; return [s.carreira.dinheiro, s.recorde, s.tutorial]; })()')).toEqual([4321, 777, true]);
+  await outro.context().close();
 });

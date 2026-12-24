@@ -3,7 +3,6 @@ import type { Aparencia } from '../data/aparencia';
 import { CHUTEIRAS } from '../data/chuteiras';
 import { PELES } from '../scene/palco';
 import * as K from '../core/carreira';
-import { ATLETA_LAB } from '../core/cenarios';
 import { TUTORIAL, pratica } from '../data/situacoes';
 import { aplicarLance, avancar, etapasDe, novaPartida, situacaoDaChance, type Disputa, type Partida } from '../core/partida';
 import { Rng } from '../core/rng';
@@ -15,9 +14,9 @@ import * as C from './carreira';
 import * as L from './loja';
 
 export const NIVEIS = [['Fraco', 45], ['Médio', 66], ['Elite', 86]] as const;
-interface Estado { id: string; nivel: number; /** Atributos do seu jogador ou um atleta mediano. */ meus: boolean; tentativas: number; certos: number; passo: number; tentativa: number; acertou: boolean; volta: 'casa' | 'menu';
+interface Estado { id: string; nivel: number; /** 0 é o seu jogador; os outros são atletas com tudo nesse nível. */ quem: number; tentativas: number; certos: number; passo: number; tentativa: number; acertou: boolean; volta: 'casa' | 'menu';
   /** Disputa de exemplo: o jogo de mentira, o rival e o seu clube. */ disputa: Partida | null; /** Como estava quando você foi bater: só muda depois de visto. */ placar: Partida | null; clubes: [string, string] }
-export const usePratica = create<Estado>(() => ({ id: 'rolando', nivel: 45, meus: true, tentativas: 0, certos: 0, passo: 0, tentativa: 0, acertou: false, volta: 'menu', disputa: null, placar: null, clubes: ['FER', 'ABC'] }));
+export const usePratica = create<Estado>(() => ({ id: 'rolando', nivel: 45, quem: 0, tentativas: 0, certos: 0, passo: 0, tentativa: 0, acertou: false, volta: 'menu', disputa: null, placar: null, clubes: ['FER', 'ABC'] }));
 const { getState: ver, setState: mudar } = usePratica;
 
 const FIG = (pele: number, aparencia?: Aparencia): Figurino => ({ ...(aparencia ? { aparencia } : {}), nos: { camisa: '#ffc91f', calcao: '#123c8c', meiao: '#ffffff', numero: '#123c8c' }, eles: { camisa: '#6a35b8', calcao: '#6a35b8', meiao: '#ffffff', numero: '#ffffff' }, pele: pele % PELES.length, numero: 10, chuteira: CHUTEIRAS[0]!.cor, clima: 'tarde' });
@@ -25,9 +24,16 @@ const FIG = (pele: number, aparencia?: Aparencia): Figurino => ({ ...(aparencia 
 // ---------- Situações de jogo ----------
 
 export function abrirSituacoes(volta: Estado['volta']): void { mudar({ volta }); if (volta === 'casa') C.irAba('situacoes'); else { L.por({ tela: 'situacoes' }); som.toque(); } }
-export const ajustar = (e: Partial<Pick<Estado, 'nivel' | 'meus'>>) => { mudar(e); som.toque(); };
+export const ajustar = (e: Partial<Pick<Estado, 'nivel' | 'quem'>>) => { mudar(e); som.toque(); };
 export function praticar(id: string): void { mudar({ id, tentativas: 0, certos: 0 }); if (id === 'disputa') comecarDisputa(); else lance(); som.toque(); }
-const atributos = (): Atributos => { const { meus } = ver(), c = C.atual(); return meus && c ? K.emCampo(c, 100) : { ...ATLETA_LAB, passe: 60, drible: 60, velocidade: 60 }; };
+/** Para sentir quanto o jogador muda até o topo. */
+export const ATLETAS = [[60, 'Bom de bola'], [70, 'Titular da Série A'], [80, 'Craque da seleção'], [90, 'Príncipe da Vila, no auge'], [100, 'O Rei']] as const;
+export const atributosDe = (quem: number): Atributos => {
+  const c = C.atual();
+  if (!quem && c) return K.emCampo(c, 100);
+  const v = quem || 60; return { finalizacao: v, forca: v, efeito: v, mentalidade: v, passe: v, drible: v, velocidade: v };
+};
+const atributos = (): Atributos => atributosDe(ver().quem);
 function lance(): void {
   const { id, nivel } = ver(), c = C.atual();
   L.montarPara(donoSituacao, 'situacao', pratica(id).criar(L.novaSeed(), nivel), atributos(), FIG(c?.pele ?? 2, c?.aparencia));
@@ -73,7 +79,7 @@ export function comecarTutorial(): void { mudar({ passo: 0, tentativa: 0, acerto
 function passo(): void {
   const { passo: i, tentativa } = ver();
   mudar({ acertou: false });
-  L.montarPara(donoTutorial, 'tutorial', TUTORIAL[i]!.criar(tentativa), { finalizacao: 78, forca: 65, efeito: 75, mentalidade: 80, passe: 85, drible: 95, velocidade: 70 }, FIG(C.useCarreira.getState().rascunho.pele));
+  L.montarPara(donoTutorial, 'tutorial', TUTORIAL[i]!.criar(tentativa), { finalizacao: 78, forca: 65, efeito: 75, mentalidade: 80, passe: 85, drible: 59, velocidade: 70 }, FIG(C.useCarreira.getState().rascunho.pele));
 }
 const donoTutorial: L.Dono = {
   driblou: (ok) => { if (ok) mudar({ acertou: true }); },

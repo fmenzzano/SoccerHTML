@@ -66,6 +66,7 @@ export function App() {
       {tela === 'situacoes' && <TelaSituacoes />}
       {tela === 'disputa' && <DisputaDeExemplo />}
       {tela === 'aprender' && <Aprender />}
+      {tela === 'conta' && <Conta fechar={() => C.abrir('perfil')} trocou={L.irParaMenu} />}
       {/* Cortina que abre a cada ida e volta do campo 3D. */}
       <div key={`${tela}-${sitId}`} className={`varre varre-${tela}`} aria-hidden="true"><i /><i /></div>
       {semContexto && <div className="aviso" role="status">Recuperando a imagem…</div>}
@@ -106,7 +107,7 @@ function Jogo() {
       )}
       {mirando && modo === 'primeiro' && !s.arrastando && <Dedo />}
       {fase === 'mira' && modo === 'tutorial' && !s.arrastando && !L.obterPalco()?.vezDoColega && <MaoGuia />}
-      {dica && !resultado && <div key={dica.n} className="dica" role="status">{dica.texto}</div>}
+      {dica && !resultado && <div key={dica.n} className={`dica ${sit?.tipo === 'drible' || fase === 'finta' ? 'no-alto' : ''}`} role="status">{dica.texto}</div>}
       {resultado && sit && fase !== 'replay' && <Manchete />}
       {fase === 'replay' && <button className="replay" onClick={() => L.obterPalco()?.encerrar()}><b>Replay</b> toque para pular</button>}
       {fase === 'fim' && resultado && <Depois />}
@@ -203,7 +204,7 @@ function Menu() {
   const [conta, setConta] = useState(false);
   const [nova, setNova] = useState(false);
   const c = salvo.carreira;
-  if (conta) return <Conta fechar={() => setConta(false)} />;
+  if (conta) return <Conta fechar={() => setConta(false)} trocou={() => setConta(false)} />;
   const d = salvo.desafio;
   return (
     <div className="menu">
@@ -219,6 +220,7 @@ function Menu() {
             <div className="recomecar" role="alertdialog" aria-label="Nova carreira"><p>Começar do zero? {c.nome} sai de cena quando você assinar o novo contrato.</p>
               <div className="grupo"><button onClick={() => setNova(false)}><b>Cancelar</b></button><button aria-pressed onClick={C.recomecar}><b>Começar do zero</b></button></div></div>
           ) : <button className="secundario" onClick={() => setNova(true)}>Nova carreira</button>)}
+          {!c && <button className="secundario" onClick={() => setConta(true)}>Já tenho uma carreira</button>}
           <h2>Treino livre</h2>
           <div className="figurinhas">
             {(['parada', 'rolando', 'falta'] as const).map((t) => (
@@ -251,7 +253,7 @@ function Opcoes({ fechar, conta }: { fechar: () => void; conta: () => void }) {
       {linha('reduzir', 'Menos movimento', 'Câmera parada e sem tremor', o.reduzir)}
       {linha('maisTempo', 'Mais tempo', 'O anel aceita uma margem maior', o.maisTempo)}
       <button className="opcao" onClick={P.comecarTutorial}><span><b>Aprender a jogar</b>Os seis lances, passo a passo</span><Icone nome="apito" /></button>
-      <button className="opcao" onClick={conta}><span><b>Guardar a carreira</b>Continuar em outro aparelho</span><Icone nome="nuvem" /></button>
+      <button className="opcao" onClick={conta}><span><b>Salvar ou abrir carreira</b>Em arquivo, para usar em outro aparelho</span><Icone nome="nuvem" /></button>
       {c && <button className="texto" onClick={() => { if (certeza) { C.apagar(); fechar(); } else setCerteza(true); }}>{certeza ? `Confirmar: apagar ${c.nome} para sempre` : 'Apagar carreira'}</button>}
       <button className="principal" onClick={fechar}>Pronto</button>
     </div>

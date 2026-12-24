@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { ATLETA_LAB, criarSituacao } from '../core/cenarios';
 import { CHUTES, pontuar, situacaoDesafio, type Pontos } from '../core/desafio';
-import type { Atributos, Resultado, Situacao } from '../core/tipos';
+import type { Atributos, Resultado, Situacao, NomeDrible } from '../core/tipos';
 import { gravar, salvoInicial, type Marca, type Salvo } from '../save/local';
 import type { Fase, Figurino, Palco } from '../scene/palco';
 import { baixar, entrou, enviar } from '../save/nuvem';
@@ -9,10 +9,10 @@ import { som } from '../audio/som';
 
 export type Modo = 'primeiro' | 'desafio' | 'treino' | 'teste' | 'partida' | 'treinoClube' | 'situacao' | 'tutorial';
 export type Treino = 'parada' | 'rolando' | 'falta';
-export type Tela = 'jogo' | 'menu' | 'placar' | 'criar' | 'contrato' | 'casa' | 'partida' | 'posjogo' | 'temporada' | 'janela' | 'fim' | 'situacoes' | 'aprender' | 'disputa';
+export type Tela = 'jogo' | 'menu' | 'placar' | 'criar' | 'contrato' | 'casa' | 'partida' | 'posjogo' | 'temporada' | 'janela' | 'fim' | 'situacoes' | 'aprender' | 'disputa' | 'conta';
 
 /** Regras de quem usa a cena fora do desafio (a carreira). */
-export interface Dono { decidiu(r: Resultado): void; mostrou(r: Resultado): void; driblou(ok: boolean): void; proximo(): void }
+export interface Dono { decidiu(r: Resultado): void; mostrou(r: Resultado): void; driblou(ok: boolean, qual?: NomeDrible): void; proximo(): void }
 let dono: Dono | null = null;
 
 interface Loja {
@@ -177,7 +177,7 @@ export function mostrou(r: Resultado): void {
   por({ vistas: marcas.length, pontos: pontuar(r, seq) });
 }
 
-export function driblou(ok: boolean): void { dono?.driblou(ok); }
+export function driblou(ok: boolean, qual?: NomeDrible): void { dono?.driblou(ok, qual); }
 
 export function mudarFase(fase: Fase): void { por({ fase }); }
 let nDica = 0;

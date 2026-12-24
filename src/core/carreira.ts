@@ -1,3 +1,4 @@
+import { T } from '../config/tuning';
 import { chuteira } from '../data/chuteiras';
 import { CLUBES, HERDEIRO, clubeBase } from '../data/clubes';
 import { craqueInicial } from '../data/craques';
@@ -253,7 +254,7 @@ export function emCampo(c: Carreira, energia = c.energia): Atributos & Ficha {
   const cansaco = energia >= 55 ? 1 : 1 - ((55 - energia) / 55) * 0.16;
   const f = {} as Ficha;
   for (const k of ATRIBUTOS) f[k] = lim(Math.round((c.ficha[k] + (b[k] ?? 0)) * (k === 'mentalidade' ? 1 : cansaco)), 15, 99);
-  return { ...f, pe: c.pe };
+  return { ...f, pe: c.pe, repertorio: c.ficha.drible + (b.drible ?? 0) };
 }
 
 export const custoPonto = (v: number) => (v < 56 ? 1 : v < 66 ? 2 : v < 76 ? 3 : v < 86 ? 5 : 8);
@@ -301,7 +302,7 @@ export function comecarPartida(c: Carreira): Carreira {
   const eu = meuClube(c);
   // Técnico confiante e jogador em forma levantam um pouco o time.
   const forcaNossa = eu.forca + (c.moral - 50) * 0.03 + (c.elenco - 60) * 0.04;
-  return { ...c, posJogo: null, janela: null, partida: novaPartida({ seed: derivar(c.seed, c.ano * 100 + (comp === 'liga' ? c.rodada : { copa: 30, playoff: 40, liberta: 50, mundial: 60, champions: 70 }[comp] + fase)), mata: comp === 'copa' || comp === 'mundial' || (comp === 'liberta' && fase >= GRUPOS) || (comp === 'champions' && fase >= LIGA_CH), mandante, ...(campoNeutro({ comp, fase }) ? { neutro: true } : {}), forcaNossa, forcaDeles: rival.forca, peso, energia: energiaNoJogo(c, mandante), torcida: c.torcida, entra: banco(c, mandante) ? VIDA.entraAos : 0, marcacao: c.fama * 0.15, elenco: c.elenco, dez: c.dez, capitao: c.capitao, posicao: c.posicao }) };
+  return { ...c, posJogo: null, janela: null, partida: novaPartida({ ...(c.ano === 1 && c.rodada < T.jogo.estreiaJogos ? { estreia: true } : {}), seed: derivar(c.seed, c.ano * 100 + (comp === 'liga' ? c.rodada : { copa: 30, playoff: 40, liberta: 50, mundial: 60, champions: 70 }[comp] + fase)), mata: comp === 'copa' || comp === 'mundial' || (comp === 'liberta' && fase >= GRUPOS) || (comp === 'champions' && fase >= LIGA_CH), mandante, ...(campoNeutro({ comp, fase }) ? { neutro: true } : {}), forcaNossa, forcaDeles: rival.forca, peso, energia: energiaNoJogo(c, mandante), torcida: c.torcida, entra: banco(c, mandante) ? VIDA.entraAos : 0, marcacao: c.fama * 0.15, elenco: c.elenco, dez: c.dez, capitao: c.capitao, posicao: c.posicao }) };
 }
 
 export function encerrarPartida(c0: Carreira): Carreira {
