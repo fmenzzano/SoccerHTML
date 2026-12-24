@@ -105,3 +105,11 @@
 - **Toda compra pergunta antes** e mostra quanto sobra. O que já é seu troca sem pergunta.
 - **O custo aparece como conta da casa ou do carro, por jogo.** "Por semana" confundiu, porque a semana do jogo é o intervalo entre duas partidas.
 - **Não há revenda**, combinado com o autor; a janela avisa.
+
+## Visual do jogador e luxo
+- **Cabelo, barba, brinco, faixa, camisa e manga são grátis** e aparecem no avatar e em campo. O que custa dinheiro é só para a foto do Perfil e não mexe no jogo.
+- **Enfeites do seu jogador em malhas próprias** (`src/scene/enfeites.ts`), fora das instanciadas: é um atleta só, e o resto do elenco não paga por isso.
+- **O texto da faixa vai na testa e na nuca**, porque a câmera do chute fica atrás.
+- **Companhia é relacionamento, não item de loja**, e só a partir dos 18 anos do personagem.
+- **Luxo não tem conta mensal nem revenda**: paga uma vez e escolhe o que aparece.
+- **Carros e casas redesenhados** em quadro largo, com vidro, brilho, rodas e sombra; os desenhos antigos eram pequenos demais para ter detalhe.
