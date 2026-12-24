@@ -78,7 +78,7 @@ describe('Copa do Brasil', () => {
 describe('craques', () => {
   it('cada um começa no seu clube, sem repetir, e segue único depois de vinte temporadas', () => {
     const rng = new Rng(4), cs = novoMundo(rng), astros = () => cs.map((c) => c.craque).filter(ehCraque);
-    expect(astros()).toHaveLength(CRAQUES.length); expect(nomeCraque(cs.find((c) => c.id === 'SAN')!.craque)).toBe('Moicano');
+    expect(astros()).toHaveLength(CRAQUES.length); expect(nomeCraque(cs.find((c) => c.id === 'SAN')!.craque)).toBe('Neymito');
     expect(new Set(CRAQUES.map(([, n]) => n)).size).toBe(CRAQUES.length);
     let mudou = false;
     for (let i = 0; i < 20; i++) { virarTemporada(cs, rng, simularPlayoffs(cs, rng)); expect(new Set(astros()).size).toBe(astros().length); for (const c of cs) expect(nomeCraque(c.craque)).toBeTruthy(); mudou ||= cs.find((c) => c.id === 'SAN')!.craque !== 100; }
