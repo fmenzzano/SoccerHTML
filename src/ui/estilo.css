@@ -590,3 +590,12 @@ button.anel { background: none; border-radius: 50%; } .como-link { justify-self:
 .dilema > div { min-height: 0; width: 100%; } .dilema > div > small { font-size: 15px; font-weight: 700; color: #0b7d70; } .dilema p { text-align: left; } .dilema h2, .dilema > div > small { text-align: left; }
 .escolhas { width: 100%; } .escolhas button { min-height: 52px; display: grid; align-content: center; justify-items: start; gap: 1px; padding: 7px 14px; border: 2px solid var(--tinta); border-radius: 10px; background: #fff; color: var(--tinta); font: inherit; text-align: left; cursor: pointer; } .escolhas b { font-size: 18px; line-height: 1.1; } .escolhas small { font-size: 15px; opacity: .75; } .escolhas button:active { background: var(--sol); }
 .compra .efeitos { display: flex; flex-wrap: wrap; gap: 6px; } .efeitos li { padding: 4px 10px; border-radius: 6px; background: #e4dcc6; font-size: 16px; font-weight: 600; } .efeitos .bom { background: #bfe8df; } .efeitos .ruim { background: #ffc9b8; }
+
+/* Patrimônio e vida pessoal */
+.secoes-loja { row-gap: 8px; }
+.dois-botoes { display: grid; gap: 6px; } .casa .bens .vender { background: transparent; color: var(--papel); box-shadow: inset 0 0 0 2px var(--papel); font-size: 15px; }
+.aplicacoes li { grid-template-columns: 1fr !important; } .mexer { display: grid; grid-template-columns: 1fr 1.150fr 1fr; gap: 6px; } .mexer button { min-width: 0; padding: 6px 4px; display: grid; font-size: 15px; line-height: 1.150; justify-items: center; } .mexer small { font-size: 14px; font-weight: 600; opacity: .85; } .casa .bens .resgata { background: transparent; color: var(--papel); box-shadow: inset 0 0 0 2px var(--papel); }
+.saldo em { font-style: normal; font-weight: 700; margin-left: 8px; } .saldo .mais { color: #7fe0d2; } .saldo .menos { color: #ff9b80; }
+.casa .gente li { grid-template-columns: 74px 1fr auto; } .gente .busto { width: 74px; border-radius: 8px; background: #a9dcf2; }
+.estilo dl { margin: 6px 0 0; } .casal { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; margin-bottom: 10px; } .casal > svg { width: 96px; border-radius: 10px; background: #a9dcf2; } .namoro { display: grid; gap: 8px; } .namoro h2, .namoro p { margin: 0; }
+.grupo.dois { grid-template-columns: 1fr 1fr; }

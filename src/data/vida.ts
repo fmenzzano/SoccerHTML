@@ -1,19 +1,62 @@
 /** Moradia, carro, recuperação, patrocínio e conversas. Só dados. */
 export interface Bem { nome: string; frase: string; preco: number; /** Por semana, só do que está em uso. */ custo: number }
 /** `recupera`: energia a mais por semana. */
-export const CASAS: (Bem & { recupera: number })[] = [
+export const CASAS: (Bem & { recupera: number; /** Amizade do elenco por semana: a casa vira ponto de encontro. */ elenco?: number })[] = [
   { nome: 'Pensão da Dona Lurdes', frase: 'Quarto dividido e café forte.', preco: 0, custo: 0, recupera: 0 },
   { nome: 'Casa simples', frase: 'Cama própria e quintal.', preco: 12000, custo: 80, recupera: 6 },
   { nome: 'Apartamento', frase: 'Silêncio, piscina e elevador.', preco: 60000, custo: 400, recupera: 12 },
   { nome: 'Cobertura', frase: 'Academia, banheira de gelo e vista.', preco: 400000, custo: 2000, recupera: 18 },
+  // O save guarda a posição na lista: casa nova entra sempre no fim. A loja mostra por preço.
+  { nome: 'Quitinete', frase: 'Cama, fogão e a chave é só sua.', preco: 5000, custo: 40, recupera: 3 },
+  { nome: 'Sobrado', frase: 'Dois andares e vaga na garagem.', preco: 28000, custo: 200, recupera: 9 },
+  { nome: 'Casa em condomínio', frase: 'Portaria, churrasqueira e rua sem buzina.', preco: 160000, custo: 900, recupera: 15, elenco: 0.4 },
+  { nome: 'Mansão', frase: 'Campinho no quintal e cinema em casa.', preco: 1500000, custo: 6000, recupera: 22, elenco: 0.8 },
 ];
 /** `viagem`: energia que o jogo fora de casa tira. `torcida`: carisma por semana. */
-export const CARROS: (Bem & { viagem: number; torcida: number })[] = [
-  { nome: 'Ônibus de linha', frase: 'Duas baldeações até o clube.', preco: 0, custo: 0, viagem: 6, torcida: 0 },
-  { nome: 'Popular usado', frase: 'Pega de primeira, quase sempre.', preco: 8000, custo: 40, viagem: 3, torcida: 0 },
-  { nome: 'Sedã', frase: 'Banco de couro e ar gelado.', preco: 45000, custo: 150, viagem: 1, torcida: 0 },
-  { nome: 'Esportivo', frase: 'A garotada pede foto no portão.', preco: 350000, custo: 900, viagem: 0, torcida: 0.6 },
+export const CARROS: (Bem & { viagem: number; torcida: number; /** Energia por semana: chega em casa sem dor nas costas. */ conforto: number })[] = [
+  { nome: 'Ônibus de linha', frase: 'Duas baldeações até o clube.', preco: 0, custo: 0, viagem: 6, torcida: 0, conforto: 0 },
+  { nome: 'Popular usado', frase: 'Pega de primeira, quase sempre.', preco: 8000, custo: 40, viagem: 3, torcida: 0, conforto: 1 },
+  { nome: 'Sedã', frase: 'Banco de couro e ar gelado.', preco: 45000, custo: 150, viagem: 1, torcida: 0, conforto: 3 },
+  { nome: 'Esportivo', frase: 'A garotada pede foto no portão.', preco: 350000, custo: 900, viagem: 0, torcida: 0.6, conforto: 1 },
+  { nome: 'Moto', frase: 'Corta o trânsito e assusta a sua mãe.', preco: 4000, custo: 20, viagem: 4, torcida: 0, conforto: 0 },
+  { nome: 'Hatch zero', frase: 'Cheiro de novo e som na caixa.', preco: 22000, custo: 90, viagem: 2, torcida: 0, conforto: 2 },
+  { nome: 'Picape', frase: 'Leva o time inteiro na caçamba, parado.', preco: 110000, custo: 450, viagem: 1, torcida: 0.2, conforto: 3 },
+  { nome: 'SUV blindado', frase: 'Alto, largo e silencioso.', preco: 180000, custo: 650, viagem: 0, torcida: 0.2, conforto: 5 },
+  { nome: 'Elétrico', frase: 'Não faz barulho nem no posto.', preco: 240000, custo: 120, viagem: 0, torcida: 0.3, conforto: 4 },
+  { nome: 'Supercarro', frase: 'Portas para cima, pescoços também.', preco: 1200000, custo: 3500, viagem: 0, torcida: 1.2, conforto: 2 },
 ];
+/** `descanso`: energia a mais em cada espaço livre da semana. */
+export const VERANEIOS: (Bem & { descanso: number })[] = [
+  { nome: 'Chalé na serra', frase: 'Lareira, rede e nenhum sinal de celular.', preco: 45000, custo: 150, descanso: 3 },
+  { nome: 'Casa de praia', frase: 'Pé na areia e coco na porta.', preco: 180000, custo: 600, descanso: 5 },
+  { nome: 'Ilha particular', frase: 'O vizinho mais perto é um golfinho.', preco: 900000, custo: 2500, descanso: 8 },
+];
+/** `rende`: por jogo, quando não fica vago. `max`: quantos dá para ter. */
+export interface Negocio { id: string; nome: string; frase: string; preco: number; rende: number; max: number; torcida?: number; elenco?: number }
+export const NEGOCIOS: Negocio[] = [
+  { id: 'quitinete', nome: 'Quitinete para alugar', frase: 'Estudante paga em dia. Quase sempre.', preco: 20000, rende: 190, max: 3 },
+  { id: 'food', nome: 'Carrinho de lanche', frase: 'X-tudo com o seu nome no cardápio.', preco: 38000, rende: 380, max: 2 },
+  { id: 'apto', nome: 'Apartamento para alugar', frase: 'Dois quartos perto do metrô.', preco: 75000, rende: 700, max: 3 },
+  { id: 'ponto', nome: 'Ponto comercial', frase: 'Padaria embaixo, aluguel em cima.', preco: 250000, rende: 2300, max: 2 },
+  { id: 'escolinha', nome: 'Escolinha de futebol', frase: 'Cem crianças com a sua camisa.', preco: 400000, rende: 2600, max: 1, torcida: 0.8 },
+  { id: 'predio', nome: 'Prédio inteiro', frase: 'Doze inquilinos e um síndico bravo.', preco: 1200000, rende: 11000, max: 2 },
+];
+export type Aplicacao = 'poupanca' | 'fundo' | 'bolsa';
+/** Rendimento por jogo: média e o quanto balança. */
+export const APLICACOES: Record<Aplicacao, { nome: string; frase: string; media: number; balanca: number; minimo: number }> = {
+  poupanca: { nome: 'Poupança', frase: 'Rende pouco e nunca cai.', media: 0.0015, balanca: 0, minimo: 100 },
+  fundo: { nome: 'Fundo', frase: 'Rende mais e quase nunca cai.', media: 0.003, balanca: 0.003, minimo: 20000 },
+  bolsa: { nome: 'Bolsa', frase: 'Pode subir muito e pode cair muito.', media: 0.005, balanca: 0.045, minimo: 1000 },
+};
+export type Funcao = 'nutri' | 'personal' | 'empresario' | 'assessor';
+/** Recebem por jogo uma parte do salário. */
+export const EQUIPE: Record<Funcao, { nome: string; frase: string; parte: number; efeito: string }> = {
+  nutri: { nome: 'Nutricionista', frase: 'Esconde o refrigerante.', parte: 0.08, efeito: '+4 de energia depois de cada jogo' },
+  personal: { nome: 'Preparador particular', frase: 'Chega antes do sol.', parte: 0.12, efeito: 'Treinos enchem a barra 25% mais' },
+  empresario: { nome: 'Empresário', frase: 'Dois celulares e três sorrisos.', parte: 0.1, efeito: 'Patrocínios pagam 30% mais' },
+  assessor: { nome: 'Assessor de imprensa', frase: 'Apaga incêndio antes da fumaça.', parte: 0.06, efeito: 'A torcida gosta mais de você a cada jogo' },
+};
+export const NOMES_PAR = { namorada: ['Bia', 'Rafa', 'Júlia', 'Lari', 'Nanda', 'Camila', 'Duda', 'Ayla'], namorado: ['Caio', 'Davi', 'Léo', 'Theo', 'Igor', 'Murilo', 'Ravi', 'Gui'] } as const;
 export const REMEDIOS = {
   isotonico: { nome: 'Isotônico', frase: 'Repõe o que o treino levou', preco: 300, energia: 10 },
   fisio: { nome: 'Fisioterapia', frase: 'Uma tarde na maca', preco: 1200, energia: 25 },

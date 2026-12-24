@@ -4,6 +4,7 @@ import { criarSituacao } from './cenarios';
 import { criarDrible, criarPenalti } from './drible';
 import { criarPasse } from './passe';
 import { ATRIBUTOS, custoPonto, media, type Atributo, type Carreira, type Ficha } from './carreira';
+import { temNaEquipe } from './patrimonio';
 import { Rng, derivar } from './rng';
 import type { Numeros } from './partida';
 import type { Resultado, Situacao } from './tipos';
@@ -53,7 +54,7 @@ export function comecarTreino(c0: Carreira, k: Atributo): Carreira {
 /** `n`: qual acerto do treino é este, a partir de 0. */
 export function acertarTreino(c0: Carreira, k: Atributo, n: number): Carreira {
   const c = { ...c0 };
-  encher(c, k, TREINO.acerto[n] ?? 0);
+  encher(c, k, (TREINO.acerto[n] ?? 0) * (temNaEquipe(c, 'personal') ? 1.25 : 1));
   return conferir(c);
 }
 

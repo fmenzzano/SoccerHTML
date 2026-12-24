@@ -157,3 +157,10 @@
 - **Aparecem em cerca de um a cada quatro jogos**, no Início, a partir do segundo jogo. Nenhum volta antes de outros nove passarem. Bebida e balada só depois dos 18; antes, churrasco com refrigerante e festa de quinze anos.
 - **O risco é avisado antes** ("Arriscado", "Gasta energia"), mas a consequência é sorteada com a semente da carreira: fechar a página não dá segunda chance.
 - **Machucado ou afastado, o time joga sem você**: meio salário, e nada seu sobe nem desce. Dá para pular direto ao resultado.
+
+## Patrimônio e vida pessoal
+- **Casas e carros novos entram no fim da lista** (`data/vida.ts`), porque o save guarda a posição. A loja mostra por preço.
+- **Dinheiro que trabalha, sem virar atalho**: nenhum negócio se paga antes de cem jogos, cada um tem limite e fica vago de vez em quando. Casa comprada e sem uso vira aluguel. A bolsa pode cair.
+- **Estilo de vida** (0 a 100) sai do que está em uso. Melhora patrocínio, cachê e a chance de namorar; em má fase, ostentar irrita a torcida.
+- **Namoro** a partir dos 18: ocupa espaço da semana, esfria sem encontro e, quando vai bem, devolve energia.
+- **Conta sem dinheiro** manda embora a equipe particular.
