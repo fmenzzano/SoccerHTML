@@ -353,6 +353,7 @@ export function PosJogo() {
   const parte = (item: string) => { const x = r.partes.find((q) => q.item === item); return x && <em className={x.valor < 0 ? 'menos' : 'mais'}>{COM_SINAL(x.valor)}</em>; };
   return (
     <div className="folha">
+      <NovasConquistas ids={r.conquistas} />
       <div className="cartela pos">
         <h1>{v} por {Math.max(r.nos, r.eles)} a {Math.min(r.nos, r.eles)}</h1>
         <p>contra {artigo(clubeBase(r.rival).nome)} {clubeBase(r.rival).nome}. Agora {posicaoNaTabela(c, c.clube)}º na {SERIE(K.meuClube(c).div)}{r.reserva && '. Você saiu do banco'}</p>
@@ -369,7 +370,6 @@ export function PosJogo() {
         {r.atrasou && <p className="menos-texto">O dinheiro não cobriu as contas: a casa não ajudou no descanso.</p>}
         {r.patrocinio && <p>{MARCAS[r.patrocinio.marca]}: {r.patrocinio.ok ? <b>meta cumprida, +{dinheiro(r.patrocinio.premio)}</b> : 'a meta não veio, contrato encerrado.'}</p>}
       </div>
-      <NovasConquistas ids={r.conquistas} />
       <ul className="outros">{outros.slice(0, r.conquistas.length ? 2 : 4).map((o) => <li key={o.a}><Escudo id={o.a} tam={18} />{clubeBase(o.a).sigla} <b>{o.ga} x {o.gb}</b> {clubeBase(o.b).sigla}<Escudo id={o.b} tam={18} /></li>)}</ul>
       <div className="fim-folha preso"><button className="principal" onClick={C.seguir}>Continuar</button></div>
     </div>

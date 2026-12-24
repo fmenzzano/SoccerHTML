@@ -126,7 +126,9 @@ test('semana, moradia e troféus', async ({ page }) => {
   await page.locator('nav').getByRole('button', { name: 'Carreira' }).click();
   await page.getByRole('button', { name: /Sala de troféus/ }).click();
   await page.getByRole('button', { name: 'Vida e dinheiro' }).click();
-  await expect(page.locator('.conquistas .ganha')).toHaveCount(1);
+  // R$ 20 mil na conta e a casa comprada.
+  expect(await J(page, 'c.conquistas.join()')).toBe('caixa10000,morar1');
+  await expect(page.locator('.conquistas .ganha b')).toHaveText(['Chave na mão', 'Primeiro pé-de-meia']);
   await semVazar();
   expect(erros).toEqual([]);
 });

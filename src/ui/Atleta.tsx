@@ -107,5 +107,5 @@ export function NovasConquistas({ ids }: { ids: string[] }) {
   if (!ids.length) return null;
   const l = ids.map((id) => conquista(id)!).filter(Boolean), ordem = ['lenda', 'ouro', 'prata', 'bronze'];
   l.sort((a, b) => ordem.indexOf(a.metal) - ordem.indexOf(b.metal));
-  return <ul className="novas" aria-label="Conquistas novas">{l.slice(0, 2).map((q) => <li key={q.id}><Medalha q={q} ganha /><span><b>{q.nome}</b>{q.como}</span></li>)}{l.length > 2 && <li className="resto">e mais {l.length - 2} na sala de troféus</li>}</ul>;
+  return <ul className="novas" aria-label="Conquistas novas">{l.slice(0, 1).map((q) => <li key={q.id}><Medalha q={q} ganha /><span><b>{q.nome}</b>{l.length > 1 ? `e mais ${l.length - 1} na sala de troféus` : q.como}</span></li>)}</ul>;
 }
