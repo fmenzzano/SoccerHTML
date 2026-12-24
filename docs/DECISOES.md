@@ -73,3 +73,11 @@
 - **Apelido inventado no lugar do nome do atleta**, escolha do autor. Só onde a presença do ídolo em dezembro de 2026 foi confirmada o apelido brinca com ele; nos outros clubes brinca com o clube. Nada de nome, foto, rosto ou número real.
 - **Craque pesa na artilharia e na narração, não na força.** A força do clube já conta o elenco inteiro.
 - **Entre temporadas eles trocam de clube ou param**, para o mundo não ficar igual por vinte anos.
+
+## Libertadores e Mundial
+- **Turno único nos grupos e jogo único no mata-mata.** Ida e volta levaria a temporada a mais de quarenta jogos para quem disputa tudo.
+- **Oito brasileiros direto nos grupos**, sem fase preliminar, para a vaga ser simples de entender: ficou entre os seis primeiros ou ganhou a Copa, está dentro.
+- **Clubes de fora em lista separada** (`src/data/mundo.ts`), com identificador começando por "x". O mundo salvo continua com os 64 brasileiros e o save não incha.
+- **Mundial de dois jogos**, no formato antigo, decidido com o autor no plano.
+- **Final da América e Mundial em campo neutro:** a vantagem de casa é dividida.
+- **Ninguém negocia antes do Mundial**, para o campeão não perder o jogo por ter trocado de clube.

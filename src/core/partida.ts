@@ -22,7 +22,7 @@ export interface Numeros { gols: number; assist: number; chutes: number; /** Chu
 
 /** O que você leva para o jogo. */
 export interface Entrada {
-  seed: number; mandante: boolean;
+  seed: number; mandante: boolean; neutro?: boolean;
   forcaNossa: number; forcaDeles: number;
   peso: Peso; energia: number;
   /** Jogador famoso é mais marcado. */
@@ -80,7 +80,7 @@ const vao = (p: Partida, rng: Rng) => Math.max(5, Math.round((88 / lancesPrevist
 export function novaPartida(o: Entrada): Partida {
   const rng = new Rng(derivar(o.seed, 1));
   const p: Partida = {
-    ...o, min: 0, nos: 0, eles: 0, chances: [], prox: 0, postura: 'normal', momento: o.mandante ? (o.torcida - 50) * J.torcida : 0, erros: 0, contra: false, gritou: false, bola: 0, aberta: null, fim: false,
+    ...o, min: 0, nos: 0, eles: 0, chances: [], prox: 0, postura: 'normal', momento: o.mandante && !o.neutro ? (o.torcida - 50) * J.torcida : 0, erros: 0, contra: false, gritou: false, bola: 0, aberta: null, fim: false,
     linhas: [{ min: 0, quem: 'neutro', texto: rng.inteiro(0, 99), tipo: 'inicio' }, ...(o.entra ? [{ min: 0, quem: 'eu', tipo: 'banco', texto: rng.inteiro(0, 99) } as const] : [])],
     eu: { gols: 0, assist: 0, chutes: 0, quase: 0, passes: 0, passesCertos: 0, dribles: 0, driblesCertos: 0, faltas: 0, penaltis: 0 },
   };
@@ -107,8 +107,8 @@ const pesoMomento = (p: Partida) => lim(1.25 - (p.forcaDeles - 45) * 0.012, 0.75
 export function riscos(p: Partida): { nosso: number; deles: number } {
   const m = p.momento * pesoMomento(p), pos = J.exposicao[p.posicao];
   return {
-    nosso: (lambda(p.forcaNossa, p.forcaDeles, p.mandante) * J.golsTime * Math.exp(m * J.momentoNosso)) / 90,
-    deles: (lambda(p.forcaDeles, p.forcaNossa, !p.mandante) * J.golsRival * pos * Math.exp(-m * J.momentoDeles)) / 90,
+    nosso: (lambda(p.forcaNossa, p.forcaDeles, p.neutro ? null : p.mandante) * J.golsTime * Math.exp(m * J.momentoNosso)) / 90,
+    deles: (lambda(p.forcaDeles, p.forcaNossa, p.neutro ? null : !p.mandante) * J.golsRival * pos * Math.exp(-m * J.momentoDeles)) / 90,
   };
 }
 

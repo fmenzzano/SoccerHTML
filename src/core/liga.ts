@@ -42,8 +42,9 @@ export function rodada(ids: readonly string[], r: number, ano = 1): [string, str
   });
 }
 
-export function lambda(ataque: number, defesa: number, mandante: boolean): number {
-  return Math.min(4.5, Math.max(0.2, 1.25 * Math.exp(0.035 * (ataque - defesa)) + (mandante ? 0.2 : 0)));
+/** `mandante` nulo é campo neutro: a vantagem é dividida. */
+export function lambda(ataque: number, defesa: number, mandante: boolean | null): number {
+  return Math.min(4.5, Math.max(0.2, 1.25 * Math.exp(0.035 * (ataque - defesa)) + (mandante === null ? 0.1 : mandante ? 0.2 : 0)));
 }
 export function poisson(l: number, rng: Rng): number {
   const lim = Math.exp(-l);

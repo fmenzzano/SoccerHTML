@@ -118,14 +118,14 @@ export function Medalha({ q, ganha }: { q: Conquista; ganha: boolean }) {
   return <span className={`medalha ${ganha ? q.metal : 'fechada'}`} role="img" aria-label={ganha ? METAL[q.metal] : `${METAL[q.metal]}, ainda não ganha`}><Icone nome={ganha ? 'taca' : 'cadeado'} /></span>;
 }
 export function Trofeus() {
-  const c = useMinha(), [f, setF] = useState<Familia>('gols'), tacas = c.historico.filter((h) => h.titulo);
+  const c = useMinha(), [f, setF] = useState<Familia>('gols'), tacas = c.historico.flatMap((h) => [h.titulo && `Série ${h.div}`, h.copa && 'Copa', h.liberta && 'América', h.mundial && 'Mundial'].filter(Boolean).map((nome) => ({ nome, ano: h.ano, clube: h.clube })));
   // Ganhas primeiro; depois as que estão mais perto.
   const parte = (q: Conquista) => Math.min(1, q.valor(c) / q.meta);
   const lista = CONQUISTAS.filter((q) => q.familia === f).sort((a, b) => Number(c.conquistas.includes(b.id)) - Number(c.conquistas.includes(a.id)) || parte(b) - parte(a));
   return (
     <>
       <div className="saldo"><b>{c.conquistas.length}</b> de {CONQUISTAS.length} conquistas<span>{estrelas(c)} {estrelas(c) === 1 ? 'estrela' : 'estrelas'}</span></div>
-      {tacas.length > 0 ? <ul className="tacas">{tacas.map((h) => <li key={h.ano}><Icone nome="taca" /><b>Série {h.div}</b><small>Ano {h.ano}</small><Escudo id={h.clube} tam={22} /><span className="so-leitor">{clubeBase(h.clube).nome}</span></li>)}</ul> : <p className="prateleira">Nenhuma taça ainda. Seja campeão de uma divisão para abrir a prateleira.</p>}
+      {tacas.length > 0 ? <ul className="tacas">{tacas.map((h) => <li key={`${h.ano}${h.nome}`}><Icone nome="taca" /><b>{h.nome}</b><small>Ano {h.ano}</small><Escudo id={h.clube} tam={22} /><span className="so-leitor">{clubeBase(h.clube).nome}</span></li>)}</ul> : <p className="prateleira">Nenhuma taça ainda. Ganhe um campeonato ou uma copa para abrir a prateleira.</p>}
       <div className="familias" role="group" aria-label="Tipo de conquista">{(Object.keys(FAMILIA) as Familia[]).map((k) => <button key={k} aria-pressed={k === f} onClick={() => setF(k)}>{FAMILIA[k]}</button>)}</div>
       <ul className="conquistas">{lista.map((q) => { const ganha = c.conquistas.includes(q.id); return (
         <li key={q.id} className={ganha ? 'ganha' : ''}><Medalha q={q} ganha={ganha} /><div><b>{q.nome}</b><small>{q.como}</small>{!ganha && q.meta > 1 && <i><s style={{ width: `${parte(q) * 100}%` }} /></i>}</div>{!ganha && q.meta > 1 && <em>{curto(q.valor(c))}/{curto(q.meta)}</em>}</li>); })}</ul>

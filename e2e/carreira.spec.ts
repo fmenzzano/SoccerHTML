@@ -210,6 +210,37 @@ test('Copa do Brasil: empate, disputa de pênaltis com a cobrança jogada e vaga
   expect(erros).toEqual([]);
 });
 
+test('Libertadores e Mundial: grupo, final, taça e fim do ano pelas telas', async ({ page }) => {
+  test.setTimeout(120_000);
+  const erros = vigiar(page), semVazar = async () => expect(await page.evaluate(`document.querySelector('.casa main').scrollWidth - document.querySelector('.casa main').clientWidth`)).toBe(0);
+  await criar(page);
+  await page.getByRole('button', { name: 'Escolher um clube' }).click();
+  await page.locator('.linha-clube').first().click();
+  await page.getByRole('button', { name: 'Assinar contrato' }).click();
+  const muda = (s: string) => page.evaluate(`(() => { const { loja } = window.__jogo; const c = loja.useLoja.getState().salvo.carreira; loja.salvar({ carreira: { ...c, propostas: [], ${s} } }); })()`);
+  const america = async () => { await page.locator('nav').getByRole('button', { name: 'Tabela' }).click(); await page.getByRole('button', { name: 'América' }).click(); await semVazar(); };
+  const ganhar = async (titulo: string) => {
+    await page.evaluate(`window.__jogo.carreira.irAba('proximo')`); await semVazar();
+    await page.getByRole('button', { name: 'Jogar', exact: true }).click();
+    await page.evaluate(`(() => { const { loja } = window.__jogo; const c = loja.useLoja.getState().salvo.carreira; loja.salvar({ carreira: { ...c, partida: { ...c.partida, aberta: null, min: 89, prox: 99, contra: false, nos: 5, eles: 0 } } }); })()`);
+    await page.getByRole('button', { name: 'Ver resultado' }).click({ timeout: 20_000 });
+    await expect(page.getByRole('heading', { name: titulo })).toBeVisible();
+    while (await J(page, 's.tela') === 'posjogo') await page.getByRole('button', { name: 'Continuar' }).click();
+  };
+  await america(); await expect(page.getByText('Seu clube não está nela')).toBeVisible(); await expect(page.locator('.grupos li')).toHaveCount(8);
+  await muda(`clube: 'SAN', rodada: 1`); await page.locator('nav').getByRole('button', { name: 'Início' }).click(); await america();
+  await expect(page.locator('.meu-grupo')).toContainText('Santos');
+  await page.evaluate(`window.__jogo.carreira.irAba('proximo')`); await expect(page.getByText('Libertadores, grupo, 1º jogo')).toBeVisible();
+  await ganhar('Vitória!'); expect(await J(page, 'c.rodada')).toBe(1); expect(await J(page, 'c.liberta.fase')).toBe(1);
+  await muda(`rodada: 18, liberta: { ...c.liberta, fase: 6, chaves: [['SAN', 'xRIV']], resultados: [...c.liberta.resultados, ...[1, 2, 3, 4, 5].map(() => c.liberta.resultados[0])] }`);
+  await page.evaluate(`window.__jogo.carreira.irAba('proximo')`); await expect(page.getByText('campo neutro').first()).toBeVisible();
+  await ganhar('Campeões da América!'); await ganhar('Vitória!');
+  await america(); await expect(page.getByRole('heading', { name: 'Mundial', exact: true })).toBeVisible();
+  await ganhar('Classificados!'); await ganhar('Campeões do mundo!');
+  await expect(page.getByText('Campeões da América e do mundo')).toBeVisible(); expect(await J(page, 'c.ano')).toBe(2);
+  expect(erros).toEqual([]);
+});
+
 test('nova carreira pede confirmação e só troca ao assinar', async ({ page }) => {
   const erros = vigiar(page);
   await criar(page);

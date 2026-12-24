@@ -1,6 +1,7 @@
 import type { Noticia } from '../core/carreira';
 import { artigo } from './clubes';
 import { FASES } from '../core/copa';
+import { FASES_LIB } from '../core/liberta';
 import type { TipoLinha } from '../core/partida';
 
 /** {eu} jogador, {nos} e {eles} clubes, {colega} e {rival} goleadores de cada lado. */
@@ -67,6 +68,14 @@ export function textoNoticia(n: Noticia, nome: string, clube: string, outro: str
     case 'copaPassou': return { titulo: `${artigo(clube).toUpperCase()} ${clube} avança na Copa!`, texto: `${artigo(outro).toUpperCase()} ${outro} ficou pelo caminho. Próxima parada: ${(FASES[(n.n ?? 0) + 1] ?? '').toLowerCase()}.` };
     case 'copaCaiu': return { titulo: 'Fim da linha na Copa do Brasil', texto: `${artigo(outro).toUpperCase()} ${outro} levou a vaga. Agora é foco no campeonato.` };
     case 'copaCampeao': return { titulo: `${artigo(clube).toUpperCase()} ${clube} é campeão da Copa do Brasil!`, texto: `${nome} ergue a taça diante d${artigo(outro)} ${outro}. O país para e olha.` };
+    case 'libGrupo': return { titulo: 'Noite de Libertadores', texto: `Mais um jogo do grupo ${contra}. Os dois primeiros passam.` };
+    case 'libPassou': return { titulo: `${artigo(clube).toUpperCase()} ${clube} segue viv${artigo(clube)} na Libertadores!`, texto: `Próxima parada: ${(FASES_LIB[(n.n ?? 0) + 1] ?? '').toLowerCase()}.` };
+    case 'libCaiu': return { titulo: 'Adeus à Libertadores', texto: `O sonho parou ${contra}. A vaga do ano que vem começa agora.` };
+    case 'libCampeao': return { titulo: `${artigo(clube).toUpperCase()} ${clube} é campe${artigo(clube) === 'a' ? 'ã' : 'ão'} da América!`, texto: `${nome} ergue a Libertadores. Em dezembro tem Mundial.` };
+    case 'mundialVai': return { titulo: 'Malas prontas para o Mundial', texto: 'Dois jogos separam o time do topo do mundo.' };
+    case 'mundialPassou': return { titulo: 'Final do Mundial!', texto: 'Agora é contra o campeão da Europa.' };
+    case 'mundialCaiu': return { titulo: 'O mundo fica para depois', texto: `Derrota ${contra} no Mundial. Pouca gente chegou tão longe.` };
+    case 'mundialCampeao': return { titulo: `${artigo(clube).toUpperCase()} ${clube} é campe${artigo(clube) === 'a' ? 'ã' : 'ão'} do mundo!`, texto: `${nome} venceu ${artigo(outro)} ${outro} e chegou ao topo.` };
     case 'playoff': return { titulo: 'Vai ter playoff!', texto: `O ${n.n}º lugar vale dois jogos pelo acesso à Série A.` };
     case 'playoffIda': return { titulo: 'Falta um jogo para a Série A', texto: `A volta ${contra} decide quem sobe.` };
     case 'transferencia': return { titulo: `${nome} é d${artigo(clube)} ${clube}!`, texto: 'Camisa nova, cobrança maior. A estreia é na próxima rodada.' };

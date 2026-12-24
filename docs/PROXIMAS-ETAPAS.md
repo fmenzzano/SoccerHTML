@@ -192,7 +192,7 @@ Cada etapa é um PR publicado, para você jogar antes da próxima.
 | **1. Partida justa (feita)** | Nota, craque, Momento, contra-ataque, posição, estrela, campinho ligado ao lance, chance perdida, tutorial, relação com o elenco, camisa 10, capitão, rebote, chuteiras por faixa, situações de jogo | Metas da seção 3 batidas pelos robôs; nota 10 rara e explicada na tela |
 | **2. Vida do atleta (feita)** | Tela do atleta, semana, relações, energia e banco, economia, casa e carro, sala de troféus com as primeiras conquistas | Robô quebrado consegue se recuperar; robô bom chega à abundância |
 | **3. Brasil real (feita)** | Clubes reais, Séries A, B e C, Copa do Brasil, pré-jogo com tabela, conversão do save | 20 temporadas simuladas sem tabela ou vaga errada |
-| **4. América e Mundial** | Libertadores e Mundial, com campeões europeus simulados | Vagas conferidas com a regra real |
+| **4. América e Mundial (feita)** | Libertadores e Mundial, com campeões europeus simulados | Vagas conferidas com a regra real |
 | **5. Europa** | Seis países, Champions, escolha do país no início | Transferência nos dois sentidos |
 | **6. Seleção** | Convocação, Copa América, Copa do Mundo | Força das seleções gera campeões plausíveis |
 | **7. Treino jogável e fechamento** | Exercícios com 20 níveis, dilemas, 300 conquistas completas | Todas as conquistas alcançáveis |
@@ -260,9 +260,19 @@ Pós-jogo em dois passos curtos, com barras animadas; Perfil com overall e anel 
 - **Copa:** antes das rodadas 3, 6, 9, 12, 15 e 18. Fica em Tabela, aba Copa, com o seu caminho e todos os confrontos. Passar de fase paga bicho, de R$ 400 a R$ 40 mil.
 - **Pênaltis:** marcador das cobranças, narração e a sua cobrança na cena 3D.
 - **Playoffs:** dois jogos depois da rodada 19, com o que falta para subir escrito antes da volta.
-- **Falta desta etapa:** vagas na Libertadores, que chegam junto com ela na Etapa 4.
+- As vagas na Libertadores chegaram com ela na Etapa 4.
 
 Robôs (10 carreiras de 5 temporadas por nível: iniciante, médio e experiente): 21 a 22 jogos por ano; 1,1, 2,1 e 1,8 fases da Copa vencidas por ano; 0, 4 e 1 taças em 50 anos; acesso em 8 de 14, 8 de 9 e 6 de 6 playoffs. São poucos casos: servem para achar exagero, não para medir com precisão.
+
+
+## 14. Etapa 4: Libertadores e Mundial, como ficou
+
+- **32 clubes em 8 grupos**, um brasileiro por grupo, turno único (três jogos). Passam dois; oitavas, quartas, semifinal e final em jogo único, com pênaltis. São no máximo sete jogos, em datas que não batem com a Copa do Brasil.
+- **Oitavas:** primeiro colocado em casa contra um segundo de outro grupo, como na regra de 2027.
+- **Vagas:** no primeiro ano, os oito brasileiros reais de 2027. Depois, o campeão da América, o da Copa do Brasil e os melhores da Série A até completar oito. Os seis primeiros sempre entram.
+- **Simplificado:** não há fase preliminar. Os vinte e quatro de fora são fixos: vinte e dois já garantidos nos grupos de 2027 e dois que estavam na preliminar (Atlético Nacional e Libertad).
+- **Mundial:** semifinal contra um campeão de outro continente e final contra um europeu, em campo neutro, depois da última rodada (e do playoff, se houver).
+- **Fora desta etapa:** mudança para clubes de fora do Brasil, que é a Etapa 5.
 
 ## Fontes
 - Copa do Brasil 2027: [Super Rádio Tupi](https://www.tupi.fm/?p=2579563), [Tribuna de Jundiaí](https://tribunadejundiai.com.br/mais/esportes/copa-do-brasil-2027-veja-os-jogos-da-primeira-fase/). Playoffs da Série B: [CBF](https://www.cbf.com.br/futebol-brasileiro/noticias/competicoes-ranking/a/brasileirao-serie-b-comeca-com-novo-formato), [Diário do Nordeste](https://diariodonordeste.verdesmares.com.br/opiniao/colunistas/alexandre-mota/fortaleza-vai-ter-vantagem-no-mata-mata-contra-o-criciuma-pelo-acesso-a-serie-a-veja-1.3805985)

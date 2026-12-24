@@ -1,6 +1,7 @@
 /** Mata-mata: Copa do Brasil com os 64 clubes e playoffs de acesso da Série B. */
 import { classificar, lambda, poisson, type Clube } from './liga';
 import type { Rng } from './rng';
+import { GOLEADORES, estrangeiro } from '../data/mundo';
 
 export const FASES = ['Primeira fase', 'Segunda fase', 'Oitavas de final', 'Quartas de final', 'Semifinal', 'Final'] as const;
 /** Cada fase é jogada antes da rodada do campeonato com este índice. */
@@ -11,7 +12,7 @@ export const BICHO = [400, 700, 1500, 4000, 10000, 40000] as const;
 export interface Confronto { a: string; b: string; ga: number; gb: number; pen: [number, number] | null; passa: string }
 export interface Copa { fase: number; /** Mandante primeiro. */ chaves: [string, string][]; resultados: Confronto[][] }
 
-const baralhar = <X>(l: X[], rng: Rng): X[] => l.map((x) => [rng.next(), x] as const).sort((p, q) => p[0] - q[0]).map(([, x]) => x);
+export const baralhar = <X>(l: X[], rng: Rng): X[] => l.map((x) => [rng.next(), x] as const).sort((p, q) => p[0] - q[0]).map(([, x]) => x);
 
 /** Os 32 mais fortes só se encontram a partir da segunda fase; na primeira, o menor joga em casa. */
 export function novaCopa(cs: readonly Clube[], rng: Rng): Copa {
@@ -20,13 +21,18 @@ export function novaCopa(cs: readonly Clube[], rng: Rng): Copa {
   return { fase: 0, chaves: menores.map((x, i) => [x, grandes[i]!]), resultados: [] };
 }
 
-const de = (cs: readonly Clube[], id: string) => cs.find((c) => c.id === id)!;
+/** Clube do Brasil ou de fora, no mesmo formato. */
+export function clubeDe(cs: readonly Clube[], id: string): Clube {
+  const f = estrangeiro(id);
+  return f ? { id, div: 'A', forca: f.forca, j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0, craque: -1 - (f.nome.length % GOLEADORES.length), gols: 0 } : cs.find((c) => c.id === id)!;
+}
+const de = clubeDe;
 /** Placar sem mexer na tabela do campeonato. */
 export function placar(a: Clube, b: Clube, rng: Rng): [number, number] {
   return [poisson(lambda(a.forca, b.forca, true), rng), poisson(lambda(b.forca, a.forca, false), rng)];
 }
 const PENAIS: [number, number][] = [[4, 3], [5, 4], [4, 2], [3, 1], [6, 5]];
-function decidir(a: Clube, b: Clube, rng: Rng): Confronto {
+export function decidir(a: Clube, b: Clube, rng: Rng): Confronto {
   const [ga, gb] = placar(a, b, rng), base = { a: a.id, b: b.id, ga, gb };
   if (ga !== gb) return { ...base, pen: null, passa: ga > gb ? a.id : b.id };
   const [x, y] = PENAIS[rng.inteiro(0, PENAIS.length - 1)]!, casa = rng.next() < 0.5;
