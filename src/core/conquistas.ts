@@ -1,0 +1,61 @@
+import type { Carreira } from './carreira';
+
+export type Metal = 'bronze' | 'prata' | 'ouro' | 'lenda';
+export type Familia = 'gols' | 'passe' | 'partida' | 'clube' | 'vida';
+export type Marca = 'gols' | 'assist' | 'jogos' | 'vitorias' | 'faltas' | 'penaltis' | 'triplos' | 'passes' | 'dribles' | 'notas10' | 'craques' | 'semErro' | 'acessos' | 'treinos' | 'churrascos' | 'eventos' | 'patrocinios' | 'maisGols' | 'seqGols' | 'classicos';
+export type Marcas = Partial<Record<Marca, number>>;
+export interface Conquista { id: string; familia: Familia; nome: string; como: string; metal: Metal; meta: number; valor: (c: Carreira) => number }
+
+export const somar = (c: Carreira, m: Marca, n = 1): void => { if (n) c.marcas[m] = (c.marcas[m] ?? 0) + n; };
+
+const L: Conquista[] = [];
+/** Uma escada: mesma contagem, metas crescentes. */
+function escada(familia: Familia, id: string, valor: Conquista['valor'], como: (n: string) => string, degraus: [number, string, Metal][]): void {
+  for (const [meta, nome, metal] of degraus) L.push({ id: `${id}${meta}`, familia, nome, como: como(meta.toLocaleString('pt-BR')), metal, meta, valor });
+}
+const m = (k: Marca) => (c: Carreira) => c.marcas[k] ?? 0;
+const tacas = (d?: string) => (c: Carreira) => c.historico.filter((h) => h.titulo && (!d || h.div === d)).length;
+
+escada('gols', 'gols', m('gols'), (n) => (n === '1' ? 'Marque o primeiro gol' : `Marque ${n} gols na carreira`), [[1, 'Primeiro de muitos', 'bronze'], [10, 'Tomou gosto', 'bronze'], [25, 'Faro de gol', 'bronze'], [50, 'Meia centena', 'prata'], [100, 'Centenário', 'prata'], [250, 'Pesadelo de goleiro', 'ouro'], [500, 'Quinhentos', 'ouro'], [1000, 'Milésimo', 'lenda']]);
+escada('gols', 'triplo', m('triplos'), (n) => (n === '1' ? 'Faça três gols em um jogo' : `Faça três gols em ${n} jogos`), [[1, 'Pediu música', 'bronze'], [10, 'Dono do rádio', 'prata'], [40, 'Disco inteiro', 'ouro']]);
+escada('gols', 'num', m('maisGols'), (n) => `Marque ${n} gols em uma partida`, [[4, 'Quatro no mesmo dia', 'prata'], [6, 'Meia dúzia', 'ouro']]);
+escada('gols', 'falta', m('faltas'), (n) => (n === '1' ? 'Marque um gol de falta' : `Marque ${n} gols de falta`), [[1, 'Por cima da barreira', 'bronze'], [10, 'Bate e corre', 'prata'], [40, 'Mestre da bola parada', 'ouro']]);
+escada('gols', 'penalti', m('penaltis'), (n) => (n === '1' ? 'Converta um pênalti' : `Converta ${n} pênaltis`), [[1, 'Sangue frio', 'bronze'], [10, 'Marca da cal', 'prata'], [30, 'Não treme', 'ouro']]);
+escada('gols', 'seq', m('seqGols'), (n) => `Marque em ${n} jogos seguidos`, [[3, 'Embalou', 'bronze'], [6, 'Em chamas', 'prata'], [10, 'Ninguém segura', 'ouro']]);
+escada('passe', 'assist', m('assist'), (n) => (n === '1' ? 'Dê a primeira assistência' : `Dê ${n} assistências`), [[1, 'Na bandeja', 'bronze'], [10, 'Bom garçom', 'bronze'], [50, 'Serviço completo', 'prata'], [100, 'Cem pratos servidos', 'prata'], [250, 'Maestro', 'ouro'], [500, 'Regente', 'lenda']]);
+escada('passe', 'passes', m('passes'), (n) => `Acerte ${n} passes em lances seus`, [[25, 'Pé calibrado', 'bronze'], [200, 'Régua e compasso', 'prata'], [800, 'Passe de cinema', 'ouro']]);
+escada('passe', 'dribles', m('dribles'), (n) => `Acerte ${n} dribles`, [[10, 'Ginga', 'bronze'], [100, 'Entorta zagueiro', 'prata'], [400, 'Fila indiana', 'ouro']]);
+escada('partida', 'jogos', m('jogos'), (n) => `Jogue ${n} partidas`, [[10, 'Já é da casa', 'bronze'], [100, 'Cem jogos', 'prata'], [300, 'Rodado', 'ouro']]);
+escada('partida', 'vit', m('vitorias'), (n) => `Vença ${n} partidas`, [[5, 'Pé quente', 'bronze'], [50, 'Acostumado a vencer', 'prata'], [200, 'Vencedor', 'ouro']]);
+escada('partida', 'nota', m('notas10'), (n) => (n === '1' ? 'Tire nota 10' : `Tire nota 10 em ${n} jogos`), [[1, 'Nota 10', 'prata'], [10, 'Aluno exemplar', 'ouro'], [50, 'Perfeição', 'lenda']]);
+escada('partida', 'craque', m('craques'), (n) => (n === '1' ? 'Seja o craque da partida' : `Seja o craque em ${n} partidas`), [[1, 'Craque do jogo', 'bronze'], [10, 'Presença na TV', 'prata'], [50, 'Prateleira cheia', 'ouro'], [150, 'Rotina de craque', 'lenda']]);
+escada('partida', 'limpo', m('semErro'), (n) => (n === '1' ? 'Termine um jogo com 5 lances e nenhum erro' : `Termine ${n} jogos com 5 lances e nenhum erro`), [[1, 'Sem sujar o calção', 'bronze'], [15, 'Relojoeiro', 'prata'], [60, 'Impecável', 'ouro']]);
+escada('partida', 'classico', m('classicos'), (n) => (n === '1' ? 'Vença um clássico da cidade' : `Vença ${n} clássicos da cidade`), [[1, 'A cidade é nossa', 'bronze'], [5, 'Freguês', 'prata']]);
+escada('clube', 'dez', (c) => Number(c.dez), () => 'Vista a camisa 10', [[1, 'O número é seu', 'prata']]);
+escada('clube', 'faixa', (c) => Number(c.capitao), () => 'Vire capitão', [[1, 'Braçadeira', 'prata']]);
+escada('clube', 'casa', (c) => c.jogosClube, (n) => `Jogue ${n} vezes pelo mesmo clube`, [[38, 'Cria da casa', 'prata'], [95, 'Ídolo', 'ouro']]);
+escada('clube', 'acesso', m('acessos'), () => 'Suba de divisão com o clube', [[1, 'Acesso!', 'prata']]);
+escada('clube', 'c', tacas('C'), () => 'Seja campeão da Série C', [[1, 'Campeão da C', 'prata']]);
+escada('clube', 'b', tacas('B'), () => 'Seja campeão da Série B', [[1, 'Campeão da B', 'prata']]);
+escada('clube', 'a', tacas('A'), (n) => (n === '1' ? 'Seja campeão da Série A' : `Seja campeão da Série A ${n} vezes`), [[1, 'Campeão brasileiro', 'ouro'], [5, 'Penta', 'lenda']]);
+escada('vida', 'morar', (c) => Math.max(...c.casas), (n) => ['', 'Compre uma casa simples', 'Compre um apartamento', 'Compre uma cobertura'][Number(n)]!, [[1, 'Chave na mão', 'bronze'], [2, 'Subiu na vida', 'prata'], [3, 'No topo', 'ouro']]);
+escada('vida', 'dirigir', (c) => Math.max(...c.carros), (n) => ['', 'Compre o primeiro carro', 'Compre um sedã', 'Compre um esportivo'][Number(n)]!, [[1, 'Adeus, baldeação', 'bronze'], [2, 'Ar gelado', 'prata'], [3, 'Foto no portão', 'ouro']]);
+escada('vida', 'caixa', (c) => c.dinheiro, (n) => `Junte R$ ${n} na conta`, [[10000, 'Primeiro pé-de-meia', 'bronze'], [100000, 'Vida resolvida', 'prata'], [1000000, 'Milionário', 'ouro']]);
+escada('vida', 'patro', m('patrocinios'), (n) => (n === '1' ? 'Cumpra a meta de um patrocinador' : `Cumpra a meta de ${n} patrocinadores`), [[1, 'Garoto-propaganda', 'bronze'], [10, 'Rosto da marca', 'prata']]);
+escada('vida', 'treino', m('treinos'), (n) => `Faça ${n} treinos extras`, [[10, 'Primeiro a chegar', 'bronze'], [60, 'Último a sair', 'prata']]);
+escada('vida', 'carne', m('churrascos'), (n) => `Pague ${n} churrascos para o elenco`, [[5, 'Dono da brasa', 'bronze'], [25, 'Churrasqueiro oficial', 'prata']]);
+escada('vida', 'povo', m('eventos'), (n) => `Vá a ${n} eventos com a torcida`, [[5, 'Gente da gente', 'bronze'], [25, 'Do povo', 'prata']]);
+escada('vida', 'moral', (c) => c.moral, (n) => `Leve a confiança do técnico a ${n}%`, [[90, 'Braço direito', 'prata']]);
+escada('vida', 'elenco', (c) => c.elenco, (n) => `Leve o elenco a ${n}%`, [[90, 'Fechados com ele', 'prata']]);
+escada('vida', 'torcida', (c) => c.torcida, (n) => `Leve a torcida a ${n}%`, [[90, 'Bandeirão na arquibancada', 'prata']]);
+
+export const CONQUISTAS: readonly Conquista[] = L;
+export const conquista = (id: string) => CONQUISTAS.find((q) => q.id === id);
+
+/** Guarda as que acabaram de ser cumpridas. Conquista ganha não se perde. */
+export function conferir(c: Carreira): Carreira {
+  const novas = CONQUISTAS.filter((q) => !c.conquistas.includes(q.id) && q.valor(c) >= q.meta).map((q) => q.id);
+  return novas.length ? { ...c, conquistas: [...c.conquistas, ...novas] } : c;
+}
+/** Cada conquista de ouro ou de lenda vale uma estrela ao lado do nome. */
+export const estrelas = (c: Carreira) => c.conquistas.filter((id) => ['ouro', 'lenda'].includes(conquista(id)?.metal ?? '')).length;

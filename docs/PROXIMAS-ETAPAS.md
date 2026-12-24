@@ -190,7 +190,7 @@ Cada etapa é um PR publicado, para você jogar antes da próxima.
 | Etapa | Entrega | Pronto quando |
 |---|---|---|
 | **1. Partida justa (feita)** | Nota, craque, Momento, contra-ataque, posição, estrela, campinho ligado ao lance, chance perdida, tutorial, relação com o elenco, camisa 10, capitão, rebote, chuteiras por faixa, situações de jogo | Metas da seção 3 batidas pelos robôs; nota 10 rara e explicada na tela |
-| **2. Vida do atleta** | Tela do atleta, semana, relações, energia e banco, economia, casa e carro, sala de troféus com as primeiras conquistas | Robô quebrado consegue se recuperar; robô bom chega à abundância |
+| **2. Vida do atleta (feita)** | Tela do atleta, semana, relações, energia e banco, economia, casa e carro, sala de troféus com as primeiras conquistas | Robô quebrado consegue se recuperar; robô bom chega à abundância |
 | **3. Brasil real (clubes e divisões feitos)** | Clubes reais, Séries A, B e C, Copa do Brasil, pré-jogo com tabela, conversão do save | 20 temporadas simuladas sem tabela ou vaga errada |
 | **4. América e Mundial** | Libertadores e Mundial, com campeões europeus simulados | Vagas conferidas com a regra real |
 | **5. Europa** | Seis países, Champions, escolha do país no início | Transferência nos dois sentidos |
@@ -225,6 +225,29 @@ Cara a cara, cruzamento rasteiro, escanteio, tabela e contra-ataque. Só existem
 | Derrota com 4 ou mais | 0% | 0% | 0% |
 
 Ponto a vigiar: quem aceita toda proposta chega à Série A logo no primeiro ou segundo ano. A Etapa 3 refaz as divisões e recalibra isso.
+
+## 11. Etapa 2: como ficou
+
+- **Semana com dois espaços:** treinar, conversar com o técnico, churrasco e evento com a torcida. Espaço livre vira descanso (+14), então dá para ir direto ao próximo jogo sem perder nada.
+- **Energia:** voltam 10 por semana, mais 6, 12 ou 18 conforme a casa. Jogo fora tira 6, 3, 1 ou 0 conforme o carro. Isotônico e fisioterapia, uma vez por semana cada.
+- **Banco:** abaixo de 40 de energia ou de 28 com o técnico, você entra aos 55 minutos e recebe meio salário.
+- **Torcida:** gol, vitória e clássico da cidade sobem; três jogos sem gol nem assistência e tempo derrubam. Em casa, ela define o Momento inicial. Também melhora o patrocínio.
+- **Contas:** cobradas depois do jogo. Sem dinheiro, paga o que tem e a casa não ajuda naquela semana. Nunca fica saldo negativo.
+- **Patrocínio:** meta em seis jogos (gols, assistências ou vitórias), com valor por jogo e prêmio.
+- **Sala de troféus:** taças e 81 conquistas. Ouro e lenda dão estrela ao lado do nome.
+- **Ficou para depois:** dilemas e exercícios com níveis (Etapa 7).
+
+### Medido com robôs (10 carreiras de 5 temporadas por nível)
+
+| | Iniciante | Médio | Experiente |
+|---|---|---|---|
+| Vitórias | 59% | 63% | 67% |
+| Energia média no apito inicial | 70 | 70 | 71 |
+| Dinheiro no fim do 1º ano | R$ 9,9 mil | R$ 17,5 mil | R$ 19,4 mil |
+| Dinheiro no fim do 5º ano, já com casa e carro | R$ 76 mil | R$ 129 mil | R$ 189 mil |
+| Conquistas em 5 anos, de 81 | 39 | 44 | 46 |
+
+Um atleta sem dinheiro, exausto e brigado com todos volta a ser titular em até 12 jogos sem gastar nada (teste automático). Ponto a vigiar: as conquistas saem rápido nos primeiros anos.
 
 ## Fontes
 - Série A 2027: [GCMais](https://gcmais.com.br/noticias/2026/12/03/saiba-quem-sao-os-20-times-que-vao-disputar-a-elite-do-brasileirao), [Canal GOAT](https://canalgoat.com.br/noticias/brasileirao-serie-b/serie-a-2027-fecha-o-quarteto-de-promovidos-novorizontino-juventude-vila-nova-e-fortaleza.html)

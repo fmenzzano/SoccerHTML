@@ -110,6 +110,8 @@ export const PADRAO = {
     momentoLances: 0.0035,
     /** Chance de gol no contra-ataque depois de uma bola perdida. */
     contra: 0.13,
+    /** Momento inicial em casa por ponto de torcida acima ou abaixo de 50. */
+    torcida: 0.3,
   },
   fisica: {
     gravidade: 9.81,

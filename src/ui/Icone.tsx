@@ -16,6 +16,10 @@ const D: Record<string, string> = {
   nuvem: 'M7 18h10a4 4 0 0 0 .6-7.9A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z',
   apito: 'M3 9h10l7-3v5l-3 1a5.5 5.5 0 1 1-10.5-1H3zM11.5 13.5v.01M9 3v3M13 3l-1 3',
   estrela: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.9 6.4 20l1.3-6.2L3 9.5l6.3-.7z',
+  fogo: 'M12 3c1 4 5 5.5 5 10.5a5 5 0 0 1-10 0c0-2 1-3 2-4 .5 1.5 1 2 1.5 2C11 9 10.5 6 12 3z',
+  cadeado: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+  agenda: 'M4 6h16v14H4zM4 10.5h16M8 3.5v4M16 3.5v4M8.5 15l2.5 2.5 4.5-4.5',
+  loja: 'M5 9h14l-1 11H6zM9 9V7a3 3 0 0 1 6 0v2',
   falta: 'M3 21V9M8 21V9M13 21V9M3 6.5v0M8 6.5v0M13 6.5v0M17 21c5-6 5-12-1-17M16 4l5 0M16 4l1 5',
 };
 export function Icone({ nome }: { nome: string }) {

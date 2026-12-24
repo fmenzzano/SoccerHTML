@@ -4,6 +4,8 @@ import { RODADAS, caiEm, classificar, lancarPlacar, novoMundo, rodada, simularJo
 import { craque, nota, novaPartida, partesDaNota, type ItemNota, type Numeros, type Partida, type Peso, type Posicao } from './partida';
 import { Rng, derivar } from './rng';
 import type { Atributos } from './tipos';
+import { conferir, somar, type Marcas } from './conquistas';
+import { VIDA, andarPatrocinio, banco, energiaNoJogo, pode, reagirTorcida, semanaNova, virarSemana, type Patrocinio, type Semana } from './vida';
 
 export const ATRIBUTOS = ['finalizacao', 'forca', 'efeito', 'passe', 'drible', 'velocidade', 'mentalidade'] as const;
 export type Atributo = (typeof ATRIBUTOS)[number];
@@ -51,7 +53,19 @@ export interface Carreira {
   posicao: Posicao;
   chuteiras: string[];
   calcada: string;
-  treinou: boolean;
+  /** O que já foi feito entre um jogo e outro. */
+  semana: Semana;
+  /** Carinho da torcida, 0 a 100. Recomeça em cada clube. */
+  torcida: number;
+  /** Jogos seguidos sem gol nem assistência. */
+  jejum: number;
+  jogosMarcando: number;
+  /** Onde mora e o que dirige; as listas guardam o que já comprou. */
+  casa: number; casas: number[];
+  carro: number; carros: number[];
+  patrocinio: Patrocinio | null;
+  marcas: Marcas;
+  conquistas: string[];
   pediuSaida: boolean;
   proxAumento: number;
   propostas: Proposta[];
@@ -64,7 +78,7 @@ export interface Carreira {
   fimTemporada: FimTemporada | null;
   aposentado: boolean;
 }
-export interface PosJogo { rival: string; nos: number; eles: number; nota: number; partes: { item: ItemNota; valor: number }[]; craque: 'eu' | 'colega' | 'rival'; eu: Numeros; pontos: number; xp: number; moral: number; elenco: number; salario: number; bonus: number; outros: { a: string; b: string; ga: number; gb: number }[] }
+export interface PosJogo { rival: string; nos: number; eles: number; nota: number; partes: { item: ItemNota; valor: number }[]; craque: 'eu' | 'colega' | 'rival'; eu: Numeros; pontos: number; xp: number; moral: number; elenco: number; torcida: number; salario: number; bonus: number; contas: number; atrasou: boolean; patrocinio: { marca: number; ok: boolean; premio: number } | null; conquistas: string[]; reserva: boolean; outros: { a: string; b: string; ga: number; gb: number }[] }
 export interface FimTemporada { pos: number; div: Divisao; titulo: boolean; subiu: boolean; caiu: boolean; premio: number; declinio: boolean }
 
 /** Experiência que vale um ponto de atributo. */
@@ -91,6 +105,8 @@ export function fichaInicial(e: Estilo): Ficha {
   return f;
 }
 
+const vidaNova = () => ({ semana: semanaNova(), torcida: VIDA.torcidaNova, jejum: 0, jogosMarcando: 0, casa: 0, casas: [0], carro: 0, carros: [0], patrocinio: null, marcas: {}, conquistas: [] as string[] });
+
 /** `acertos` de 0 a 4 no teste: quanto melhor, melhor o clube, sempre entre os fracos da Série B. */
 export function novaCarreira(o: { nome: string; pe: Carreira['pe']; estilo: Estilo; pele?: number; seed: number; acertos: number; clube?: string }): Carreira {
   const rng = new Rng(derivar(o.seed, 2));
@@ -100,7 +116,7 @@ export function novaCarreira(o: { nome: string; pe: Carreira['pe']; estilo: Esti
   return {
     versao: 1, seed: o.seed, nome: o.nome, pe: o.pe, estilo: o.estilo, pele: o.pele ?? 2, ficha: fichaInicial(o.estilo), pontos: Math.ceil(o.acertos / 2), xp: 0, idade: 16,
     clube: clube.id, clubes, ano: 1, rodada: 0, energia: 100, dinheiro: 500, salario: salarioBase(clube.forca), fama: 3, moral: 45 + o.acertos * 4, elenco: ELENCO_NOVO, jogosClube: 0, dez: false, capitao: false, posicao: 'meio',
-    chuteiras: ['surrada'], calcada: 'surrada', treinou: false, pediuSaida: false, proxAumento: 6, propostas: [],
+    chuteiras: ['surrada'], calcada: 'surrada', ...vidaNova(), pediuSaida: false, proxAumento: 6, propostas: [],
     temporada: { jogos: 0, gols: 0, assist: 0, notas: 0 }, historico: [], noticia: { tipo: 'chegada', a: clube.id },
     partida: null, posJogo: null, fimTemporada: null, aposentado: false,
   };
@@ -121,9 +137,15 @@ export function carreiraValida(x: unknown): Carreira | null {
   if (!Array.isArray(c.clubes) || c.clubes.length !== CLUBES.length || !CLUBES.every((b) => c.clubes.some((q) => q?.id === b.id && n(q.forca)))) return null;
   if (!CLUBES.some((b) => b.id === c.clube) || !Array.isArray(c.propostas) || !Array.isArray(c.historico) || !Array.isArray(c.chuteiras) || !c.temporada || !c.noticia) return null;
   if (c.partida && (!Array.isArray(c.partida.chances) || !Array.isArray(c.partida.linhas) || !c.partida.eu)) return null;
-  if (n(c.elenco)) return c;
+  if (n(c.torcida)) return c.semana && c.marcas && [c.semana.feitas, c.semana.remedios, c.conquistas, c.casas, c.carros].every(Array.isArray) && c.casas.includes(c.casa) && c.carros.includes(c.carro) ? c : null;
+  // Carreira de antes da vida fora de campo: os números viram contagem de conquistas.
+  if (n(c.elenco)) {
+    const t = totais(c), nova = { ...c, ...vidaNova(), torcida: lim(VIDA.torcidaNova + c.fama * 0.3, 0, 80), marcas: { gols: t.gols, assist: t.assist, jogos: t.jogos }, partida: null, posJogo: null };
+    delete (nova as { treinou?: boolean }).treinou;
+    return conferir(nova);
+  }
   // Carreira de antes do elenco: entra com a relação de quem já joga ali. Partida pela metade recomeça.
-  return { ...c, xp: 0, elenco: ELENCO_NOVO, jogosClube: c.temporada.jogos, dez: false, capitao: false, posicao: 'meio', partida: null, posJogo: null };
+  return carreiraValida({ ...c, xp: 0, elenco: ELENCO_NOVO, jogosClube: c.temporada.jogos, dez: false, capitao: false, posicao: 'meio', partida: null, posJogo: null });
 }
 
 /** Carreira dos clubes inventados: jogador, números e dinheiro ficam; o clube vira um real da mesma divisão e o campeonato recomeça. */
@@ -152,7 +174,8 @@ export function evoluir(c: Carreira, k: Atributo): Carreira {
   return { ...c, pontos: c.pontos - custo, ficha: { ...c.ficha, [k]: c.ficha[k] + 1 } };
 }
 
-export function proximoJogo(c: Carreira): { rival: Clube; mandante: boolean; peso: Peso } {
+const vizinhos = (a: string, b: string) => { const cidade = (id: string) => CLUBES.find((x) => x.id === id)!.cidade; return a !== b && cidade(a) === cidade(b); };
+export function proximoJogo(c: Carreira): { rival: Clube; mandante: boolean; peso: Peso; classico: boolean } {
   const eu = meuClube(c), ids = c.clubes.filter((x) => x.div === eu.div).map((x) => x.id);
   const [a, b] = rodada(ids, c.rodada, c.ano).find((j) => j.includes(eu.id))!;
   const rival = c.clubes.find((x) => x.id === (a === eu.id ? b : a))!;
@@ -161,7 +184,7 @@ export function proximoJogo(c: Carreira): { rival: Clube; mandante: boolean; pes
   // Título, acesso ou queda: um lugar de folga para cada lado da linha.
   const briga = (p: number) => p <= 3 || sobeEm(eu.div, p - 1) || caiEm(eu.div, p + 1, t.length);
   const peso: Peso = c.rodada < 6 ? 'comum' : faltam <= 3 && briga(pos) ? 'decisivo' : briga(pos) && Math.abs(pos - posR) <= 3 ? 'importante' : 'comum';
-  return { rival, mandante: a === eu.id, peso };
+  return { rival, mandante: a === eu.id, peso, classico: vizinhos(eu.id, rival.id) };
 }
 
 export function comecarPartida(c: Carreira): Carreira {
@@ -169,13 +192,13 @@ export function comecarPartida(c: Carreira): Carreira {
   const eu = meuClube(c);
   // Técnico confiante e jogador em forma levantam um pouco o time.
   const forcaNossa = eu.forca + (c.moral - 50) * 0.03 + (c.elenco - 60) * 0.04;
-  return { ...c, posJogo: null, partida: novaPartida({ seed: derivar(c.seed, c.ano * 100 + c.rodada), mandante, forcaNossa, forcaDeles: rival.forca, peso, energia: c.energia, marcacao: c.fama * 0.15, elenco: c.elenco, dez: c.dez, capitao: c.capitao, posicao: c.posicao }) };
+  return { ...c, posJogo: null, partida: novaPartida({ seed: derivar(c.seed, c.ano * 100 + c.rodada), mandante, forcaNossa, forcaDeles: rival.forca, peso, energia: energiaNoJogo(c, mandante), torcida: c.torcida, entra: banco(c, mandante) ? VIDA.entraAos : 0, marcacao: c.fama * 0.15, elenco: c.elenco, dez: c.dez, capitao: c.capitao, posicao: c.posicao }) };
 }
 
 export function encerrarPartida(c0: Carreira): Carreira {
   const p = c0.partida!;
   const c: Carreira = { ...structuredClone(c0), partida: null };
-  const { rival, mandante } = proximoJogo(c);
+  const { rival, mandante, classico } = proximoJogo(c);
   const eu = meuClube(c), rng = new Rng(derivar(p.seed, 9)), n = nota(p);
   if (mandante) lancarPlacar(eu, rival, p.nos, p.eles); else lancarPlacar(rival, eu, p.eles, p.nos);
   for (let i = 0; i < p.nos - p.eu.gols; i++) if (rng.next() < 0.45) eu.gols++;
@@ -189,9 +212,11 @@ export function encerrarPartida(c0: Carreira): Carreira {
       if (d === eu.div) outros.push({ a, b, ga, gb });
     }
   }
+  // Quem sai do banco recebe meio salário.
+  const salario = p.entra ? Math.round(c.salario / 2) : c.salario;
   const bonus = Math.round(p.eu.gols * c.salario * 0.5 + p.eu.assist * c.salario * 0.3);
-  const xp = Math.max(8, Math.round((n - 4) * 11)), pontos = ganharXp(c, xp), astro = craque(p), antes = { moral: c.moral, elenco: c.elenco };
-  c.dinheiro += c.salario + bonus;
+  const xp = Math.max(8, Math.round((n - 4) * 11)), pontos = ganharXp(c, xp), astro = craque(p), antes = { moral: c.moral, elenco: c.elenco, torcida: c.torcida };
+  c.dinheiro += salario + bonus;
   c.fama = lim(c.fama + (n - 6.4) * 0.7 * (eu.div === 'A' ? 1.3 : eu.div === 'B' ? 1 : 0.8) + p.eu.gols * 0.3, 0, 100);
   const saldo = Math.sign(p.nos - p.eles);
   c.moral = lim(c.moral + (n - 6.6) * 1.2 + saldo * 1.5 + (astro === 'eu' ? 1.5 : 0), 5, 100);
@@ -200,17 +225,36 @@ export function encerrarPartida(c0: Carreira): Carreira {
   c.elenco = lim(c.elenco + (laco > 0 ? laco * 0.48 * lim((112 - c.elenco) / 50, 0.15, 1) : laco), 0, 100);
   c.jogosClube++;
   c.posicao = p.posicao;
-  c.energia = lim(p.energia + 24, 0, 100);
+  const jogo = { gols: p.eu.gols, assist: p.eu.assist, saldo: p.nos - p.eles };
+  reagirTorcida(c, { ...jogo, craque: astro === 'eu', classico });
+  const { contas, atrasou } = virarSemana(c, p.energia), patrocinio = andarPatrocinio(c, jogo, rng);
   c.temporada.jogos++; c.temporada.gols += p.eu.gols; c.temporada.assist += p.eu.assist; c.temporada.notas += n;
-  c.treinou = false;
+  contarMarcas(c, p, n, astro === 'eu', classico);
   c.rodada++;
   c.noticia = { tipo: astro === 'eu' ? 'craque' : n >= 7 ? 'bem' : n < 5.3 ? 'mal' : 'normal', a: rival.id, n: p.eu.gols };
   bracadeira(c);
-  c.posJogo = { rival: rival.id, nos: p.nos, eles: p.eles, nota: n, partes: partesDaNota(p), craque: astro, eu: p.eu, pontos, xp, moral: Math.round(c.moral) - Math.round(antes.moral), elenco: Math.round(c.elenco) - Math.round(antes.elenco), salario: c.salario, bonus, outros };
+  c.posJogo = { rival: rival.id, nos: p.nos, eles: p.eles, nota: n, partes: partesDaNota(p), craque: astro, eu: p.eu, pontos, xp, moral: Math.round(c.moral) - Math.round(antes.moral), elenco: Math.round(c.elenco) - Math.round(antes.elenco), torcida: Math.round(c.torcida) - Math.round(antes.torcida), salario, bonus, contas, atrasou, patrocinio, conquistas: [], reserva: p.entra > 0, outros };
   c.propostas = c.propostas.filter((q) => q.validade > c.rodada && c.rodada < RODADAS);
   sortearPropostas(c, rng);
   if (c.rodada >= RODADAS) fecharTemporada(c, rng);
-  return c;
+  const r = conferir(c);
+  r.posJogo = { ...r.posJogo!, conquistas: r.conquistas.slice(c0.conquistas.length) };
+  return r;
+}
+
+function contarMarcas(c: Carreira, p: Partida, n: number, craqueEu: boolean, classico: boolean): void {
+  const e = p.eu, ganhou = p.nos > p.eles;
+  somar(c, 'jogos'); somar(c, 'gols', e.gols); somar(c, 'assist', e.assist); somar(c, 'passes', e.passesCertos); somar(c, 'dribles', e.driblesCertos);
+  somar(c, 'faltas', e.faltas); somar(c, 'penaltis', e.penaltis);
+  if (ganhou) somar(c, 'vitorias');
+  if (ganhou && classico) somar(c, 'classicos');
+  if (e.gols >= 3) somar(c, 'triplos');
+  if (n >= 10) somar(c, 'notas10');
+  if (craqueEu) somar(c, 'craques');
+  if (partesDaNota(p).some((x) => x.item === 'limpo')) somar(c, 'semErro');
+  c.jogosMarcando = e.gols > 0 ? c.jogosMarcando + 1 : 0;
+  c.marcas.maisGols = Math.max(c.marcas.maisGols ?? 0, e.gols);
+  c.marcas.seqGols = Math.max(c.marcas.seqGols ?? 0, c.jogosMarcando);
 }
 
 /** Camisa 10 e faixa de capitão vêm com tempo de casa e confiança, e podem ir embora. */
@@ -234,7 +278,7 @@ function sortearPropostas(c: Carreira, rng: Rng): void {
   const v = valorMercado(c), eu = meuClube(c);
   // Quem pediu para sair aceita ouvir clubes do mesmo tamanho.
   const min = c.pediuSaida ? eu.forca - 4 : eu.forca + 2;
-  const alvo = c.clubes.filter((x) => x.id !== c.clube && !c.propostas.some((p) => p.clube === x.id) && x.forca >= min && x.forca <= v + 5);
+  const alvo = c.clubes.filter((x) => x.id !== c.clube && !c.propostas.some((p) => p.clube === x.id) && x.forca >= min && x.forca <= v + 3);
   if (!alvo.length) return;
   const n = janela ? Math.min(2, alvo.length) : 1;
   for (let i = 0; i < n && c.propostas.length < 2; i++) {
@@ -246,7 +290,7 @@ function sortearPropostas(c: Carreira, rng: Rng): void {
 export function aceitarProposta(c0: Carreira, i: number): Carreira {
   const q = c0.propostas[i];
   if (!q) return c0;
-  return { ...c0, clube: q.clube, salario: q.salario, propostas: [], pediuSaida: false, moral: 50, elenco: ELENCO_NOVO, jogosClube: 0, dez: false, capitao: false, proxAumento: c0.rodada + 6, noticia: { tipo: 'transferencia', a: q.clube } };
+  return { ...c0, clube: q.clube, salario: q.salario, propostas: [], pediuSaida: false, moral: 50, elenco: ELENCO_NOVO, torcida: vizinhos(c0.clube, q.clube) ? VIDA.torcidaTraido : VIDA.torcidaNova, jejum: 0, jogosClube: 0, dez: false, capitao: false, proxAumento: c0.rodada + 6, noticia: { tipo: 'transferencia', a: q.clube } };
 }
 
 export function pedirAumento(c: Carreira): Carreira {
@@ -260,16 +304,16 @@ export function pedirAumento(c: Carreira): Carreira {
 
 export function pedirSaida(c: Carreira): Carreira {
   if (c.pediuSaida) return c;
-  return { ...c, pediuSaida: true, moral: lim(c.moral - 12, 5, 100), noticia: { tipo: 'saida' } };
+  return { ...c, pediuSaida: true, moral: lim(c.moral - 12, 5, 100), torcida: lim(c.torcida - 10, 0, 100), noticia: { tipo: 'saida' } };
 }
 
-export const CUSTO_TREINO = 14;
 export const XP_TREINO = 10;
 export function treinar(c0: Carreira, gol: boolean): Carreira {
-  if (c0.treinou) return c0;
-  const xp = gol ? XP_TREINO * 2 : XP_TREINO, c: Carreira = { ...c0, treinou: true, energia: Math.max(0, c0.energia - CUSTO_TREINO), noticia: { tipo: 'treino', n: xp } };
+  if (!pode(c0, 'treino')) return c0;
+  const xp = gol ? XP_TREINO * 2 : XP_TREINO, c: Carreira = { ...c0, semana: { ...c0.semana, feitas: [...c0.semana.feitas, 'treino'] }, marcas: { ...c0.marcas }, energia: c0.energia - VIDA.treino, noticia: { tipo: 'treino', n: xp } };
   ganharXp(c, xp);
-  return c;
+  somar(c, 'treinos');
+  return conferir(c);
 }
 
 export function comprar(c: Carreira, id: string): Carreira {
@@ -288,7 +332,8 @@ function fecharTemporada(c: Carreira, rng: Rng): void {
   c.historico.push({ ano: c.ano, clube: eu.id, div, pos, jogos: t.jogos, gols: t.gols, assist: t.assist, media: t.jogos ? Math.round((t.notas / t.jogos) * 10) / 10 : 0, titulo });
   c.dinheiro += premio;
   c.idade++; c.ano++; c.rodada = 0; c.proxAumento = 4; c.energia = 100;
-  if (titulo) c.fama = lim(c.fama + 8, 0, 100);
+  if (titulo) { c.fama = lim(c.fama + 8, 0, 100); c.torcida = lim(c.torcida + 12, 0, 100); }
+  if (subiu) { somar(c, 'acessos'); c.torcida = lim(c.torcida + 6, 0, 100); }
   // As pernas pesam a partir dos 31.
   const declinio = c.idade >= 31;
   if (declinio) for (const k of ['velocidade', 'forca', 'drible'] as const) c.ficha[k] = Math.max(30, c.ficha[k] - rng.inteiro(1, c.idade >= 34 ? 4 : 3));

@@ -11,6 +11,8 @@ import { companheiroEm, criarPasse, impedido, linhaImpedimento, mandarCorrer, si
 import type { Comando } from '../src/core/tipos';
 import { CLUBES, DIVISAO_INICIAL, HERDEIRO } from '../src/data/clubes';
 import { textoLinha } from '../src/data/textos';
+import * as V from '../src/core/vida';
+import { CONQUISTAS } from '../src/core/conquistas';
 import { gerarCodigo, lerCodigo } from '../src/save/codigo';
 
 const nova = (acertos = 2, seed = 7) => K.novaCarreira({ nome: 'Tião', pe: 'direito', estilo: 'matador', seed, acertos });
@@ -106,6 +108,73 @@ describe('carreira', () => {
   });
 });
 
+describe('vida do atleta', () => {
+  const rica = () => ({ ...nova(), dinheiro: 1_000_000, energia: 70 });
+  it('a semana tem dois espaços, e o que sobra vira descanso', () => {
+    let c: K.Carreira = rica();
+    expect(V.energiaNoJogo(c, true)).toBe(70 + 2 * V.VIDA.descanso);
+    c = V.churrasco(c); expect(V.churrasco(c)).toBe(c);
+    expect(c.elenco).toBeGreaterThan(60);
+    c = V.evento(c); expect(V.livres(c)).toBe(0); expect(K.treinar(c, true)).toBe(c);
+    expect(V.energiaNoJogo(c, true)).toBe(70 - V.VIDA.churrasco - V.VIDA.evento);
+    expect(jogar(c).semana).toEqual({ feitas: [], remedios: [] });
+  });
+  it('conversa tem duas respostas e ninguém fica preso com o técnico', () => {
+    let c: K.Carreira = { ...nova(), moral: 10 };
+    expect(V.banco(c, true)).toBe('tecnico');
+    for (let i = 0; i < 6; i++) c = { ...V.conversar(c, 0), semana: V.semanaNova(), rodada: i };
+    expect(V.banco(c, true)).toBeNull();
+  });
+  it('no banco: entra no segundo tempo, joga menos e recebe meio salário', () => {
+    const c = { ...nova(), moral: 10 }, p = K.comecarPartida(c).partida!;
+    expect(p.entra).toBe(V.VIDA.entraAos);
+    let q = p;
+    while (q.min < p.entra) { q = avancar(q); expect(q.aberta).toBeNull(); }
+    expect(q.energia).toBe(p.energia);
+    while (!q.fim) { q = avancar(q); if (q.aberta !== null) q = aplicarLance(q, [{ tipo: 'chute', gol: false, destaques: [], quase: true }]); }
+    expect(q.chances.length).toBeGreaterThan(0);
+    const d = K.encerrarPartida({ ...c, partida: q });
+    expect(d.posJogo!.salario).toBe(Math.round(c.salario / 2)); expect(d.posJogo!.reserva).toBe(true);
+  });
+  it('quebrado e exausto se recupera sem gastar nada', () => {
+    for (let s = 0; s < 10; s++) {
+      let c: K.Carreira = { ...nova(0, s), dinheiro: 0, energia: 5, moral: 8, elenco: 10, torcida: 0 };
+      for (let i = 0; i < 12; i++) { c = V.conversar(c, 0); c = { ...jogar(c, i % 2 === 0), propostas: [] }; }
+      expect(V.banco(c, true)).toBeNull(); expect(V.energiaNoJogo(c, false)).toBeGreaterThan(50); expect(c.dinheiro).toBeGreaterThan(2000);
+    }
+  });
+  it('conta sem dinheiro não deixa saldo negativo nem trava', () => {
+    const c = { ...nova(), casa: 3, casas: [0, 3], carro: 3, carros: [0, 3], dinheiro: 0 }, d = jogar(c);
+    expect(d.dinheiro).toBe(0); expect(d.posJogo!.atrasou).toBe(true);
+    expect(V.comprarBem(d, 'casa', 0).casa).toBe(0); expect(V.comprarBem(d, 'casa', 2)).toBe(d);
+  });
+  it('casa recupera, carro poupa a viagem', () => {
+    const c = V.comprarBem(rica(), 'casa', 2), z = V.comprarBem(c, 'carro', 2);
+    expect(jogar(c).energia).toBeGreaterThan(jogar(rica()).energia);
+    expect(V.energiaNoJogo(z, false)).toBeGreaterThan(V.energiaNoJogo(c, false));
+    expect(c.conquistas).toContain('morar1');
+  });
+  it('patrocínio paga por jogo e só premia quem cumpre', () => {
+    const p = { marca: 0, meta: 'gols' as const, alvo: 2, feito: 0, restam: 1, porJogo: 100, premio: 5000, ativo: true };
+    expect(jogar({ ...nova(), patrocinio: p }, true).posJogo!.patrocinio).toMatchObject({ ok: true, premio: 5000 });
+    expect(jogar({ ...nova(), patrocinio: p }, false).posJogo!.patrocinio).toMatchObject({ ok: false, premio: 0 });
+  });
+  it('conquistas: ids únicos, metas possíveis e primeira no primeiro gol', () => {
+    expect(new Set(CONQUISTAS.map((q) => q.id)).size).toBe(CONQUISTAS.length);
+    expect(new Set(CONQUISTAS.map((q) => q.nome)).size).toBe(CONQUISTAS.length);
+    expect(nova().conquistas).toEqual([]);
+    const c = jogar(nova(), true); expect(c.posJogo!.conquistas).toContain('gols1');
+    expect(jogar(c, true).posJogo!.conquistas).not.toContain('gols1');
+  });
+  it('carreira de antes desta etapa entra com os números contados', () => {
+    const v = JSON.parse(JSON.stringify({ ...nova(), temporada: { jogos: 11, gols: 12, assist: 3, notas: 80 }, treinou: true }));
+    for (const k of ['semana', 'torcida', 'jejum', 'jogosMarcando', 'casa', 'casas', 'carro', 'carros', 'patrocinio', 'marcas', 'conquistas']) delete v[k];
+    const c = K.carreiraValida(v)!;
+    expect(c.conquistas).toEqual(expect.arrayContaining(['gols1', 'gols10', 'assist1', 'jogos10']));
+    expect(jogar(c).rodada).toBe(1); expect(K.carreiraValida(JSON.parse(JSON.stringify(c)))).toEqual(c);
+  });
+});
+
 describe('partida justa', () => {
   const chute = (gol: boolean, quase = false) => ({ tipo: 'chute' as const, gol, destaques: [], quase });
   const zero = (): Partida => K.comecarPartida(nova()).partida!;
@@ -151,7 +220,7 @@ describe('partida justa', () => {
   });
   it('carreira salva antes do elenco continua valendo', () => {
     const v = JSON.parse(JSON.stringify({ ...jogar(nova()), pontos: 9 })) as Record<string, unknown>;
-    for (const k of ['elenco', 'xp', 'jogosClube', 'dez', 'capitao', 'posicao']) delete v[k];
+    for (const k of ['torcida', 'elenco', 'xp', 'jogosClube', 'dez', 'capitao', 'posicao']) delete v[k];
     const c = K.carreiraValida(v)!;
     expect(c).toMatchObject({ elenco: 60, xp: 0, jogosClube: 1, pontos: 9, posicao: 'meio' });
     expect(jogar(c).rodada).toBe(2);

@@ -352,3 +352,42 @@ tr.eu i { color: var(--papel); background: var(--tinta); }
 @media (max-width: 375px) { .heroi h2 { font-size: 21px; } }
 .recomecar { display: grid; gap: 10px; padding: 12px; background: var(--noite); border: 2px solid var(--papel); border-radius: 10px; }
 .recomecar .grupo button { background: var(--noite-2); min-height: 48px; } .recomecar .grupo [aria-pressed] { background: var(--sol); }
+
+/* Vida do atleta */
+.botao-semana { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 7px 14px; text-align: left; background: var(--noite-2); border: 2px solid var(--papel); border-radius: var(--raio); }
+.botao-semana > span { flex: 1; line-height: 1.1; color: #d6deea; font-size: 17px; } .botao-semana b { display: block; font-size: 21px; font-weight: 800; color: var(--papel); } .botao-semana > .icone { color: var(--sol); flex: none; }
+.espacos { display: flex; gap: 6px; } .espacos i { width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--sol); background: var(--sol); } .espacos .usado { background: none; border-color: #5b78a5; }
+.semana-topo { display: flex; align-items: center; justify-content: space-between; }
+.quatro-barras { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+.quatro-barras .barra { grid-template-columns: auto auto; } .quatro-barras .barra span { grid-column: 1; grid-row: 1; } .quatro-barras .barra em { grid-column: 2; grid-row: 1; } .quatro-barras .barra i { grid-column: 1 / -1; }
+.recado { font-size: 18px; min-height: 22px; }
+.acoes-semana { display: grid; gap: 7px; }
+.acoes-semana button { display: flex; align-items: center; gap: 12px; text-align: left; min-height: 56px; padding: 6px 12px; background: var(--noite-2); border-radius: 8px; }
+.acoes-semana .icone { flex: none; color: var(--sol); } .acoes-semana b { display: block; font-size: 20px; font-weight: 800; line-height: 1.1; }
+.acoes-semana small { display: flex; flex-wrap: wrap; gap: 5px; font-size: 15px; margin-top: 2px; } .acoes-semana em { font-style: normal; padding: 0 7px; border-radius: 4px; background: var(--mar-escuro); } .acoes-semana em.menos { background: var(--brasa-escura); }
+.acoes-semana .feita { opacity: 1; box-shadow: inset 0 0 0 2px var(--mar); }
+.papo { background: var(--papel); color: var(--tinta); border-radius: 8px; padding: 14px; } .papo h3 { margin: 0 0 4px; font-size: 26px; line-height: 1.05; font-weight: 800; }
+.remedios { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .remedios button { min-height: 50px; padding: 5px 8px; border: 2px solid #5b78a5; border-radius: 8px; line-height: 1.1; } .remedios b { display: block; font-weight: 800; } .remedios small { font-size: 15px; }
+.previsao { font-size: 18px; } .previsao.banco, .no-banco { background: var(--brasa); color: var(--tinta); border-radius: 6px; padding: 7px 12px; } .casa section .previsao.banco { display: block; }
+.bens { display: grid; gap: 9px; }
+.bens li { display: grid; grid-template-columns: 84px 1fr auto; gap: 11px; align-items: center; background: var(--noite-2); padding: 10px; border-radius: 8px; } .bens li.usa { box-shadow: inset 0 0 0 3px var(--sol); }
+.bem { width: 84px; background: #cfe6d4; border-radius: 6px; display: block; }
+.bens b { font-size: 20px; font-weight: 800; line-height: 1.05; display: block; } .bens small, .bens p { font-size: 15.5px; line-height: 1.15; } .bens p { color: #d6deea; margin-top: 2px; }
+.bens button, .patrocinio button { min-height: 48px; min-width: 78px; padding: 0 8px; border-radius: 8px; background: var(--sol); color: var(--tinta); font-weight: 800; font-size: 17px; }
+.patrocinio { display: grid; gap: 6px; background: var(--papel); color: var(--tinta); border-radius: 8px; padding: 12px 14px; } .patrocinio > b { font-size: 26px; font-weight: 800; line-height: 1; }
+.estrelas { margin-left: 7px; color: var(--sol); font-size: 19px; }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.tacas { display: flex; flex-wrap: wrap; gap: 8px; } .tacas li { position: relative; display: grid; justify-items: center; gap: 2px; min-width: 78px; padding: 9px 8px; border-radius: 8px; background: var(--papel); color: var(--tinta); } .tacas li > .icone { width: 40px; height: 40px; color: #a87400; } .tacas b { font-weight: 800; }
+.prateleira { background: var(--noite-2); padding: 12px 14px; border-radius: 8px; }
+.familias { display: flex; flex-wrap: wrap; gap: 6px; } .familias button { min-height: 44px; padding: 0 12px; border-radius: 8px; background: var(--noite-2); font-weight: 800; } .familias [aria-pressed='true'] { background: var(--sol); color: var(--tinta); }
+.conquistas { display: grid; gap: 7px; } .conquistas li { display: flex; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 8px; background: #102a4d; } .conquistas .ganha { background: var(--noite-2); }
+.conquistas div { flex: 1; min-width: 0; } .conquistas b { display: block; font-size: 20px; font-weight: 800; line-height: 1.1; } .conquistas small { font-size: 16px; color: #d6deea; } .conquistas em { font-style: normal; font-size: 16px; }
+.conquistas i { display: block; height: 6px; margin-top: 5px; border-radius: 3px; background: #06142a; overflow: hidden; } .conquistas s { display: block; height: 100%; background: var(--sol); }
+.medalha { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; color: var(--tinta); border: 3px solid rgb(16 26 43 / 0.45); } .bronze { background: #d98e52; } .prata { background: #d3dce8; } .ouro { background: var(--sol); } .lenda { background: linear-gradient(135deg, #ff7ac8, #ffc91f 50%, #4fe0c8); } .fechada { background: #06142a; color: #8ea4c5; }
+.novas { display: grid; gap: 7px; } .novas li { display: flex; align-items: center; gap: 10px; background: var(--noite-2); border-radius: 8px; padding: 6px 10px; line-height: 1.1; font-size: 17px; } .novas b { display: block; font-size: 20px; font-weight: 800; color: var(--sol); } .novas .resto { background: none; padding: 0; }
+.menos-texto { color: var(--brasa-escura); } .pos .ganhos small { font-size: 16px; }
+@media (max-height: 760px) { .casa main { gap: 11px; } .heroi > div { gap: 6px; } .com-bola .jornal h2 { font-size: 22px; } .com-bola .jornal p { font-size: 16px; } .acoes-semana button { min-height: 52px; } .evolucao { gap: 6px; } .cresce span { font-size: 17px; } .cresce i { height: 10px; margin-top: 1px; } .cartela.pos h1 { font-size: 34px; } }
+/* Em tela baixa o conteúdo rola e o botão principal continua à mão. */
+.preso { position: sticky; bottom: 0; z-index: 2; } .casa .preso { box-shadow: 0 5px 0 rgb(16 26 43 / 0.9), 0 0 0 9px var(--noite); }
+.folha .preso { bottom: calc(-1 * (env(safe-area-inset-bottom) + var(--e4))); margin-inline: calc(-1 * var(--e4)); padding: 10px var(--e4) calc(env(safe-area-inset-bottom) + var(--e4)); background: var(--noite); }
+@media (max-height: 760px) { .casa .preso { min-height: 54px; } .casa .comparar td, .casa .comparar th { padding: 3px; } .remedios button { min-height: 44px; } .proximo { gap: 7px; } }

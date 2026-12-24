@@ -11,6 +11,10 @@ import { Escudo } from './Escudo';
 import { Icone } from './Icone';
 import { Situacoes } from './Situacoes';
 import { Bola, Camisa } from './Camisa';
+import * as V from '../core/vida';
+import { CONQUISTAS } from '../core/conquistas';
+import { MARCAS } from '../data/vida';
+import { Bens, Estrelas, NovasConquistas, Patrocinio, Semana, Trofeus } from './Atleta';
 import * as C from './carreira';
 import * as P from './pratica';
 import * as L from './loja';
@@ -85,7 +89,7 @@ export function Contrato() {
 
 // ---------- Casa ----------
 
-const ABAS: [C.Aba, string, string][] = [['inicio', 'Início', 'casa'], ['evoluir', 'Evoluir', 'subir'], ['tabela', 'Tabela', 'tabela'], ['loja', 'Chuteiras', 'chuteira'], ['contrato', 'Carreira', 'taca'], ['situacoes', 'Lances', 'apito']];
+const ABAS: [C.Aba, string, string][] = [['inicio', 'Início', 'casa'], ['evoluir', 'Evoluir', 'subir'], ['tabela', 'Tabela', 'tabela'], ['loja', 'Loja', 'loja'], ['contrato', 'Carreira', 'taca'], ['situacoes', 'Lances', 'apito']];
 export function Casa() {
   const c = useMinha()!, aba = C.useCarreira((s) => s.aba);
   const b = clubeBase(c.clube);
@@ -93,33 +97,34 @@ export function Casa() {
     <div className="casa">
       <header className="cabeca">
         <Escudo id={c.clube} tam={40} />
-        <div><h1>{c.nome}</h1><p>{b.nome}, {c.idade} anos</p></div>
+        <div><h1>{c.nome}<Estrelas /></h1><p>{b.nome}, {c.idade} anos</p></div>
         <strong className="caixa">{dinheiro(c.dinheiro)}</strong>
         <button className="redondo" onClick={L.irParaMenu} aria-label="Menu"><Icone nome="ajuste" /></button>
       </header>
-      <main key={aba} className={aba === 'inicio' ? 'com-bola' : ''}>{aba === 'inicio' ? <Inicio /> : aba === 'proximo' ? <Proximo /> : aba === 'evoluir' ? <Evoluir /> : aba === 'tabela' ? <Tabela /> : aba === 'loja' ? <Chuteiras /> : aba === 'situacoes' ? <Situacoes /> : <Vida />}</main>
+      <main key={aba} className={aba === 'inicio' ? 'com-bola' : ''}>{aba === 'inicio' ? <Inicio /> : aba === 'proximo' ? <Proximo /> : aba === 'evoluir' ? <Evoluir /> : aba === 'tabela' ? <Tabela /> : aba === 'semana' ? <Semana /> : aba === 'trofeus' ? <Trofeus /> : aba === 'loja' ? <Loja /> : aba === 'situacoes' ? <Situacoes /> : <Vida />}</main>
       {aba === 'inicio' && <div className="gramado"><button onClick={() => C.irAba('proximo')}><span>Próximo jogo</span><Bola /></button></div>}
       <nav>{ABAS.map(([k, n, i]) => (
         <button key={k} aria-current={aba === k ? 'page' : undefined} onClick={() => (k === 'situacoes' ? P.abrirSituacoes('casa') : C.irAba(k))}><Icone nome={i} />{n}
-          {((k === 'evoluir' && K.ATRIBUTOS.some((a) => c.pontos >= K.custoPonto(c.ficha[a]) && c.ficha[a] < 95)) || (k === 'contrato' && c.propostas.length > 0)) && <u aria-label="novidade" />}
+          {((k === 'evoluir' && K.ATRIBUTOS.some((a) => c.pontos >= K.custoPonto(c.ficha[a]) && c.ficha[a] < 95)) || (k === 'contrato' && (c.propostas.length > 0 || (!!c.patrocinio && !c.patrocinio.ativo)))) && <u aria-label="novidade" />}
         </button>))}</nav>
     </div>
   );
 }
 
 function Inicio() {
-  const c = useMinha()!, t = c.temporada, eu = K.meuClube(c);
+  const c = useMinha()!, t = c.temporada, eu = K.meuClube(c), livres = V.livres(c);
   const n = textoNoticia(c.noticia, c.nome, clubeBase(c.clube).nome, c.noticia.a ? clubeBase(c.noticia.a).nome : '');
   return (
     <>
       <section className="heroi">
         <Camisa clube={c.clube} nome={c.nome} numero={c.dez ? 10 : C.NUMERO_NOVATO} capitao={c.capitao} />
         <div><h2>{c.capitao ? 'Capitão e camisa 10' : c.dez ? 'Camisa 10 do time' : 'Buscando a camisa 10'}</h2>
-          <Barra v={c.energia} rotulo="Energia" /><Barra v={c.moral} rotulo="Técnico" /><Barra v={c.elenco} rotulo="Elenco" /></div>
+          <Barra v={c.energia} rotulo="Energia" /><Barra v={c.moral} rotulo="Técnico" /><Barra v={c.elenco} rotulo="Elenco" /><Barra v={c.torcida} rotulo="Torcida" /></div>
       </section>
+      <button className="botao-semana" onClick={() => C.irAba('semana')}><Icone nome="agenda" /><span><b>Sua semana</b>{livres === 0 ? 'Tudo feito' : livres === 1 ? '1 espaço livre' : `${livres} espaços livres`}</span><i className="espacos" aria-hidden="true">{Array.from({ length: V.VIDA.espacos }, (_, i) => <i key={i} className={i < V.VIDA.espacos - livres ? 'usado' : ''} />)}</i></button>
       <p className="resumo"><span><b>{K.media(c.ficha)}</b>nível</span><span><b>{t.gols}</b>{t.gols === 1 ? 'gol' : 'gols'}</span><span><b>{t.assist}</b>assist.</span><span><b>{posicaoNaTabela(c, c.clube)}º</b>{SERIE(eu.div)}</span></p>
       {c.propostas.length > 0 && <button className="alerta" onClick={() => C.irAba('contrato')}><b>{c.propostas.length === 1 ? 'Chegou proposta' : `${c.propostas.length} propostas`}</b>Ver quem quer você</button>}
-      <article className="jornal"><h2>{n.titulo}</h2><p>{n.texto}</p></article>
+      {c.propostas.length === 0 && <article className="jornal"><h2>{n.titulo}</h2><p>{n.texto}</p></article>}
     </>
   );
 }
@@ -127,19 +132,21 @@ function Inicio() {
 const posicaoNaTabela = (c: K.Carreira, id: string) => classificar(c.clubes, K.meuClube(c).div).findIndex((x) => x.id === id) + 1;
 const NIVEL_JOGO = ['Muito fácil', 'Fácil', 'Parelho', 'Difícil', 'Muito difícil'];
 function Proximo() {
-  const c = useMinha()!, j = K.proximoJogo(c), eu = K.meuClube(c);
+  const c = useMinha()!, j = K.proximoJogo(c), eu = K.meuClube(c), e = V.energiaNoJogo(c, j.mandante), banco = V.banco(c, j.mandante), tira = V.viagem(c, j.mandante);
+  const extra = [...(V.livres(c) && c.energia < 100 ? ['descanso'] : []), ...(tira ? ['viagem'] : [])];
   const ids = j.mandante ? [c.clube, j.rival.id] : [j.rival.id, c.clube];
   const d = j.rival.forca - eu.forca, n = d < -8 ? 0 : d < -3 ? 1 : d <= 3 ? 2 : d <= 8 ? 3 : 4;
   const linhas: [string, (x: typeof eu) => number][] = [['Posição', (x) => posicaoNaTabela(c, x.id)], ['Pontos', pontos], ['Vitórias', (x) => x.v], ['Gols feitos', (x) => x.gp], ['Gols sofridos', (x) => x.gc], ['Força do time', (x) => x.forca]];
   const [a, b] = ids.map((id) => c.clubes.find((x) => x.id === id)!) as [typeof eu, typeof eu];
   return (
     <section className="proximo">
-      <p>{SERIE(eu.div)}, rodada {c.rodada + 1} de {RODADAS}{NOME_PESO[j.peso] && <b>{NOME_PESO[j.peso]}</b>}</p>
+      <p>{SERIE(eu.div)}, rodada {c.rodada + 1} de {RODADAS}{(j.classico || NOME_PESO[j.peso]) && <b>{j.classico ? 'Clássico da cidade' : NOME_PESO[j.peso]}</b>}</p>
+      {banco && <p className="previsao banco">{banco === 'cansaco' ? 'Cansado: você começa no banco e recebe meio salário.' : 'O técnico não confia em você: começa no banco e recebe meio salário. Converse com ele na semana.'}</p>}
       <div className="duelo">{ids.map((id) => <div key={id}><Escudo id={id} tam={78} /><b>{clubeBase(id).nome}</b><small>{id === ids[0] ? 'Em casa' : 'Visitante'}</small></div>)}</div>
       <table className="comparar"><tbody>{linhas.map(([nome, f]) => <tr key={nome}><td>{f(a)}{nome === 'Posição' && 'º'}</td><th scope="row">{nome}</th><td>{f(b)}{nome === 'Posição' && 'º'}</td></tr>)}</tbody></table>
       <div className="dificuldade"><span>Dificuldade</span><i aria-hidden="true">{NIVEL_JOGO.map((x, i) => <u key={x} className={i <= n ? 'on' : ''} />)}</i><b>{NIVEL_JOGO[n]}</b></div>
-      <Barra v={c.energia} rotulo={c.energia < 35 ? 'Sua energia: cansado, vai errar mais' : 'Sua energia'} />
-      <button className="principal" onClick={C.jogar}>Jogar</button>
+      <Barra v={e} baixo={V.VIDA.bancoEnergia} rotulo={`Sua energia no jogo${extra.length ? `, com ${extra.join(' e ')}` : ''}`} />
+      <button className="principal preso" onClick={C.jogar}>Jogar</button>
     </section>
   );
 }
@@ -150,7 +157,7 @@ function Evoluir() {
     <>
       <div className="saldo"><b>{c.pontos}</b> {c.pontos === 1 ? 'ponto' : 'pontos'} para gastar<span>Média {K.media(c.ficha)}</span></div>
       <div className="barra"><span>Experiência: {c.xp} de {K.XP_PONTO} para o próximo ponto. Nota alta e treino enchem mais.</span><i><b style={{ width: `${(c.xp / K.XP_PONTO) * 100}%` }} /></i></div>
-      <button className="secundario" disabled={c.treinou || c.energia < 30} onClick={C.treinar}>{c.treinou ? 'Treino desta semana feito' : c.energia < 30 ? 'Cansado demais para treinar' : `Treinar uma falta (gasta ${K.CUSTO_TREINO} de energia)`}</button>
+      <button className="secundario" disabled={!V.pode(c, 'treino')} onClick={C.treinar}>{c.semana.feitas.includes('treino') ? 'Treino desta semana feito' : !V.livres(c) ? 'Semana cheia: treine depois do jogo' : !V.pode(c, 'treino') ? 'Cansado demais para treinar' : 'Treinar uma falta (usa 1 espaço da semana)'}</button>
       <ul className="atributos">{K.ATRIBUTOS.map((k) => {
         const custo = K.custoPonto(c.ficha[k]), bonus = e[k] - c.ficha[k], cheio = c.ficha[k] >= 95;
         return (
@@ -183,6 +190,11 @@ function Tabela() {
   );
 }
 
+const SECOES = [['chuteiras', 'Chuteiras'], ['casa', 'Moradia'], ['carro', 'Carro']] as const;
+function Loja() {
+  const [s, setS] = useState<(typeof SECOES)[number][0]>('chuteiras');
+  return <><div className="grupo tres">{SECOES.map(([k, n]) => <button key={k} aria-pressed={s === k} onClick={() => setS(k)}><b>{n}</b></button>)}</div>{s === 'chuteiras' ? <Chuteiras /> : <Bens tipo={s} />}</>;
+}
 function Chuteiras() {
   const c = useMinha()!;
   return <>{(['troca', 'neutra', 'elite', 'lenda'] as Faixa[]).map((f) => <section key={f}><h2 className="faixa-loja">{NOME_FAIXA[f][0]}<small>{NOME_FAIXA[f][1]}</small></h2><ul className="chuteiras">{CHUTEIRAS.filter((q) => q.faixa === f).map((q) => {
@@ -219,6 +231,8 @@ function Vida() {
           <div key={p.clube} className="proposta"><Escudo id={p.clube} tam={38} /><span><b>{b.nome}</b>{SERIE(k.div)}, força {k.forca}<br />{dinheiro(p.salario)} por jogo</span>
             <button onClick={() => (conf === i ? C.aceitar(i) : setConf(i))}>{conf === i ? 'Confirmar' : 'Aceitar'}</button></div>);
       })}</div></section>}
+      <Patrocinio />
+      <button className="botao-semana" onClick={() => C.irAba('trofeus')}><Icone nome="taca" /><span><b>Sala de troféus</b>{c.conquistas.length} de {CONQUISTAS.length} conquistas</span></button>
       <Status />
       <section><h2>Contrato</h2>
         <dl><div><dt>Clube</dt><dd>{clubeBase(c.clube).nome} (força {eu.forca})</dd></div><div><dt>Salário por jogo</dt><dd>{dinheiro(c.salario)}</dd></div><div><dt>Fama</dt><dd>{Math.round(c.fama)} de 100</dd></div></dl>
@@ -268,7 +282,7 @@ function Campinho({ p, sit, c1, c2, r1, r2 }: { p: TPartida; sit: Situacao | nul
         <path d="M50 2V62M2 2H98V62H2ZM2 14.3H17V49.7H2M98 14.3H83V49.7H98M50 23a9 9 0 1 0 .01 0M98 28.8H99.5V35.2H98" fill="none" stroke="#fff6e0" strokeOpacity=".6" strokeWidth=".6" />
         {FORM.map((_, i) => i !== 6 && <circle key={`a${i}`} r="2" fill={c1} stroke={r1} strokeWidth=".8" style={em(nosso(i))} />)}
         {FORM.map((_, i) => <circle key={`b${i}`} r="2" fill={c2} stroke={r2} strokeWidth=".8" style={em(deles(i))} />)}
-        <g className="eu-mapa" style={em(eu)}><circle r="3.6" fill={c1} stroke="#101a2b" strokeWidth=".6" /><path d="M0-3.3L1-1.1 3.3-.9 1.6.7 2.1 3 0 1.8-2.1 3-1.6.7-3.3-.9-1-1.1Z" fill="#ffc91f" stroke="#101a2b" strokeWidth=".5" strokeLinejoin="round" /></g>
+        {p.min < p.entra ? <circle r="2" fill={c1} stroke={r1} strokeWidth=".8" style={em(eu)} /> : <g className="eu-mapa" style={em(eu)}><circle r="3.6" fill={c1} stroke="#101a2b" strokeWidth=".6" /><path d="M0-3.3L1-1.1 3.3-.9 1.6.7 2.1 3 0 1.8-2.1 3-1.6.7-3.3-.9-1-1.1Z" fill="#ffc91f" stroke="#101a2b" strokeWidth=".5" strokeLinejoin="round" /></g>}
         <circle r="1.4" fill="#fff" stroke="#101a2b" strokeWidth=".6" style={em(bola)} />
       </g>
     </svg>
@@ -307,11 +321,11 @@ export function Partida() {
         <li key={p.linhas.length - i} className={`${l.quem} ${l.gol ? 'gol-linha' : ''}`}><i>{l.min}'</i>{textoLinha(l.tipo, l.texto, { ...v, time: l.quem === 'nos' ? eu.nome : el.nome, nome: l.quem === 'nos' ? v.colega : v.rival })}</li>))}</ol>
       <footer>
         <p className="meus"><span><b>{p.eu.gols}</b> gols</span><span><b>{p.eu.assist}</b> assist.</span><span><b>{p.eu.passesCertos}/{p.eu.passes}</b> passes</span><span><b>{p.eu.driblesCertos}/{p.eu.dribles}</b> dribles</span></p>
-        <Barra v={p.energia} rotulo="Energia" />
+        {p.min < p.entra ? <p className="no-banco">No banco. Você entra aos {p.entra} minutos.</p> : <Barra v={p.energia} rotulo="Energia" />}
         {p.fim ? <button className="principal" onClick={C.terminar}>Ver resultado</button> : <>
           <div className="grupo tres" role="group" aria-label="Posição em campo">{POSICOES.map(([q, n, d]) => <button key={q} aria-pressed={p.posicao === q} onClick={() => C.posicao(q)}><b>{n}</b><small>{d}</small></button>)}</div>
           <div className="grupo tres" role="group" aria-label="Esforço">{POSTURAS.map(([q, n, d]) => <button key={q} aria-pressed={p.postura === q} onClick={() => C.postura(q)}><b>{n}</b><small>{d}</small></button>)}</div>
-          <div className={p.capitao ? 'grupo' : ''}>{p.capitao && <button className="grito" disabled={p.gritou || aberta !== null} onClick={C.levantar}><b>{p.gritou ? 'Time ligado' : 'Levantar o time'}</b></button>}
+          <div className={p.capitao ? 'grupo' : ''}>{p.capitao && <button className="grito" disabled={p.gritou || aberta !== null || p.min < p.entra} onClick={C.levantar}><b>{p.gritou ? 'Time ligado' : 'Levantar o time'}</b></button>}
             <button className="secundario" aria-pressed={rapido} onClick={C.alternarRapido}>{rapido ? 'Velocidade normal' : 'Acelerar narração'}</button></div></>}
       </footer>
     </div>
@@ -341,7 +355,7 @@ export function PosJogo() {
     <div className="folha">
       <div className="cartela pos">
         <h1>{v} por {Math.max(r.nos, r.eles)} a {Math.min(r.nos, r.eles)}</h1>
-        <p>contra {artigo(clubeBase(r.rival).nome)} {clubeBase(r.rival).nome}. Agora {posicaoNaTabela(c, c.clube)}º na {SERIE(K.meuClube(c).div)}</p>
+        <p>contra {artigo(clubeBase(r.rival).nome)} {clubeBase(r.rival).nome}. Agora {posicaoNaTabela(c, c.clube)}º na {SERIE(K.meuClube(c).div)}{r.reserva && '. Você saiu do banco'}</p>
         <div className="nota"><strong>{NOTA(r.nota)}</strong><span>{r.craque === 'eu' ? 'Craque da partida' : r.nota >= 8.5 ? 'Grande atuação' : r.nota >= 7 ? 'Boa partida' : r.nota >= 5.5 ? 'Partida regular' : 'Dia ruim'}</span></div>
         <dl>{linhas.map(([item, nome, valor]) => <div key={item}><dt>{nome}</dt><dd>{valor}{parte(item)}</dd></div>)}</dl>
         <ul className="partes" aria-label="O que mais mexeu na nota">{r.partes.filter((x) => !linhas.some(([i]) => i === x.item)).map((x) => <li key={x.item} className={x.valor < 0 ? 'menos' : 'mais'}>{NOME_ITEM[x.item]} <b>{COM_SINAL(x.valor)}</b></li>)}</ul>
@@ -349,11 +363,15 @@ export function PosJogo() {
           <Cresce rotulo="Experiência" de={c.xp + r.pontos * K.XP_PONTO - r.xp} para={c.xp} max={K.XP_PONTO} voltas={r.pontos} selo={r.pontos > 0 ? `+${r.pontos} ${r.pontos === 1 ? 'ponto' : 'pontos'}!` : `+${r.xp}`} />
           <Cresce rotulo="Técnico" de={c.moral - r.moral} para={c.moral} selo={SINAL(r.moral)} />
           <Cresce rotulo="Elenco" de={c.elenco - r.elenco} para={c.elenco} selo={SINAL(r.elenco)} />
+          <Cresce rotulo="Torcida" de={c.torcida - r.torcida} para={c.torcida} selo={SINAL(r.torcida)} />
         </div>
-        <p className="ganhos"><b>+{dinheiro(r.salario + r.bonus)}</b><span>Na conta: {dinheiro(c.dinheiro)}</span></p>
+        <p className="ganhos"><b>+{dinheiro(r.salario + r.bonus)}</b>{r.contas > 0 && <small>Contas: -{dinheiro(r.contas)}</small>}<span>Na conta: {dinheiro(c.dinheiro)}</span></p>
+        {r.atrasou && <p className="menos-texto">O dinheiro não cobriu as contas: a casa não ajudou no descanso.</p>}
+        {r.patrocinio && <p>{MARCAS[r.patrocinio.marca]}: {r.patrocinio.ok ? <b>meta cumprida, +{dinheiro(r.patrocinio.premio)}</b> : 'a meta não veio, contrato encerrado.'}</p>}
       </div>
-      <ul className="outros">{outros.map((o) => <li key={o.a}><Escudo id={o.a} tam={18} />{clubeBase(o.a).sigla} <b>{o.ga} x {o.gb}</b> {clubeBase(o.b).sigla}<Escudo id={o.b} tam={18} /></li>)}</ul>
-      <div className="fim-folha"><button className="principal" onClick={C.seguir}>Continuar</button></div>
+      <NovasConquistas ids={r.conquistas} />
+      <ul className="outros">{outros.slice(0, r.conquistas.length ? 2 : 4).map((o) => <li key={o.a}><Escudo id={o.a} tam={18} />{clubeBase(o.a).sigla} <b>{o.ga} x {o.gb}</b> {clubeBase(o.b).sigla}<Escudo id={o.b} tam={18} /></li>)}</ul>
+      <div className="fim-folha preso"><button className="principal" onClick={C.seguir}>Continuar</button></div>
     </div>
   );
 }

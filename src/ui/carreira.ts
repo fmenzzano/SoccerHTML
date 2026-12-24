@@ -1,6 +1,7 @@
 import { chuteira } from '../data/chuteiras';
 import { clubeBase, type ClubeBase } from '../data/clubes';
 import * as K from '../core/carreira';
+import { conquista } from '../core/conquistas';
 import { criarSituacao } from '../core/cenarios';
 import { criarDrible } from '../core/drible';
 import { aplicarLance, avancar, etapasDe, gritar, situacaoDaChance, type Partida, type Posicao, type Postura } from '../core/partida';
@@ -13,7 +14,7 @@ import { create } from 'zustand';
 import * as L from './loja';
 
 export interface Rascunho { nome: string; pe: 'direito' | 'esquerdo'; estilo: K.Estilo; pele: number }
-export type Aba = 'inicio' | 'proximo' | 'evoluir' | 'tabela' | 'loja' | 'contrato' | 'situacoes';
+export type Aba = 'inicio' | 'proximo' | 'semana' | 'trofeus' | 'evoluir' | 'tabela' | 'loja' | 'contrato' | 'situacoes';
 export const TESTES = 4;
 
 interface Estado {
@@ -21,13 +22,15 @@ interface Estado {
   seed: number;
   teste: { i: number; marcas: boolean[] };
   aba: Aba;
+  /** Última coisa que aconteceu na semana. */
+  recado: string;
   /** Partida como estava antes do lance: é o placar que se mostra até o desfecho. */
   antes: Partida | null;
   etapas: Etapa[];
   rapido: boolean;
 }
 export const useCarreira = create<Estado>(() => ({
-  rascunho: { nome: '', pe: 'direito', estilo: 'matador', pele: 2 }, seed: 1, teste: { i: 0, marcas: [] }, aba: 'inicio', antes: null, etapas: [], rapido: false,
+  rascunho: { nome: '', pe: 'direito', estilo: 'matador', pele: 2 }, seed: 1, teste: { i: 0, marcas: [] }, aba: 'inicio', recado: '', antes: null, etapas: [], rapido: false,
 }));
 const { getState: ver, setState: mudar } = useCarreira;
 
@@ -92,11 +95,18 @@ export function assinar(clube?: string): void {
 export function abrir(aba: Aba = 'inicio'): void {
   const c = atual();
   if (!c) { abrirCriacao(); return; }
-  mudar({ aba });
+  mudar({ aba, recado: '' });
   L.por({ tela: c.partida ? 'partida' : c.posJogo ? 'posjogo' : c.fimTemporada ? 'temporada' : c.aposentado ? 'fim' : 'casa' });
   som.toque();
 }
-export const irAba = (aba: Aba) => { mudar({ aba }); som.toque(); };
+export const irAba = (aba: Aba) => { mudar({ aba, recado: '' }); som.toque(); };
+/** Ação da vida fora de campo. Conquista nova entra no recado. */
+export function viver(f: (c: K.Carreira) => K.Carreira, recado: string): void {
+  const c = atual();
+  if (!c) return;
+  const d = f(c), nova = d.conquistas.slice(c.conquistas.length).map((id) => conquista(id)?.nome);
+  gravar(d); mudar({ recado: nova.length ? `${recado} Conquista: ${nova.join(', ')}!`.trim() : recado }); som.toque();
+}
 export const evoluir = (k: K.Atributo) => com((c) => K.evoluir(c, k));
 export const comprar = (id: string) => com((c) => K.comprar(c, id));
 export const aceitar = (i: number) => { com((c) => K.aceitarProposta(c, i)); mudar({ aba: 'inicio' }); };
@@ -113,7 +123,7 @@ export function treinar(): void {
   L.montarPara({
     driblou: () => undefined, mostrou: () => undefined,
     decidiu: (r) => gravar(K.treinar(c, r.gol)),
-    proximo: () => abrir(),
+    proximo: () => { abrir('semana'); mudar({ recado: 'Treino feito. A experiência já entrou.' }); },
   }, 'treinoClube', s, K.emCampo(c), figurino(eu, { ...eu, c1: '#ff8a3c', c2: '#23262f' }, c.pele, c.calcada, 'tarde', numero(c)));
 }
 
