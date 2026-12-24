@@ -265,6 +265,7 @@ function avisar(): void {
   mudar({ avisos: [...avisos, ...novas], avisadas: [...avisadas, ...novas] });
   som.ponto(4);
 }
+export const abrirConta = () => { L.por({ tela: 'conta' }); som.toque(); };
 export const passarAviso = () => mudar({ avisos: ver().avisos.slice(1) });
 const donoPartida: L.Dono = {
   driblou: (ok, qual) => { const e: Etapa[] = [{ tipo: 'drible', ok, ...(qual ? { qual } : {}) }]; mudar({ etapas: e }); aplicar(e); },

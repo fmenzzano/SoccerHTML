@@ -145,3 +145,10 @@
 - **A nota dos craques dos outros clubes é estimada** pelos gols dele e pela campanha do time: o jogo não simula lance a lance quem não é você. Para concorrer é preciso jogar metade das rodadas.
 - **Entre uma temporada e outra abre a janela de transferências.** Até quatro propostas, três clubes para procurar com resposta na hora, um pedido de mais dinheiro por proposta e a renovação com o clube atual. Nada fecha sem assinatura.
 - **A bolinha só aparece quando há algo novo a fazer** (`core/avisos.ts`). O que é oportunidade some depois de visto; proposta, patrocínio e ponto livre ficam até você resolver.
+
+## Dribles, chute de elite, placar e arquivo
+- **O repertório de dribles segue o atributo Drible** (com a chuteira, sem o cansaço): pedalada 60, caneta 68, elástico 76, roleta 84, chapéu 92. Tentar um que não sabe só avisa: não perde a bola.
+- **Força e curva saltam acima de 78.** Até ali o ganho é reto; no 100 o chute passa de 170 km/h. `scripts/niveis.ts` mede cada nível.
+- **O placar não vira bola de neve.** Quem abre dois gols tira o pé, do quarto gol em diante fica mais difícil, e o Momento ruim tem fundo. Nas cinco primeiras rodadas da carreira o rival chega menos.
+- **O mapa do jogo fica parado.** Só a disputa de pênaltis aproxima a câmera.
+- **A carreira sai em arquivo `.json`**, com recordes e opções, e abre em outro aparelho. O código em texto continua valendo.

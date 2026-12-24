@@ -12,6 +12,7 @@ Jogo web de carreira de futebol para celular, em português do Brasil. Direção
 - `npm run check`: lint, tipos, testes de unidade e build
 - `npm run e2e`: Playwright em 390×844 e 360×740, contra o build (rode `npm run build` antes). Capturas em `.shots/`
 - `npx tsx scripts/carreiras.ts [carreiras] [temporadas] [iniciante|medio|experiente] [empenho] [país]`: robôs jogam carreiras inteiras. Rode um processo por nível, em paralelo
+- `npx tsx scripts/niveis.ts <nível>`: quanto rende um atleta de 60 a 100
 - `npm run sim`: 10.000 chutes por cenário; compara com as metas e reescreve `docs/BALANCEAMENTO.md`
 
 ## Arquitetura

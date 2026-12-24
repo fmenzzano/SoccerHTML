@@ -4,7 +4,7 @@ import { placarPenaltis, type Partida } from '../core/partida';
 import { clubeBase } from '../data/clubes';
 import { companheiroEm } from '../core/passe';
 import { velocidadeForte } from '../config/tuning';
-import { janelaDrible } from '../core/drible';
+import { NOMES_DRIBLE, janelaDrible, sabe } from '../core/drible';
 import { Repertorio } from './Repertorio';
 import { Icone } from './Icone';
 import * as L from './loja';
@@ -28,8 +28,7 @@ export function Situacoes() {
       <div className="quem-joga"><b>{eu ? P.ATLETAS.find(([v]) => v === eu)![1] : 'Seu jogador, como está hoje'}</b>
         <dl><div><dt>Chute mais forte</dt><dd>{Math.round(velocidadeForte(a.forca) * 3.6)} km/h</dd></div><div><dt>Tempo para driblar</dt><dd>{janelaDrible(a, nivel).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} s</dd></div></dl>
       </div>
-      <h2>Dribles que sabe</h2>
-      <Repertorio a={a} />
+      <details className="ver-dribles"><summary>Dribles que sabe: {NOMES_DRIBLE.filter((d) => sabe(a, d)).length} de {NOMES_DRIBLE.length}</summary><Repertorio a={a} /></details>
       {GRUPOS.map((g) => (
         <section key={g}><h2>{g}</h2>
           {PRATICAS.filter((p) => p.grupo === g).map((p) => (

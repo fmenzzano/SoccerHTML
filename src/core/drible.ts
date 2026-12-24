@@ -63,7 +63,7 @@ export function depoisDoDrible(s: Situacao, lado: 1 | -1, d: NomeDrible = 'corte
   const p = criarSituacao('rolando', derivar(s.seed, 41), s.goleiro.nivel, 'normal');
   const x = s.bola.x + lado * DRIBLES[d].sai, z = s.bola.z - DRIBLES[d].anda;
   const g = posicaoBase(x, z, 0.9);
-  return { ...p, ...(s.nivelTime === undefined ? {} : { nivelTime: s.nivelTime }), bola: { x, z, vx: lado * 0.3, vz: -2.2 }, goleiro: { nivel: s.goleiro.nivel, x: g.x, z: g.z }, defensores: [{ tipo: 'marcador', x: x - lado * (DRIBLES[d].porDentro ? 1.6 : 3), z: z + 3.4, altura: T.defensor.altura, pulo: 9 }] };
+  return { ...p, ...(s.nivelTime === undefined ? {} : { nivelTime: s.nivelTime }), bola: { x, z, vx: lado * 0.3, vz: -2.2 }, goleiro: { nivel: s.goleiro.nivel, x: g.x, z: g.z }, defensores: [{ tipo: 'marcador', x: x - lado * (DRIBLES[d].porDentro ? 2.6 : 3), z: z + 3.4, altura: T.defensor.altura, pulo: 9 }] };
 }
 
 export function criarPenalti(seed: number, nivel: number): Situacao {

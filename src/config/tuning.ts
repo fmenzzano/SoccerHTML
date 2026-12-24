@@ -37,8 +37,8 @@ export const PADRAO = {
     velForte: [25, 35] as Par,
     rotacaoMax: [26, 60] as Par,
     /** Acima deste atributo a força e a curva fogem da reta: metros por segundo e rotação a mais no 100. */
-    eliteDesde: 65,
-    eliteForca: 11,
+    eliteDesde: 78,
+    eliteForca: 13,
     eliteCurva: 16,
     erroBase: [1.1, 0.18] as Par,
     /** Fração da força a partir da qual a precisão cai. */
@@ -116,6 +116,14 @@ export const PADRAO = {
     /** Força do Momento sobre gols dos dois lados e sobre os seus lances. */
     momentoNosso: 0.007,
     momentoDeles: 0.012,
+    /** Fundo do poço: abaixo deste Momento o rival não cresce mais. */
+    momentoPiso: -40,
+    /** Quem abre dois ou mais de vantagem tira o pé, e cada gol a partir do quarto também sai mais difícil. */
+    tiraOPe: 0.7,
+    muitosGols: 0.82,
+    /** Primeiras rodadas da carreira: o rival ainda não conhece você. */
+    estreia: 0.72,
+    estreiaJogos: 5,
     momentoLances: 0.0035,
     /** Chance de gol no contra-ataque depois de uma bola perdida. */
     contra: 0.13,

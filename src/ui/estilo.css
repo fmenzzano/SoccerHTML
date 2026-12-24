@@ -579,3 +579,9 @@ button.anel { background: none; border-radius: 50%; } .como-link { justify-self:
 .repertorio em { font-style: normal; font-size: 15px; font-weight: 700; color: #c3cee0; } .repertorio .falta b { color: inherit; } .repertorio .falta { background: none; box-shadow: inset 0 0 0 1.5px var(--noite-2); }
 .quem-joga { background: var(--papel); color: var(--tinta); border-radius: 8px; padding: 9px 12px 10px; } .quem-joga b { font-size: 20px; font-weight: 800; }
 .quem-joga dl { margin: 2px 0 0; } .quem-joga dl div { display: flex; justify-content: space-between; font-size: 17px; } .quem-joga dd { margin: 0; font-weight: 800; }
+.dica.no-alto { bottom: 60%; }
+
+.arquivo { display: grid; gap: 10px; } .arquivo > p { margin: 0; } .arquivo .principal { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.escolhe-arquivo { position: relative; display: grid; place-items: center; cursor: pointer; } .escolhe-arquivo input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; } .escolhe-arquivo:focus-within { outline: 3px solid var(--sol); outline-offset: 2px; }
+.acoes-semana span + .icone { margin-left: auto; }
+.ver-dribles summary { min-height: 44px; display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 700; color: var(--sol); cursor: pointer; list-style: none; } .ver-dribles summary::-webkit-details-marker { display: none; } .ver-dribles summary::after { content: '+'; margin-left: auto; font-size: 24px; } .ver-dribles[open] summary::after { content: '−'; }

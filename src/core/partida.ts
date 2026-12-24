@@ -25,6 +25,7 @@ export interface Numeros { gols: number; assist: number; chutes: number; /** Chu
 export interface Entrada {
   seed: number; mandante: boolean; neutro?: boolean;
   forcaNossa: number; forcaDeles: number;
+  /** Começo de carreira: o rival chega menos. */ estreia?: boolean;
   peso: Peso; energia: number;
   /** Jogador famoso é mais marcado. */
   marcacao: number;
@@ -126,12 +127,14 @@ export const gastoPorMinuto = (p: Partida, postura = p.postura) => J.gasto[postu
 /** Com quanta energia você deve acabar se seguir assim, contando os lances que costumam vir. */
 export const energiaNoFim = (p: Partida) => Math.max(0, p.energia - (gastoPorMinuto(p) + (J.gastoLance * lancesPrevistos(p)) / 90) * Math.max(0, 90 - Math.max(p.min, p.entra)));
 
+/** Jogo ganho desacelera: sem isto, um gol sofrido puxa o outro e o placar vira bola de neve. */
+const freio = (deles: number, nosso: number) => J.tiraOPe ** Math.max(0, deles - nosso - 1) * J.muitosGols ** Math.max(0, deles - 3);
 /** Gols esperados por minuto, sem contar os seus lances. */
 export function riscos(p: Partida): { nosso: number; deles: number } {
   const m = p.momento * pesoMomento(p), pos = J.exposicao[p.posicao];
   return {
     nosso: (lambda(p.forcaNossa, p.forcaDeles, p.neutro ? null : p.mandante) * J.golsTime * Math.exp(m * J.momentoNosso)) / 90,
-    deles: (lambda(p.forcaDeles, p.forcaNossa, p.neutro ? null : !p.mandante) * J.golsRival * pos * Math.exp(-m * J.momentoDeles)) / 90,
+    deles: (lambda(p.forcaDeles, p.forcaNossa, p.neutro ? null : !p.mandante) * J.golsRival * pos * Math.exp(-Math.max(J.momentoPiso, m) * J.momentoDeles) * freio(p.eles, p.nos) * (p.estreia ? J.estreia : 1)) / 90,
   };
 }
 
@@ -152,7 +155,7 @@ export function avancar(p0: Partida): Partida {
   if (p.contra) {
     p.contra = false;
     p.bola = -0.8;
-    if (sorte < J.contra * J.exposicao[p.posicao] * lim(Math.exp((p.forcaDeles - p.forcaNossa) * 0.02), 0.6, 1.6)) { sofrer(p); linha('eles', 'golContra', true); } else linha('eles', 'contra');
+    if (sorte < J.contra * freio(p.eles, p.nos) * J.exposicao[p.posicao] * lim(Math.exp((p.forcaDeles - p.forcaNossa) * 0.02), 0.6, 1.6)) { sofrer(p); linha('eles', 'golContra', true); } else linha('eles', 'contra');
     return fechar(p, linha);
   }
   // Bola ganha no meio vira ataque do time, com ou sem você.
