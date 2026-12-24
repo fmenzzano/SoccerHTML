@@ -12,6 +12,8 @@ import type { Comando } from '../src/core/tipos';
 import { CLUBES, DIVISAO_INICIAL, HERDEIRO } from '../src/data/clubes';
 import { textoLinha } from '../src/data/textos';
 import * as V from '../src/core/vida';
+import { interesse, proximoPasso } from '../src/core/jornada';
+import { PERGUNTAS } from '../src/data/vida';
 import { CONQUISTAS } from '../src/core/conquistas';
 import { gerarCodigo, lerCodigo } from '../src/save/codigo';
 
@@ -113,17 +115,53 @@ describe('vida do atleta', () => {
   it('a semana tem dois espaços, e o que sobra vira descanso', () => {
     let c: K.Carreira = rica();
     expect(V.energiaNoJogo(c, true)).toBe(70 + 2 * V.VIDA.descanso);
-    c = V.churrasco(c); expect(V.churrasco(c)).toBe(c);
+    c = V.responder(c, 'churrasco', 0); expect(V.responder(c, 'churrasco', 0)).toBe(c);
     expect(c.elenco).toBeGreaterThan(60);
-    c = V.evento(c); expect(V.livres(c)).toBe(0); expect(K.treinar(c, true)).toBe(c);
+    c = V.responder(c, 'evento', 0); expect(V.livres(c)).toBe(0); expect(K.treinar(c, true)).toBe(c);
     expect(V.energiaNoJogo(c, true)).toBe(70 - V.VIDA.churrasco - V.VIDA.evento);
     expect(jogar(c).semana).toEqual({ feitas: [], remedios: [] });
   });
-  it('conversa tem duas respostas e ninguém fica preso com o técnico', () => {
+  it('resposta certa sobe, errada desce, e ninguém fica preso com o técnico', () => {
     let c: K.Carreira = { ...nova(), moral: 10 };
     expect(V.banco(c, true)).toBe('tecnico');
-    for (let i = 0; i < 6; i++) c = { ...V.conversar(c, 0), semana: V.semanaNova(), rodada: i };
+    expect(V.responder(nova(), 'tecnico', 1).moral).toBeLessThan(nova().moral);
+    for (let i = 0; i < 6; i++) c = { ...V.responder(c, 'tecnico', 0), semana: V.semanaNova(), rodada: i };
     expect(V.banco(c, true)).toBeNull();
+  });
+  it('pergunta é estável na semana e as listas não têm opção repetida', () => {
+    const c = nova();
+    expect(V.questaoDaSemana(c, 'evento')).toEqual(V.questaoDaSemana(c, 'evento'));
+    expect(V.questaoDaSemana(c, 'evento').ordem.toSorted()).toEqual([0, 1, 2]);
+    // A certa cai em todas as posições, sem as três atividades andarem juntas.
+    const lugar = (a: 'tecnico' | 'churrasco' | 'evento', r: number) => V.questaoDaSemana({ ...c, rodada: r }, a).ordem.indexOf(0), n = [0, 0, 0];
+    let juntas = 0;
+    for (let r = 0; r < 600; r++) { n[lugar('evento', r)]!++; if (lugar('evento', r) === lugar('tecnico', r) && lugar('tecnico', r) === lugar('churrasco', r)) juntas++; }
+    expect(Math.min(...n)).toBeGreaterThan(150); expect(juntas).toBeLessThan(110);
+    const vistas = new Set(Array.from({ length: PERGUNTAS.evento.length }, (_, r) => V.questaoDaSemana({ ...c, rodada: r }, 'evento').pergunta.fala));
+    expect(vistas.size).toBe(PERGUNTAS.evento.length);
+    for (const q of Object.values(PERGUNTAS).flat()) expect(new Set(q.opcoes).size).toBe(3);
+  });
+  it('recusar proposta agrada; recusar o que você pediu, não', () => {
+    const p = { clube: 'REM', salario: 900, validade: 9 }, c = { ...nova(), propostas: [p] }, d = K.recusarProposta(c, 0);
+    expect(d.propostas).toEqual([]); expect(d.moral).toBeGreaterThan(c.moral); expect(d.torcida).toBeGreaterThan(c.torcida);
+    expect(K.recusarProposta({ ...c, propostas: [{ ...p, pedida: true }] }, 0).moral).toBe(c.moral);
+  });
+  it('candidatura: longe não deixa pedir, perto responde depois do jogo, e reserva disputa posição', () => {
+    const c = nova(), acha = (t: string) => c.clubes.find((k) => interesse(c, k).tipo === t)!;
+    expect(K.candidatar(c, 'FLA')).toBe(c);
+    const t = K.candidatar(c, acha('titular').id);
+    expect(t.moral).toBeLessThan(c.moral); expect(K.candidatar(t, acha('reserva').id)).toBe(t);
+    expect(jogar(t, true).propostas[0]).toMatchObject({ clube: t.candidatura, pedida: true });
+    let r = K.aceitarProposta({ ...c, propostas: [{ clube: 'GOI', salario: 900, validade: 9, reserva: true }] }, 0);
+    expect(V.banco(r, true)).toBe('reserva'); expect(proximoPasso(r)!.id).toBe('titular');
+    for (let i = 0; i < V.VIDA.titularJogos; i++) r = jogar(r);
+    expect(r.reserva).toBe(false);
+  });
+  it('passos: o primeiro é a 10, com o que falta, e some quando cumprido', () => {
+    const c = nova();
+    expect(proximoPasso(c)).toMatchObject({ id: 'dez', feito: false }); expect(proximoPasso(c)!.itens).toHaveLength(3);
+    expect(proximoPasso({ ...c, dez: true, capitao: true })!.id).toBe('sobeA');
+    const m = jogar({ ...c, jogosClube: 9, elenco: 95, moral: 95 }, true); expect(m.posJogo!.marco).toBe('dez');
   });
   it('no banco: entra no segundo tempo, joga menos e recebe meio salário', () => {
     const c = { ...nova(), moral: 10 }, p = K.comecarPartida(c).partida!;
@@ -139,7 +177,7 @@ describe('vida do atleta', () => {
   it('quebrado e exausto se recupera sem gastar nada', () => {
     for (let s = 0; s < 10; s++) {
       let c: K.Carreira = { ...nova(0, s), dinheiro: 0, energia: 5, moral: 8, elenco: 10, torcida: 0 };
-      for (let i = 0; i < 12; i++) { c = V.conversar(c, 0); c = { ...jogar(c, i % 2 === 0), propostas: [] }; }
+      for (let i = 0; i < 12; i++) { c = V.responder(c, 'tecnico', i % 3 ? 0 : 1); c = { ...jogar(c, i % 2 === 0), propostas: [] }; }
       expect(V.banco(c, true)).toBeNull(); expect(V.energiaNoJogo(c, false)).toBeGreaterThan(50); expect(c.dinheiro).toBeGreaterThan(2000);
     }
   });

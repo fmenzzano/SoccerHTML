@@ -2,7 +2,7 @@ import type { Carreira } from './carreira';
 
 export type Metal = 'bronze' | 'prata' | 'ouro' | 'lenda';
 export type Familia = 'gols' | 'passe' | 'partida' | 'clube' | 'vida';
-export type Marca = 'gols' | 'assist' | 'jogos' | 'vitorias' | 'faltas' | 'penaltis' | 'triplos' | 'passes' | 'dribles' | 'notas10' | 'craques' | 'semErro' | 'acessos' | 'treinos' | 'churrascos' | 'eventos' | 'patrocinios' | 'maisGols' | 'seqGols' | 'classicos';
+export type Marca = 'gols' | 'assist' | 'jogos' | 'vitorias' | 'faltas' | 'penaltis' | 'triplos' | 'passes' | 'dribles' | 'notas10' | 'craques' | 'semErro' | 'acessos' | 'treinos' | 'churrascos' | 'eventos' | 'patrocinios' | 'maisGols' | 'seqGols' | 'classicos' | 'certas';
 export type Marcas = Partial<Record<Marca, number>>;
 export interface Conquista { id: string; familia: Familia; nome: string; como: string; metal: Metal; meta: number; valor: (c: Carreira) => number }
 
@@ -45,6 +45,7 @@ escada('vida', 'patro', m('patrocinios'), (n) => (n === '1' ? 'Cumpra a meta de 
 escada('vida', 'treino', m('treinos'), (n) => `Faça ${n} treinos extras`, [[10, 'Primeiro a chegar', 'bronze'], [60, 'Último a sair', 'prata']]);
 escada('vida', 'carne', m('churrascos'), (n) => `Pague ${n} churrascos para o elenco`, [[5, 'Dono da brasa', 'bronze'], [25, 'Churrasqueiro oficial', 'prata']]);
 escada('vida', 'povo', m('eventos'), (n) => `Vá a ${n} eventos com a torcida`, [[5, 'Gente da gente', 'bronze'], [25, 'Do povo', 'prata']]);
+escada('vida', 'certas', m('certas'), (n) => `Acerte ${n} respostas na semana`, [[5, 'Bom de papo', 'bronze'], [40, 'Enciclopédia da bola', 'prata']]);
 escada('vida', 'moral', (c) => c.moral, (n) => `Leve a confiança do técnico a ${n}%`, [[90, 'Braço direito', 'prata']]);
 escada('vida', 'elenco', (c) => c.elenco, (n) => `Leve o elenco a ${n}%`, [[90, 'Fechados com ele', 'prata']]);
 escada('vida', 'torcida', (c) => c.torcida, (n) => `Leve a torcida a ${n}%`, [[90, 'Bandeirão na arquibancada', 'prata']]);

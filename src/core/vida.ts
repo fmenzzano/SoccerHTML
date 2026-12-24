@@ -1,5 +1,5 @@
 /** A vida entre dois jogos: semana, energia, relações, contas e patrocínio. */
-import { CARROS, CASAS, CONVERSAS, MARCAS, REMEDIOS, type Remedio, type Resposta } from '../data/vida';
+import { CARROS, CASAS, MARCAS, PERGUNTAS, REMEDIOS, type Pergunta, type Remedio } from '../data/vida';
 import type { Carreira } from './carreira';
 import { Rng, derivar } from './rng';
 import { conferir, somar } from './conquistas';
@@ -15,6 +15,12 @@ export const VIDA = {
   recupera: 10,
   descanso: 14,
   treino: 14, churrasco: 6, evento: 12,
+  /** Resposta certa e errada. */
+  certa: 7, errada: -4,
+  /** Recusar proposta agrada a quem fica. */
+  fidelidade: { moral: 6, torcida: 8 },
+  /** Quem chega como reserva vira titular ao convencer o técnico, ou depois destes jogos. */
+  titularMoral: 58, titularJogos: 6,
   /** Abaixo disto o jogador começa no banco. */
   bancoEnergia: 40, bancoMoral: 28,
   entraAos: 55,
@@ -30,8 +36,8 @@ export const custoSemana = (c: Carreira) => CASAS[c.casa]!.custo + CARROS[c.carr
 export const viagem = (c: Carreira, mandante: boolean) => (mandante ? 0 : CARROS[c.carro]!.viagem);
 /** Espaço que sobra na semana vira descanso. */
 export const energiaNoJogo = (c: Carreira, mandante: boolean) => lim(lim(c.energia + livres(c) * VIDA.descanso) - viagem(c, mandante));
-export type Banco = 'cansaco' | 'tecnico' | null;
-export const banco = (c: Carreira, mandante: boolean): Banco => (energiaNoJogo(c, mandante) < VIDA.bancoEnergia ? 'cansaco' : c.moral < VIDA.bancoMoral ? 'tecnico' : null);
+export type Banco = 'cansaco' | 'tecnico' | 'reserva' | null;
+export const banco = (c: Carreira, mandante: boolean): Banco => (energiaNoJogo(c, mandante) < VIDA.bancoEnergia ? 'cansaco' : c.moral < VIDA.bancoMoral ? 'tecnico' : c.reserva ? 'reserva' : null);
 
 export const custoChurrasco = (c: Carreira) => Math.max(200, Math.round((c.salario * 0.4) / 10) * 10);
 export const cacheEvento = (c: Carreira) => Math.round((c.salario * (0.35 + c.torcida * 0.006)) / 10) * 10;
@@ -44,25 +50,23 @@ export function pode(c: Carreira, a: Acao): boolean {
 }
 const gastar = (c: Carreira, a: Acao): Carreira => ({ ...c, marcas: { ...c.marcas }, semana: { ...c.semana, feitas: [...c.semana.feitas, a] } });
 
-export function churrasco(c0: Carreira): Carreira {
-  if (!pode(c0, 'churrasco')) return c0;
-  const c = gastar(c0, 'churrasco');
-  c.dinheiro -= custoChurrasco(c0); c.energia -= VIDA.churrasco; c.elenco = subir(c.elenco, 6);
-  somar(c, 'churrascos');
-  return conferir(c);
+
+export type Encontro = keyof typeof PERGUNTAS;
+export interface Questao { pergunta: Pergunta; /** Índices de `opcoes` na ordem da tela. */ ordem: number[] }
+/** Sempre a mesma na mesma semana; só repete depois de passar pela lista toda. */
+export function questaoDaSemana(c: Carreira, a: Encontro): Questao {
+  const l = PERGUNTAS[a], n = c.ano * 19 + c.rodada, rng = new Rng(derivar(c.seed, 6000 + n * 3 + Object.keys(PERGUNTAS).indexOf(a)));
+  return { pergunta: l[(c.seed + n) % l.length]!, ordem: [0, 1, 2].map((i) => [rng.next(), i] as const).sort((x, y) => x[0] - y[0]).map(([, i]) => i) };
 }
-export function evento(c0: Carreira): Carreira {
-  if (!pode(c0, 'evento')) return c0;
-  const c = gastar(c0, 'evento');
-  c.dinheiro += cacheEvento(c0); c.energia -= VIDA.evento; c.torcida = subir(c.torcida, 6);
-  somar(c, 'eventos');
-  return conferir(c);
-}
-export const conversaDaSemana = (c: Carreira) => CONVERSAS[new Rng(derivar(c.seed, 6000 + c.ano * 100 + c.rodada)).inteiro(0, CONVERSAS.length - 1)]!;
-export function conversar(c0: Carreira, i: 0 | 1): Carreira {
-  if (!pode(c0, 'tecnico')) return c0;
-  const r: Resposta = conversaDaSemana(c0).respostas[i], c = gastar(c0, 'tecnico');
-  c.moral = Math.max(5, subir(c.moral, r.moral)); c.elenco = subir(c.elenco, r.elenco ?? 0); c.torcida = subir(c.torcida, r.torcida ?? 0);
+const BARRA = { tecnico: 'moral', churrasco: 'elenco', evento: 'torcida' } as const;
+/** `opcao` é o índice em `opcoes`: 0 é a certa. */
+export function responder(c0: Carreira, a: Encontro, opcao: number): Carreira {
+  if (!pode(c0, a)) return c0;
+  const c = gastar(c0, a), k = BARRA[a], certa = opcao === 0;
+  c[k] = Math.max(5, subir(c[k], certa ? VIDA.certa : VIDA.errada));
+  if (a === 'churrasco') { c.dinheiro -= custoChurrasco(c0); c.energia -= VIDA.churrasco; somar(c, 'churrascos'); }
+  if (a === 'evento') { c.dinheiro += cacheEvento(c0); c.energia -= VIDA.evento; somar(c, 'eventos'); }
+  if (certa) somar(c, 'certas');
   return conferir(c);
 }
 export function tomar(c: Carreira, id: Remedio): Carreira {

@@ -51,6 +51,10 @@ export function textoNoticia(n: Noticia, nome: string, clube: string, outro: str
     case 'aumentoSim': return { titulo: `${nome} renova com aumento`, texto: `A diretoria cedeu. O novo salário é de ${dinheiro(n.n ?? 0)} por jogo.` };
     case 'aumentoNao': return { titulo: 'Diretoria nega aumento', texto: 'O presidente quer ver mais gols antes de abrir o cofre.' };
     case 'saida': return { titulo: `${nome} pede para sair`, texto: 'O clube aceita ouvir propostas, e a torcida não gostou.' };
+    case 'ficou': return { titulo: `${nome} fica!`, texto: `Disse não para ${artigo(outro)} ${outro}. A torcida e o técnico gostaram.` };
+    case 'pediu': return { titulo: `${nome} quer novos ares`, texto: `Pedido enviado para ${artigo(outro)} ${outro}. A resposta vem depois do próximo jogo.` };
+    case 'pediuNao': return { titulo: 'Porta fechada, por enquanto', texto: `${artigo(outro).toUpperCase()} ${outro} preferiu outro nome. Boa fase ajuda no próximo pedido.` };
+    case 'pediuSim': return { titulo: `${artigo(outro).toUpperCase()} ${outro} aceitou!`, texto: 'A proposta está na Jornada, esperando sua resposta.' };
     case 'transferencia': return { titulo: `${nome} é d${artigo(clube)} ${clube}!`, texto: 'Camisa nova, cobrança maior. A estreia é na próxima rodada.' };
     case 'temporada': return { titulo: 'Começa uma nova temporada', texto: `${artigo(clube).toUpperCase()} ${clube} terminou a última em ${n.n}º lugar. Tudo zerado.` };
     case 'treino': return { titulo: 'Treino extra até o sol cair', texto: `${nome} ficou depois da hora e ganhou ${n.n} de experiência.` };

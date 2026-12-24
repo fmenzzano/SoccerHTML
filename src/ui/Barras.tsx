@@ -1,0 +1,37 @@
+import { useEffect, useState, type CSSProperties } from 'react';
+
+const pc = (v: number, max = 100) => `${Math.max(0, Math.min(100, (v / max) * 100))}%`;
+export function Barra({ v, rotulo, baixo = 35 }: { v: number; rotulo: string; baixo?: number }) {
+  return <div className="barra" role="meter" aria-label={rotulo} aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={100}><span>{rotulo}</span><i><b className={v < baixo ? 'baixo' : ''} style={{ width: `${v}%` }} /></i><em>{Math.round(v)}%</em></div>;
+}
+/** Barra que anda de onde estava até onde chegou. Sem números: a direção e o tamanho contam a história. `ordem` atrasa cada uma. */
+export function Cresce({ rotulo, de, para, ordem = 0 }: { rotulo: string; de: number; para: number; ordem?: number }) {
+  const d = Math.round(para) - Math.round(de), cai = para < de;
+  const vars = { '--de': pc(de), width: pc(para) } as CSSProperties;
+  return (
+    <div className="cresce" style={{ '--espera': `${500 + ordem * 550}ms` } as CSSProperties}><span>{rotulo}</span><b className={d < 0 ? 'menos' : d > 0 ? 'mais' : ''} aria-label={d > 0 ? 'subiu' : d < 0 ? 'caiu' : 'igual'}>{d > 0 ? (d >= 5 ? '▲▲' : '▲') : d < 0 ? (d <= -5 ? '▼▼' : '▼') : '='}</b>
+      <i role="img" aria-label={`${rotulo}: ${Math.round(para)} de 100`}>{cai && <s className="rastro" style={{ width: pc(de) }} />}<u style={vars} className={cai ? 'desce' : ''} />{!cai && <s style={{ width: pc(de) }} />}</i></div>
+  );
+}
+/** Meta com um risco no ponto a alcançar. */
+export function Falta({ nome, v, meta, feito }: { nome: string; v: number; meta: number; feito: boolean }) {
+  return <div className={`falta-item ${feito ? 'feito-item' : ''}`} role="img" aria-label={`${nome}: ${feito ? 'feito' : `${v} de ${meta}`}`}><span>{nome}</span><i><b style={{ width: pc(v, meta) }} /></i><em>{feito ? '✓' : ''}</em></div>;
+}
+
+const parado = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Número que sobe até o valor. */
+export function Conta({ de = 0, ate, ms = 900, espera = 0, mostra }: { de?: number; ate: number; ms?: number; espera?: number; mostra: (n: number) => string }) {
+  const [v, setV] = useState(() => (parado() ? ate : de));
+  useEffect(() => {
+    if (parado()) return;
+    let id = 0;
+    const t0 = performance.now() + espera, passo = (t: number) => {
+      const k = Math.max(0, Math.min(1, (t - t0) / ms));
+      setV(de + (ate - de) * (1 - (1 - k) ** 3));
+      if (k < 1) id = requestAnimationFrame(passo);
+    };
+    id = requestAnimationFrame(passo);
+    return () => cancelAnimationFrame(id);
+  }, [de, ate, ms, espera]);
+  return <>{mostra(v)}</>;
+}

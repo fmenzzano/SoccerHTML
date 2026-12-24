@@ -22,13 +22,55 @@ export type Remedio = keyof typeof REMEDIOS;
 
 export const MARCAS = ['Guaraná Tribo', 'Tintas Arara', 'Pão do Zé', 'Rádio Geral'];
 
-export interface Resposta { texto: string; reacao: string; moral: number; elenco?: number; torcida?: number }
-/** Conversa com o técnico: uma resposta agrada mais a ele, a outra agrada um pouco a mais alguém. */
-export const CONVERSAS: { fala: string; respostas: [Resposta, Resposta] }[] = [
-  { fala: 'Você anda segurando demais a bola. Concorda?', respostas: [{ texto: 'Vou soltar mais cedo', reacao: 'Ele anotou e sorriu.', moral: 6 }, { texto: 'É assim que a torcida gosta', reacao: 'Ele fechou a cara, a arquibancada adorou.', moral: -2, torcida: 6 }] },
-  { fala: 'Preciso de alguém que ajude na marcação.', respostas: [{ texto: 'Conta comigo', reacao: 'Ganhou moral com a comissão.', moral: 6 }, { texto: 'Se o time todo ajudar', reacao: 'Ele topou, e o elenco gostou.', moral: 2, elenco: 4 }] },
-  { fala: 'O que achou do último jogo?', respostas: [{ texto: 'Podia ter feito mais', reacao: 'Ele gosta de quem se cobra.', moral: 6 }, { texto: 'O grupo correu muito', reacao: 'O recado chegou ao vestiário.', moral: 2, elenco: 4 }] },
-  { fala: 'A imprensa quer falar com você. Vai?', respostas: [{ texto: 'Prefiro treinar', reacao: 'Resposta que técnico adora.', moral: 6 }, { texto: 'Vou, a torcida merece', reacao: 'A entrevista rendeu aplausos.', moral: 1, torcida: 5 }] },
-  { fala: 'Um colega chegou atrasado. Você viu?', respostas: [{ texto: 'Vi, sim', reacao: 'Ele agradeceu. O vestiário, nem tanto.', moral: 7, elenco: -4 }, { texto: 'Isso a gente resolve entre nós', reacao: 'O elenco fechou com você.', moral: -1, elenco: 6 }] },
-  { fala: 'Se eu te tirar no fim do jogo, tudo bem?', respostas: [{ texto: 'O senhor decide', reacao: 'Confiança renovada.', moral: 6 }, { texto: 'Quero jogar até o apito', reacao: 'A torcida ficou sabendo e gostou.', moral: 1, torcida: 5 }] },
-];
+/** `opcoes[0]` é a certa; a ordem na tela é sorteada. */
+export interface Pergunta { fala: string; opcoes: [string, string, string]; certo: string; errado: string }
+export const PERGUNTAS: Record<'tecnico' | 'churrasco' | 'evento', Pergunta[]> = {
+  tecnico: [
+    { fala: 'Ganhando de 1 a 0, faltam cinco minutos. O que você faz?', opcoes: ['Seguro a bola no campo deles', 'Arrisco de longe', 'Chamo o time todo para o ataque'], certo: 'Isso. Jogo ganho se protege com a bola.', errado: 'Assim você devolve a bola para eles.' },
+    { fala: 'O zagueiro deles é lento. Por onde a gente ataca?', opcoes: ['Lançamento nas costas dele', 'Toque de lado no meio', 'Cruzamento alto nele'], certo: 'Exato. Faz ele correr para trás.', errado: 'Ele adora jogo parado. Era para fazer correr.' },
+    { fala: 'Perdemos a bola perto da área deles. E agora?', opcoes: ['Aperto na mesma hora', 'Reclamo com o juiz', 'Espero no meio-campo'], certo: 'Bola recuperada ali é meio gol.', errado: 'Enquanto isso eles já saíram jogando.' },
+    { fala: 'O goleiro está adiantado e você tem a bola.', opcoes: ['Bato por cima dele', 'Chuto rasteiro no meio', 'Recuo para o zagueiro'], certo: 'Olho vivo. É isso que eu quero.', errado: 'O gol estava aberto por cima.' },
+    { fala: 'Seu companheiro está impedido. O que você faz?', opcoes: ['Seguro e procuro outro', 'Passo assim mesmo', 'Paro e levanto o braço'], certo: 'Paciência também é talento.', errado: 'A bandeira sobe e a bola é deles.' },
+    { fala: 'Dois marcadores em cima de você. Qual a saída?', opcoes: ['Solto rápido, alguém está livre', 'Tento passar pelos dois', 'Caio e peço falta'], certo: 'Se dois marcam você, sobra um dos nossos.', errado: 'Tinha gente sozinha esperando a bola.' },
+    { fala: 'Tomamos um gol aos três minutos. E aí?', opcoes: ['Calma e seguimos o plano', 'Todo mundo para a frente', 'Jogo por conta própria'], certo: 'Tem jogo inteiro. Cabeça fria.', errado: 'Desespero cedo vira goleada.' },
+    { fala: 'A barreira deles pula em toda falta. Como você bate?', opcoes: ['Rasteiro, por baixo dela', 'Alto, no meio dela', 'Devagar, com a mão do goleiro'], certo: 'Estudou o rival. Gostei.', errado: 'Se ela pula, o buraco fica embaixo.' },
+    { fala: 'Você sentiu a coxa no aquecimento.', opcoes: ['Aviso o senhor agora', 'Jogo e não falo nada', 'Conto só no intervalo'], certo: 'Obrigado. Prefiro você inteiro no próximo.', errado: 'Assim eu perco você por um mês.' },
+    { fala: 'Eles ficaram com um a menos. Como a gente joga?', opcoes: ['Abrindo o campo e tocando rápido', 'Só pelo meio', 'Todo mundo na defesa'], certo: 'Campo grande cansa quem tem dez.', errado: 'Assim o jogador a mais não aparece.' },
+    { fala: 'O lateral deles sobe o tempo todo. O que você vê?', opcoes: ['O espaço que ele deixa atrás', 'Um motivo para eu recuar', 'Nada demais'], certo: 'É por ali que sai o contra-ataque.', errado: 'Tem uma avenida nas costas dele.' },
+    { fala: 'Você vai ser poupado no começo do jogo. Tudo bem?', opcoes: ['Entro ligado quando precisar', 'Então nem me aqueço', 'Vou reclamar na imprensa'], certo: 'É assim que se ganha vaga.', errado: 'Com essa cabeça, fica difícil escalar.' },
+  ],
+  churrasco: [
+    { fala: 'O goleiro falhou no último jogo e está quieto no canto.', opcoes: ['Sento com ele e puxo assunto', 'Faço piada do lance', 'Finjo que não vi'], certo: 'Ele abriu um sorriso, e o grupo reparou.', errado: 'O clima pesou na mesa.' },
+    { fala: 'Pediram para você puxar o pagode.', opcoes: ['Canto junto, mesmo desafinado', 'Coloco o fone de ouvido', 'Peço para trocarem a música'], certo: 'Desafinou tudo, e todo mundo cantou.', errado: 'O pandeiro parou na hora.' },
+    { fala: 'O garoto da base chegou e não conhece ninguém.', opcoes: ['Apresento para todo mundo', 'Mando buscar gelo', 'Espero ele vir falar'], certo: 'O garoto não esquece mais isso.', errado: 'Ele foi embora cedo.' },
+    { fala: 'A carne acabou e ainda tem gente chegando.', opcoes: ['Racho mais uma rodada', 'Culpo o churrasqueiro', 'Vou embora de fininho'], certo: 'Aplausos para quem salvou a festa.', errado: 'Pegou mal. Muito mal.' },
+    { fala: 'Perguntaram quem é o melhor do time.', opcoes: ['Aqui ninguém ganha sozinho', 'Sou eu, claro', 'Quem ganha mais'], certo: 'Brindaram ao grupo.', errado: 'Silêncio na mesa.' },
+    { fala: 'Dois colegas discutem por causa de um passe.', opcoes: ['Entro no meio e acalmo', 'Escolho um lado', 'Gravo um vídeo'], certo: 'Em cinco minutos já estavam rindo.', errado: 'A discussão dobrou de tamanho.' },
+    { fala: 'O capitão quer combinar como dividir o prêmio da vitória.', opcoes: ['Igual para todos, até o roupeiro', 'Mais para quem faz gol', 'Só para os titulares'], certo: 'Fechado por unanimidade.', errado: 'Os reservas se olharam.' },
+    { fala: 'Um colega contou um problema de casa.', opcoes: ['Fica entre nós, conta comigo', 'Conto para o técnico', 'Mudo de assunto'], certo: 'Confiança não se compra.', errado: 'Ele se fechou de novo.' },
+    { fala: 'Um companheiro vai ser pai nesta semana.', opcoes: ['Combino a comemoração do gol', 'Pergunto se ele vai jogar cansado', 'Nem comento'], certo: 'Já tem coreografia ensaiada.', errado: 'Ele esperava um abraço.' },
+    { fala: 'Alguém quer postar um vídeo da festa.', opcoes: ['Só se todo mundo topar', 'Posta logo', 'Faço uma transmissão ao vivo'], certo: 'Respeito ao grupo sempre conta.', errado: 'Teve gente que não gostou.' },
+  ],
+  evento: [
+    { fala: 'Em que ano o Brasil ganhou a primeira Copa do Mundo?', opcoes: ['1958', '1950', '1962'], certo: 'O avô dele estava ouvindo no rádio!', errado: 'Foi em 1958, na Suécia.' },
+    { fala: 'Quem fez os dois gols do Brasil na final de 2002?', opcoes: ['Ronaldo', 'Rivaldo', 'Ronaldinho'], certo: 'E com aquele cabelo!', errado: 'Foi o Ronaldo, os dois.' },
+    { fala: 'Que país ganhou a Copa de 2014, no Brasil?', opcoes: ['Alemanha', 'Argentina', 'Espanha'], certo: 'Dói, mas está certo.', errado: 'Foi a Alemanha.' },
+    { fala: 'Quem ganhou a Copa de 2022?', opcoes: ['Argentina', 'França', 'Croácia'], certo: 'Nos pênaltis, e que final!', errado: 'Foi a Argentina, nos pênaltis.' },
+    { fala: 'Onde foi a primeira Copa do Mundo, em 1930?', opcoes: ['Uruguai', 'Itália', 'Brasil'], certo: 'Você entende de história!', errado: 'Foi no Uruguai.' },
+    { fala: 'A que distância do gol fica a marca do pênalti?', opcoes: ['11 metros', '9 metros', '13 metros'], certo: 'Quem bate sabe.', errado: 'São 11 metros.' },
+    { fala: 'Por qual clube Pelé fez história no Brasil?', opcoes: ['Santos', 'Palmeiras', 'Vasco'], certo: 'O Rei e a camisa branca.', errado: 'Foi no Santos!' },
+    { fala: 'Zico é o maior ídolo de qual clube?', opcoes: ['Flamengo', 'Fluminense', 'Botafogo'], certo: 'O Galinho agradece.', errado: 'Do Flamengo!' },
+    { fala: 'Quem ergueu a taça como capitão em 2002?', opcoes: ['Cafu', 'Roberto Carlos', 'Lúcio'], certo: 'Lá no alto do pedestal!', errado: 'Foi o Cafu.' },
+    { fala: 'Quem era o capitão do Brasil campeão em 1994?', opcoes: ['Dunga', 'Romário', 'Taffarel'], certo: 'Raça pura.', errado: 'Era o Dunga.' },
+    { fala: 'Quem perdeu o último pênalti da final de 1994?', opcoes: ['Roberto Baggio', 'Paolo Maldini', 'Franco Baresi'], certo: 'Por cima do gol, e o Brasil em festa.', errado: 'Foi o Roberto Baggio.' },
+    { fala: 'Quem fez 13 gols na Copa de 1958?', opcoes: ['Just Fontaine', 'Pelé', 'Garrincha'], certo: 'Essa quase ninguém acerta!', errado: 'Foi o francês Just Fontaine.' },
+    { fala: 'Gre-Nal é o clássico de qual cidade?', opcoes: ['Porto Alegre', 'Curitiba', 'Florianópolis'], certo: 'Cidade dividida ao meio.', errado: 'É de Porto Alegre.' },
+    { fala: 'Ba-Vi é o clássico de qual cidade?', opcoes: ['Salvador', 'Recife', 'Belém'], certo: 'Festa na Bahia.', errado: 'É de Salvador.' },
+    { fala: 'Que clube é chamado de Timão?', opcoes: ['Corinthians', 'São Paulo', 'Grêmio'], certo: 'O bando de loucos aprovou.', errado: 'É o Corinthians.' },
+    { fala: 'Que clube tem a raposa como mascote?', opcoes: ['Cruzeiro', 'Bahia', 'Sport'], certo: 'Esperta, a raposa.', errado: 'É o Cruzeiro.' },
+    { fala: 'Vale gol direto de arremesso lateral?', opcoes: ['Não vale', 'Vale sempre', 'Só no segundo tempo'], certo: 'Conhece a regra!', errado: 'Não vale: alguém precisa tocar na bola.' },
+    { fala: 'Existe impedimento em arremesso lateral?', opcoes: ['Não existe', 'Existe sempre', 'Só dentro da área'], certo: 'Pegadinha, e você passou.', errado: 'No lateral não há impedimento.' },
+    { fala: 'Em que cidade fica o Mineirão?', opcoes: ['Belo Horizonte', 'Uberlândia', 'Brasília'], certo: 'Uai, claro que sabe!', errado: 'Fica em Belo Horizonte.' },
+    { fala: 'Quem era o técnico do Brasil campeão em 2002?', opcoes: ['Luiz Felipe Scolari', 'Carlos Alberto Parreira', 'Vanderlei Luxemburgo'], certo: 'A família Scolari!', errado: 'Era o Felipão.' },
+  ],
+};
