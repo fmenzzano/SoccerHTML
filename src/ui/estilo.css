@@ -232,7 +232,7 @@ tr.eu i { color: var(--papel); background: var(--tinta); }
 .placar-tv b { font-size: 24px; font-weight: 800; }
 .placar-tv strong { font-size: 40px; line-height: 46px; min-width: 44px; text-align: center; font-weight: 800; background: var(--sol); color: var(--tinta); border-radius: 6px; }
 .placar-tv i { font-style: normal; min-width: 42px; text-align: center; }
-.campinho { width: 100%; flex: none; display: block; max-height: 30vh; background: #2a8347; }
+.campinho { width: 100%; flex: none; display: block; max-height: 44vh; background: #2a8347; }
 .campinho circle { transition: transform 300ms linear; }
 .narracao { flex: 1; min-height: 0; overflow: hidden; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; -webkit-mask: linear-gradient(#000 70%, transparent); mask: linear-gradient(#000 70%, transparent); }
 .narracao li { flex: none; display: grid; grid-template-columns: 34px 1fr; color: #c3cee0; }
@@ -242,7 +242,7 @@ tr.eu i { color: var(--papel); background: var(--tinta); }
 .narracao li.gol-linha { background: var(--sol); color: var(--tinta); border-radius: 5px; padding: 4px 6px; font-weight: 800; }
 .narracao li.eles.gol-linha { background: var(--papel-2); }
 @keyframes chega { from { opacity: 0; transform: translateY(-10px); } }
-.sua-vez { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 66px + min(64vw, 30vh)); padding: 10px 16px 14px; background: var(--sol); color: var(--tinta); font-size: 60px; line-height: 1; font-weight: 800; animation: entra 220ms cubic-bezier(.2, 1.3, .4, 1) both; }
+.sua-vez { position: absolute; left: 0; right: 0; top: 100%; z-index: 2; padding: 10px 16px 14px; background: var(--sol); color: var(--tinta); font-size: 60px; line-height: 1; font-weight: 800; animation: entra 220ms cubic-bezier(.2, 1.3, .4, 1) both; }
 .partida footer { padding: 10px 12px calc(env(safe-area-inset-bottom) + 12px); display: grid; gap: 9px; background: var(--noite-2); }
 .partida footer .grupo button { background: var(--noite); } .partida footer .grupo [aria-pressed='true'] { background: var(--sol); }
 .meus { display: flex; justify-content: space-between; font-size: 17px; }
@@ -256,14 +256,14 @@ tr.eu i { color: var(--papel); background: var(--tinta); }
 .ganhos b { font-size: 24px; font-weight: 800; }
 .outros { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
 .outros li { display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 17px; }
-@media (max-height: 760px) { .folha { gap: var(--e3); } .campinho { max-height: 26vh; } .tons button { width: 44px; height: 44px; } }
+@media (max-height: 760px) { .folha { gap: var(--e3); } .tons button { width: 44px; height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .campinho circle, .narracao li, .sua-vez, .barra b { animation: none !important; transition: none; } }
 
 .campinho { overflow: hidden; }
 .campinho g { transition: transform 420ms ease-in-out; }
 .campinho .mapa { transition-duration: 900ms; }
-.momento { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding: 6px 12px; background: #06142a; font-size: 15px; }
-.momento i { position: relative; height: 10px; border-radius: 5px; background: var(--noite-2); overflow: hidden; }
+.momento { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding: 0 12px 7px; font-size: 15px; line-height: 1; }
+.momento i { position: relative; height: 10px; border-radius: 5px; background: #06142a; overflow: hidden; }
 .momento i::after { content: ''; position: absolute; left: calc(50% - 1px); top: 0; bottom: 0; width: 2px; background: var(--papel); }
 .momento i b { position: absolute; top: 0; bottom: 0; background: var(--mar); transition: width var(--medio); }
 .momento i b.baixo { background: var(--brasa); }
@@ -289,10 +289,64 @@ tr.eu i { color: var(--papel); background: var(--tinta); }
 .licao { align-self: flex-start; background: var(--papel); color: var(--tinta); padding: 9px 14px; border-radius: 6px; font-size: 20px; }
 .guia { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .guia .mao { offset-rotate: 0deg; animation: arrasta 1.7s infinite cubic-bezier(.5, 0, .4, 1); }
-@media (max-height: 760px) { .partida footer { gap: 6px; padding-top: 7px; } .partida footer .grupo small { display: none; } .partida footer .grupo button { min-height: 44px; } .campinho { max-height: 24vh; } .narracao li:first-child { font-size: 19px; } }
+@media (max-height: 760px) { .partida footer { gap: 6px; padding-top: 7px; } .partida footer .grupo small { display: none; } .partida footer .grupo button { min-height: 44px; } .narracao li:first-child { font-size: 19px; } }
 @media (prefers-reduced-motion: reduce) { .campinho g { transition: none; } }
 .tres-barras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .tres-barras .barra { grid-template-columns: auto auto; }
 .tres-barras .barra span { grid-column: 1; grid-row: 1; } .tres-barras .barra em { grid-column: 2; grid-row: 1; } .tres-barras .barra i { grid-column: 1 / -1; }
 @media (max-height: 760px) { .cartela.pos { gap: 8px; padding: 12px; } .cartela.pos .partes li { font-size: 15px; padding: 1px 7px; } .cartela.pos p { font-size: 18px; } .cartela.pos dl > div { padding-block: 3px; } }
 @media (max-height: 760px) { .aprender h1 { font-size: 28px; } .aprender ol { gap: 7px; } .aprender li { font-size: 17px; line-height: 1.15; } .aprender li b { font-size: 19px; } }
+
+/* Partida: placar e Momento em um bloco só; o campo ocupa a largura toda. */
+.partida > header { background: var(--noite-2); }
+.partida .placar-tv { padding-block: calc(env(safe-area-inset-top) + 7px) 6px; }
+.partida .placar-tv strong { font-size: 34px; line-height: 38px; }
+.campo { position: relative; flex: none; }
+.partida footer .barra { grid-template-columns: auto 1fr 40px; }
+.partida footer .barra span { grid-column: auto; }
+
+/* Início: o atleta em primeiro plano e a bola que leva ao jogo. */
+.casa main.com-bola { padding-bottom: 122px; }
+.heroi { display: grid; grid-template-columns: 44% 1fr; gap: 14px; align-items: center; }
+.heroi h2 { font-size: 24px; line-height: 1; margin-bottom: 2px; }
+.heroi > div { display: grid; gap: 9px; }
+.heroi .barra { grid-template-columns: auto auto; }
+.heroi .barra span { grid-column: 1; grid-row: 1; } .heroi .barra em { grid-column: 2; grid-row: 1; } .heroi .barra i { grid-column: 1 / -1; }
+.camisa-grande { width: 100%; display: block; font-family: var(--fonte); filter: drop-shadow(0 6px 0 rgb(6 20 42 / 0.8)); }
+.resumo { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--noite-2); border-radius: 8px; padding: 8px 0; text-align: center; }
+.resumo span { font-size: 16px; line-height: 1.1; color: #d6deea; } .resumo span + span { border-left: 1px solid #2b4a78; }
+.resumo b { display: block; font-size: 28px; font-weight: 800; line-height: 1; color: var(--papel); }
+.com-bola .jornal h2 { font-size: 25px; } .com-bola .jornal { padding: 10px 14px 12px; } .com-bola .jornal p { font-size: 18px; line-height: 1.2; }
+.gramado { position: relative; height: 0; }
+.gramado::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 58px; background: repeating-linear-gradient(90deg, #2f8f4e 0 46px, #2a8347 46px 92px); border-top: 3px solid var(--papel); pointer-events: none; }
+.gramado button { position: absolute; right: 10px; bottom: 9px; display: flex; align-items: flex-end; gap: 10px; }
+.gramado span { background: var(--sol); color: var(--tinta); font-size: 23px; line-height: 1; font-weight: 800; padding: 9px 14px 10px; border-radius: 8px; margin-bottom: 1px; }
+.gramado svg { width: 88px; height: 88px; display: block; filter: drop-shadow(0 5px 0 rgb(16 26 43 / 0.45)); animation: quica 2.6s infinite; }
+.gramado button:active svg { transform: rotate(40deg); }
+@keyframes quica { 0%, 70%, 100% { translate: 0 0; } 78% { translate: 0 -13px; } 86% { translate: 0 0; } 92% { translate: 0 -4px; } }
+
+/* Próximo jogo */
+.proximo { display: grid; gap: 14px; }
+.casa .comparar td, .casa .comparar th { display: table-cell; width: 33%; text-align: center; border-top: 1px solid var(--noite-2); padding: 5px; font-size: 18px; }
+.casa .comparar td { font-weight: 800; font-size: 21px; } .casa .comparar th { color: #d6deea; font-weight: 600; }
+.dificuldade { display: flex; align-items: center; gap: 10px; } .dificuldade i { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.dificuldade u { height: 12px; border-radius: 3px; background: #06142a; } .dificuldade u.on { background: var(--brasa); } .dificuldade b { font-weight: 800; }
+
+/* Pós-jogo */
+.cartela.pos dd em { display: inline-block; min-width: 50px; margin-left: 8px; font-style: normal; font-size: 16px; text-align: center; color: #fff; border-radius: 4px; background: var(--mar-escuro); } .cartela.pos dd em.menos { background: var(--brasa-escura); }
+.evolucao { display: grid; gap: 9px; }
+.cresce { display: grid; grid-template-columns: auto auto 1fr; align-items: baseline; column-gap: 8px; line-height: 1.1; }
+.cresce span { font-size: 19px; } .cresce b { font-size: 21px; font-weight: 800; color: var(--mar-escuro); } .cresce b.menos { color: var(--brasa-escura); }
+.cresce small { font-size: 17px; text-align: right; white-space: nowrap; }
+.cresce i { grid-column: 1 / -1; position: relative; height: 13px; border-radius: 7px; background: var(--papel-2); box-shadow: inset 0 0 0 1px #cbb98a; overflow: hidden; margin-top: 3px; }
+.cresce i * { position: absolute; left: 0; top: 0; bottom: 0; text-decoration: none; }
+.cresce s { background: var(--tinta); }
+.cresce u { background: var(--mar); animation: cresce 1.1s 350ms ease-out both; }
+.cresce u.cai-barra { background: var(--brasa); animation: none; } .cresce s.encolhe { animation: cresce 1.1s 350ms ease-out both; }
+.cresce u.volta { animation: volta 1.7s 350ms ease-in-out both; }
+@keyframes cresce { from { width: var(--de); } }
+@keyframes volta { from { width: var(--de); } 55% { width: 100%; } 56% { width: 0; } }
+.pos .ganhos { display: flex; justify-content: space-between; align-items: baseline; }
+@media (max-height: 760px) { .cartela.pos .nota strong { font-size: 62px; } .heroi { grid-template-columns: 40% 1fr; } .duelo .escudo { width: 58px; height: 70px; } .proximo { gap: 10px; } }
+@media (prefers-reduced-motion: reduce) { .gramado svg, .cresce u, .cresce s.encolhe { animation: none; } }
+@media (max-width: 375px) { .heroi h2 { font-size: 21px; } }

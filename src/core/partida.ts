@@ -15,7 +15,7 @@ export type Peso = 'comum' | 'importante' | 'decisivo';
 interface Chance { min: number; tipo: TipoChance; seed: number; /** Depois de dois erros seguidos a próxima vem mais limpa. */ alivio: boolean }
 export interface Linha { min: number; quem: 'nos' | 'eles' | 'neutro' | 'eu'; texto: number; tipo: TipoLinha; gol?: boolean }
 export type TipoLinha = 'inicio' | 'posse' | 'ataque' | 'perigo' | 'defesa' | 'golDeles' | 'golNosso' | 'intervalo' | 'fim' | 'chance' | 'meuGol' | 'minhaAssist' | 'errei' | 'bomPasse' | 'bomDrible' | 'quase'
-  | 'golSobra' | 'contra' | 'golContra' | 'grito';
+  | 'golSobra' | 'contra' | 'golContra' | 'grito' | 'impedido';
 
 export interface Numeros { gols: number; assist: number; chutes: number; /** Chutes que o goleiro ou a trave salvaram. */ quase: number; passes: number; passesCertos: number; dribles: number; driblesCertos: number }
 
@@ -166,7 +166,10 @@ export function aplicarLance(antes: Partida, etapas: readonly Etapa[]): Partida 
       }
     } else if (e.tipo === 'passe') {
       p.eu.passes++;
-      if (e.ok) { p.eu.passesCertos++; m += 8; if (ultima) linha('bomPasse'); } else { errou = true; m -= 18; p.contra = true; linha('errei'); }
+      if (e.ok) { p.eu.passesCertos++; m += 8; if (ultima) linha('bomPasse'); }
+      // Impedimento para o jogo: custa menos que perder a bola e não abre contra-ataque.
+      else if (e.impedido) { errou = true; m -= 9; linha('impedido'); }
+      else { errou = true; m -= 18; p.contra = true; linha('errei'); }
     } else if (e.tipo === 'drible') {
       p.eu.dribles++;
       if (e.ok) { p.eu.driblesCertos++; m += 7; if (ultima) linha('bomDrible'); } else { errou = true; m -= 18; p.contra = true; linha('errei'); }
@@ -185,7 +188,7 @@ export function aplicarLance(antes: Partida, etapas: readonly Etapa[]): Partida 
 export function etapasDe(r: Resultado, foiPasse: boolean): Etapa[] {
   const q = r.continua, depois = q ? simular(q.sit, q.atr, q.comando).gol : false;
   if (!foiPasse) return [{ tipo: 'chute', gol: r.gol, destaques: r.destaques, quase: r.desfecho === 'trave' || r.desfecho === 'espalmada' || r.desfecho === 'encaixe' }, ...(q ? [{ tipo: 'sobra', gol: depois } as const] : [])];
-  if (r.desfecho !== 'recebido') return [{ tipo: 'passe', ok: false }];
+  if (r.desfecho !== 'recebido') return [{ tipo: 'passe', ok: false, ...(r.desfecho === 'impedido' ? { impedido: true } : {}) }];
   return [{ tipo: 'passe', ok: true }, ...(q ? [{ tipo: 'companheiro', gol: depois } as const] : [])];
 }
 

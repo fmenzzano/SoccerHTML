@@ -44,6 +44,18 @@ export function companheiroEm(c: Companheiro, t: number): { x: number; z: number
   return { x: c.x + c.vx * t, z: Math.max(4.5, c.z + c.vz * t) };
 }
 
+/** Linha de impedimento (z): o penúltimo adversário ou a bola, o que estiver mais perto do gol. Null no escanteio. */
+export function linhaImpedimento(s: Situacao): number | null {
+  if (s.escanteio || !s.companheiros) return null;
+  const z = [s.goleiro.z, ...s.defensores.map((d) => d.z)].sort((a, b) => a - b);
+  return Math.min(s.bola.z, z[1] ?? s.bola.z);
+}
+/** O companheiro `i` está impedido se o passe sair no instante `t`. */
+export function impedido(s: Situacao, i: number, t: number): boolean {
+  const l = linhaImpedimento(s);
+  return l !== null && companheiroEm(s.companheiros![i]!, t).z < l - T.passe.folgaImpedimento;
+}
+
 /** Tira a bola do pé rumo ao ponto (x, z) no chão. */
 export function lancarPasse(b: Bola, tipo: 'passe' | 'lancamento', x: number, z: number, forca: number): void {
   const dx = x - b.x, dz = z - b.z, d = Math.max(1, Math.hypot(dx, dz));
@@ -149,6 +161,8 @@ export function simularPasse(s: Situacao, a: Atributos, c: Comando, grav?: Grava
   const duracao = kFim * DT + (ok ? 0.05 : 0.3);
   const bx = tr[kFim * 6]!, bz = Math.max(5.5, Math.min(17, tr[kFim * 6 + 2]!));
   if (!ok) return { ...VAZIO, destaques: [], desfecho: 'interceptado', causa: saiu ? 'Forte demais, saiu do campo' : 'O zagueiro chegou antes', comando: c, duracao, continua: null };
+  // Vale a posição na hora do toque, e só de quem recebe.
+  if (impedido(s, dono.i, c.tempoJogo)) return { ...VAZIO, destaques: [], desfecho: 'impedido', causa: 'Ele passou da linha antes do passe', comando: c, duracao: duracao + 0.25, continua: null };
   if (s.tabela) {
     // Ele devolve de primeira no espaço: chute de frente, com um marcador atrasado do lado livre do corpo.
     const x = lim(p0.x * 0.5 + bx * 0.2, -5, 5), z = lim(p0.z - 9.5, 12, 17), g = posicaoBase(x, z, 1.1);

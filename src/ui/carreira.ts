@@ -13,7 +13,7 @@ import { create } from 'zustand';
 import * as L from './loja';
 
 export interface Rascunho { nome: string; pe: 'direito' | 'esquerdo'; estilo: K.Estilo; pele: number }
-export type Aba = 'inicio' | 'evoluir' | 'tabela' | 'loja' | 'contrato' | 'situacoes';
+export type Aba = 'inicio' | 'proximo' | 'evoluir' | 'tabela' | 'loja' | 'contrato' | 'situacoes';
 export const TESTES = 4;
 
 interface Estado {

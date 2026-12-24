@@ -21,6 +21,7 @@ test('cria o jogador, escolhe clube e joga uma partida inteira', async ({ page, 
   await expect(page.locator('.linha-clube')).toHaveCount(3);
   await page.locator('.linha-clube').first().click();
   await page.getByRole('button', { name: 'Assinar contrato' }).click();
+  await page.getByRole('button', { name: 'Próximo jogo' }).click();
   await page.getByRole('button', { name: 'Jogar', exact: true }).click();
 
   for (let lances = 0; ; lances++) {
@@ -50,7 +51,9 @@ test('cria o jogador, escolhe clube e joga uma partida inteira', async ({ page, 
   await page.getByRole('button', { name: 'Ver resultado' }).click();
   await page.screenshot({ path: `.shots/${info.project.name}-8-posjogo.png`, scale: 'css' });
   await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('button', { name: 'Próximo jogo' }).click();
   await expect(page.getByText('rodada 2 de 18')).toBeVisible();
+  expect(await page.evaluate(`document.querySelector('.casa main').scrollWidth - document.querySelector('.casa main').clientWidth`)).toBe(0);
   await page.evaluate(`(() => { const { loja } = window.__jogo; const c = loja.useLoja.getState().salvo.carreira; loja.salvar({ carreira: { ...c, pontos: 3 } }); })()`);
   const pontos = 3;
   await page.getByRole('button', { name: /Evoluir/ }).click();
