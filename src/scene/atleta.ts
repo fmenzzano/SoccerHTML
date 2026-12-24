@@ -53,7 +53,9 @@ const COR = new THREE.Color();
 const LADO_NPC: Aparencia['corte'][] = ['degrade', 'black', 'baixo', 'cacheado', 'topete', 'lado', 'baixo', 'degrade', 'careca'];
 
 /** Cortes que crescem da própria cabeça: altura geral, topete e quanto pende para o lado (metros). */
-const PENTEADO: Partial<Record<Aparencia['corte'], readonly [number, number, number]>> = { degrade: [0.017, 0.006, 0], baixo: [0.006, 0, 0], topete: [0.014, 0.042, 0], lado: [0.019, 0.017, 0.5], cascao: [0.004, 0.026, 0], moicano: [0.004, 0, 0] };
+const PENTEADO: Partial<Record<Aparencia['corte'], readonly [number, number, number]>> = { degrade: [0.017, 0.006, 0], baixo: [0.006, 0, 0], topete: [0.014, 0.042, 0], lado: [0.019, 0.017, 0.5], cascao: [0.004, 0.026, 0], moicano: [0.004, 0, 0], militar: [0.003, 0, 0], risco: [0.017, 0.006, 0], social: [0.015, 0.012, 0.35], crop: [0.008, 0, 0], espetado: [0.006, 0, 0], samurai: [0.004, 0, 0], flattop: [0.004, 0, 0], twists: [0.004, 0, 0] };
+/** Barbas que saem do rosto. As outras são pintadas na pele. */
+const COM_VOLUME = new Set<Aparencia['barba']>(['longa', 'media', 'quadrada', 'cavalongo', 'bigodao', 'viking']), RENTE = new Set<Aparencia['corte']>(['degrade', 'moicano', 'topete', 'lado', 'cascao', 'risco', 'social', 'crop', 'espetado', 'samurai', 'flattop', 'twists', 'militar', 'meio']);
 /** Nos outros jogadores o cabelo cheio também sai da cabeça: mil vezes mais leve que mecha por mecha. */
 const VOLUME_NPC: typeof PENTEADO = { black: [0.055, 0, 0], cacheado: [0.032, 0.006, 0] };
 
@@ -103,7 +105,7 @@ class Ator {
   vestir(v: Visual, numero: number, corNumero: string, a: Aparencia | null, nivel: number): void {
     this.visual = { v, numero, corNumero, a };
     const h = (numero * 7 + v.pele.charCodeAt(2) + v.cabelo.charCodeAt(3)) >>> 0;
-    const ap: Aparencia = a ?? { corte: v.luva ? 'degrade' : LADO_NPC[h % LADO_NPC.length]!, cor: Math.max(0, CORES_CABELO.findIndex((c) => c[1] === (v.cabelo === '#1b1512' ? '#17110e' : v.cabelo))), barba: (['sem', 'rala', 'cheia', 'cavanhaque', 'sem'] as const)[h % 5]!, cabeca: 'nada', brinco: 'sem', camisa: 'fora', manga: v.luva ? 'comprida' : 'curta', companhia: 'ninguem', pulso: 'livre' };
+    const ap: Aparencia = a ?? { corte: v.luva ? 'degrade' : LADO_NPC[h % LADO_NPC.length]!, cor: Math.max(0, CORES_CABELO.findIndex((c) => c[1] === (v.cabelo === '#1b1512' ? '#17110e' : v.cabelo))), barba: (['sem', 'rala', 'cheia', 'cavanhaque', 'sem'] as const)[h % 5]!, cabeca: 'nada', brinco: 'sem', metal: 'ouro', camisa: 'fora', manga: v.luva ? 'comprida' : 'curta', companhia: 'ninguem', pulso: 'livre' };
     const nv = this.pac.niveis[nivel]!;
     for (const [k, at] of Object.entries(nv.geo.attributes)) this.geo.setAttribute(k, at);
     this.geo.setIndex(indices(nv, ap.camisa === 'dentro'));
@@ -111,7 +113,7 @@ class Ator {
     por('pele', ap.manga === 'comprida' ? v.camisa : v.pele); por('cabeca', v.pele); por('mao', v.luva ?? (ap.pulso === 'luvas' ? '#23262f' : v.pele)); por('camisa', v.camisa); por('camisaDentro', v.camisa); por('gola', corNumero); por('calcao', v.calcao); por('meia', v.meiao); por('chuteira', v.chuteira);
     por('sola', new THREE.Color(v.chuteira).getHSL({ h: 0, s: 0, l: 0 }).l > 0.6 ? '#2a2f3c' : '#f3f0e4');
     this.uni.uFriso.value.set(corNumero); this.uni.uFaixa.value.set(v.pele); this.uni.uCabelo.value.set(cor); this.uni.uLuva.value = v.luva ? 0.011 : ap.pulso === 'luvas' ? 0.003 : 0; this.uni.uPunho.value = (ap.manga === 'comprida' ? -1 : 1) * (ap.pulso === 'munhequeira' ? 2 : 1) * (ap.manga === 'comprida' || ap.pulso === 'munhequeira' ? 1 : 0);
-    if (a) (this.enf ??= this.enfeitar()).vestir({ ...ap, barba: ap.barba === 'longa' ? 'longa' : 'sem', camisa: 'dentro', manga: 'curta', pulso: 'livre' }, v.camisa, v.pele, true); else this.enf?.vestir(null);
+    if (a) (this.enf ??= this.enfeitar()).vestir({ ...ap, barba: COM_VOLUME.has(ap.barba) ? ap.barba : 'sem', camisa: 'dentro', manga: 'curta', pulso: 'livre' }, v.camisa, v.pele, true); else this.enf?.vestir(null);
     this.uni.uPenteado.value.set(...(ap.cabeca === 'bandana' ? ([0, 0, 0] as const) : (a ? PENTEADO : VOLUME_NPC)[ap.corte] ?? PENTEADO[ap.corte] ?? ([0, 0, 0] as const)));
     this.pintarNumero(numero, corNumero, v.camisa); this.porRosto(ap, v.pele, cor, nivel ? 0.5 : 1);
   }
@@ -140,19 +142,24 @@ class Ator {
     // Cabelo rente: entradas na testa, costeleta e nuca.
     if (a.corte !== 'careca') {
       const lado = (s: number): [number, number][] => [[s * 14, 0.082], [s * 34, 0.088], [s * 46, 0.066], [s * 56, 0.05], [s * 62, 0.012], [s * 70, -0.03], [s * 78, -0.024], [s * 84, 0.022], [s * 108, 0.03], [s * 118, -0.03], [s * 135, -0.075], [s * 200, -0.082]];
-      const linha: [number, number][] = [...lado(-1).reverse(), ...lado(1), [200, 0.2], [-200, 0.2]], rente = a.corte === 'degrade' || a.corte === 'moicano' || a.corte === 'topete' || a.corte === 'lado' || a.corte === 'cascao';
+      const linha: [number, number][] = [...lado(-1).reverse(), ...lado(1), [200, 0.2], [-200, 0.2]], rente = RENTE.has(a.corte);
       forma(cabelo, linha, rente ? 0.55 : 0.94, 1.5);
-      if (rente) forma(cabelo, linha.map(([g, y]) => [g, Math.max(y, Math.abs(g) < 50 ? y : 0.05)]), 0.96, 7);
+      if (rente) forma(cabelo, linha.map(([g, y]) => [g, Math.max(y, Math.abs(g) < 50 ? y : 0.05)]), a.corte === 'militar' ? 0.5 : 0.96, 7);
+      if (a.corte === 'risco') { x.strokeStyle = tom(pele, 0.04); x.lineWidth = 6; for (const [de, ate] of [[0.058, 0.088], [0.036, 0.066]] as const) { x.beginPath(); x.moveTo(X(62), Y(de)); x.lineTo(X(112), Y(ate)); x.stroke(); } }
     }
     const mandibula = (s: number): [number, number][] => [[s * 74, -0.02], [s * 66, -0.05], [s * 52, -0.066], [s * 34, -0.06], [s * 20, -0.052]], boca: [number, number][] = [[-20, -0.052], [-10, -0.05], [0, -0.054], [10, -0.05], [20, -0.052]];
     const cheia: [number, number][] = [...mandibula(-1), ...boca, ...mandibula(1).reverse(), [78, -0.1], [60, -0.17], [-60, -0.17], [-78, -0.1]];
-    if (a.barba === 'rala') forma(cabelo, cheia, 0.34, 4); if (a.barba === 'cheia' || a.barba === 'longa') forma(cabelo, cheia, 0.95, 1.5);
+    if (a.barba === 'rala') forma(cabelo, cheia, 0.34, 4); if (['cheia', 'longa', 'media', 'quadrada', 'viking'].includes(a.barba)) forma(cabelo, cheia, 0.95, 1.5);
+    if (a.barba === 'curta') forma(cabelo, cheia, 0.72, 2);
+    if (a.barba === 'costeleta') for (const s of [-1, 1]) forma(cabelo, [[s * 78, 0.03], [s * 64, 0.03], [s * 58, -0.04], [s * 44, -0.085], [s * 54, -0.115], [s * 74, -0.07]], 0.95, 1);
+    if (a.barba === 'cavafino') { x.strokeStyle = cabelo; x.lineWidth = 7; x.lineJoin = 'round'; x.beginPath(); [[-20, -0.06], [0, -0.056], [20, -0.06], [22, -0.1], [10, -0.125], [-10, -0.125], [-22, -0.1]].forEach(([g, y], i) => (i ? x.lineTo(X(g!), Y(y!)) : x.moveTo(X(g!), Y(y!)))); x.closePath(); x.stroke(); forma(cabelo, [[-9, -0.115], [9, -0.115], [8, -0.15], [-8, -0.15]], 0.95, 1); }
+    if (a.barba === 'ancora') { forma(cabelo, [[-4, -0.102], [4, -0.102], [6, -0.118], [34, -0.094], [30, -0.128], [0, -0.152], [-30, -0.128], [-34, -0.094], [-6, -0.118]], 0.95, 1); }
     if (a.barba === 'fina') { x.strokeStyle = cabelo; x.lineWidth = 9; x.beginPath(); [[-74, -0.02], [-66, -0.075], [-40, -0.11], [0, -0.128], [40, -0.11], [66, -0.075], [74, -0.02]].forEach(([g, y], i) => (i ? x.lineTo(X(g!), Y(y!)) : x.moveTo(X(g!), Y(y!)))); x.stroke(); }
-    if (a.barba === 'cavanhaque') forma(cabelo, [[-21, -0.054], [0, -0.05], [21, -0.054], [24, -0.1], [14, -0.15], [-14, -0.15], [-24, -0.1]], 0.95, 1);
+    if (a.barba === 'cavanhaque' || a.barba === 'cavalongo') forma(cabelo, [[-21, -0.054], [0, -0.05], [21, -0.054], [24, -0.1], [14, -0.15], [-14, -0.15], [-24, -0.1]], 0.95, 1);
     if (a.barba === 'queixo') forma(cabelo, [[-11, -0.1], [11, -0.1], [13, -0.15], [-13, -0.15]], 0.95, 1);
-    if (a.barba === 'bigode' || a.barba === 'fina') forma(cabelo, [[-24, -0.075], [-14, -0.056], [0, -0.06], [14, -0.056], [24, -0.075], [12, -0.071], [0, -0.071], [-12, -0.071]], 0.95, 0.8);
+    if (['bigode', 'fina', 'ancora', 'bigodao'].includes(a.barba)) forma(cabelo, [[-24, -0.075], [-14, -0.056], [0, -0.06], [14, -0.056], [24, -0.075], [12, -0.071], [0, -0.071], [-12, -0.071]], 0.95, 0.8);
     // Boca, com o lábio um pouco mais escuro que a pele.
-    if (a.barba !== 'sem' && a.barba !== 'rala' && a.barba !== 'queixo') forma(tom(pele, -0.02), [[-17, -0.077], [0, -0.073], [17, -0.077], [11, -0.093], [-11, -0.093]], 1, 1);
+    if (!['sem', 'rala', 'queixo', 'costeleta'].includes(a.barba)) forma(tom(pele, -0.02), [[-17, -0.077], [0, -0.073], [17, -0.077], [11, -0.093], [-11, -0.093]], 1, 1);
     const labio = `#${COR.set(pele).lerp(new THREE.Color('#8e3b34'), 0.38).getHexString()}`;
     forma(labio, [[-15, -0.081], [-5, -0.073], [0, -0.076], [5, -0.073], [15, -0.081], [0, -0.084]], 0.85, 1); forma(labio, [[-14, -0.082], [0, -0.084], [14, -0.082], [6, -0.096], [-6, -0.096]], 0.6, 1.5);
     x.strokeStyle = '#3a1c18'; x.lineWidth = 3.5; x.beginPath(); x.moveTo(X(-16), Y(-0.078)); x.quadraticCurveTo(X(0), Y(-0.0885), X(16), Y(-0.078)); x.stroke();

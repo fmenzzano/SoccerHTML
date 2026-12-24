@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { CORES_CABELO, type Aparencia } from '../data/aparencia';
+import { CORES_CABELO, METAIS, type Aparencia } from '../data/aparencia';
 
 /**
  * O que só o seu jogador usa: cortes especiais, barba, brinco, faixa e camisa para fora.
@@ -16,6 +16,8 @@ export class Enfeites {
   private raspado: THREE.MeshToonMaterial;
   private barba: THREE.MeshToonMaterial;
   private camisa: THREE.MeshToonMaterial;
+  /** Sem sombra: a cor do brinco fica viva de qualquer lado. */
+  private metal = new THREE.MeshBasicMaterial({ color: METAIS.ouro });
   private pecas: [string, THREE.Object3D][] = [];
   private vestido = false;
 
@@ -33,7 +35,7 @@ export class Enfeites {
     /** Pontos espalhados por igual no alto da cabeça. */
     const alto = (n: number, ate: number) => Array.from({ length: n }, (_, k) => { const f = Math.acos(1 - (k + 0.5) / n * (1 - Math.cos(ate))), t = k * 2.39996; return [Math.sin(f) * Math.cos(t), Math.cos(f), Math.sin(f) * Math.sin(t)] as const; });
 
-    const curto = calota(0.158, 0.55, 0.36, 0.014), curtos = ['degrade', 'lado', 'topete', 'cascao', 'moicano', 'cacheado', 'presos', 'coque'];
+    const curto = calota(0.158, 0.55, 0.36, 0.014), curtos = ['degrade', 'lado', 'topete', 'cascao', 'moicano', 'cacheado', 'presos', 'coque', 'risco', 'social', 'crop', 'espetado', 'samurai', 'flattop', 'twists', 'militar'];
     for (const c of curtos) por(c, curto, this.raspado);
     por('degrade', calota(0.17, 0.33, 0.1, 0.022), this.cabelo);
     por('lado', junto(calota(0.167, 0.34, 0.12, 0.022), bola(0.03, 0.135, -0.055, 0.1, 1.15, 0.5, 0.95, 0.35)), this.cabelo);
@@ -47,11 +49,40 @@ export class Enfeites {
     por('presos', junto(calota(0.166, 0.4, 0.2, 0.018), ...Array.from({ length: 9 }, (_, k) => { const g = new THREE.CapsuleGeometry(0.018, 0.13, 3, 7), a = k * 0.698; g.translate(0, 0.075, 0); g.rotateZ(Math.cos(a) * 0.62); g.rotateX(0.75 + Math.sin(a) * 0.55); g.translate(0, 0.165, 0.06); return g; })), this.cabelo);
     por('presos', (() => { const g = new THREE.TorusGeometry(0.036, 0.014, 6, 14); g.rotateX(-0.82); g.translate(0, 0.182, 0.078); return g; })(), ouro);
     por('coque', junto(calota(0.166, 0.42, 0.26, 0.018), bola(0, 0.175, 0.085, 0.062), bola(0, 0.15, 0.07, 0.045)), this.cabelo);
-    por('rabo', junto(calota(0.164), bola(0, 0.085, 0.175, 0.04), bola(0, 0.05, 0.205, 0.044), bola(0, 0, 0.215, 0.043), bola(0, -0.055, 0.212, 0.039), bola(0, -0.105, 0.203, 0.032), bola(0, -0.145, 0.195, 0.022)), this.cabelo);
-    por('rabo', (() => { const g = new THREE.TorusGeometry(0.03, 0.012, 6, 14); g.rotateX(0.6); g.translate(0, 0.078, 0.186); return g; })(), mat('#d92b2b'));
+    por('rabo', junto(calota(0.164), bola(0, -0.03, 0.175, 0.036), bola(0, -0.07, 0.192, 0.036), bola(0, -0.115, 0.196, 0.033), bola(0, -0.16, 0.192, 0.028), bola(0, -0.2, 0.186, 0.02)), this.cabelo);
+    por('rabo', (() => { const g = new THREE.TorusGeometry(0.027, 0.011, 6, 14); g.rotateX(0.5); g.translate(0, -0.042, 0.18); return g; })(), mat('#16181f'));
     const manto = (altura: number, abre: number, volta: number, onda: number) => { const g = new THREE.CylinderGeometry(0.16, abre, altura, 30, 5, true, -volta / 2, volta), p = g.attributes.position!; for (let k = 0; k < p.count; k++) { const x = p.getX(k), z = p.getZ(k), d = (0.5 - p.getY(k) / altura) * onda * Math.sin(Math.atan2(x, z) * 9), r = Math.hypot(x, z); p.setX(k, x * (1 + d / r)); p.setZ(k, z * (1 + d / r)); } g.computeVertexNormals(); g.translate(0, 0.045 - altura / 2, 0.008); return g; };
     por('mullet', junto(calota(0.166), manto(0.25, 0.172, 2.7, 0.014)), this.cabelo);
     por('longo', junto(calota(0.168), manto(0.36, 0.19, 3.8, 0.012)), this.cabelo);
+
+    // Curtos e médios.
+    por('risco', calota(0.17, 0.33, 0.1, 0.022), this.cabelo);
+    por('social', junto(calota(0.166, 0.36, 0.12, 0.02), bola(0.02, 0.125, -0.06, 0.098, 1.15, 0.42, 0.9, 0.35)), this.cabelo);
+    por('crop', junto(calota(0.168, 0.36, 0.02, 0.018), ...[-0.075, -0.045, -0.015, 0.015, 0.045, 0.075].map((x) => bola(x, 0.082, -0.148 + Math.abs(x) * 0.35, 0.026, 0.8, 1.2, 0.6))), this.cabelo);
+    const espinho = (x: number, y: number, z: number, r: number, alt: number) => { const g = new THREE.ConeGeometry(r, alt, 7); g.translate(0, 0.15 + alt / 2 - 0.02, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(x, y, z).normalize())); g.translate(0, 0.012, 0.01); return g; };
+    por('espetado', junto(calota(0.166, 0.36, 0.1, 0.02), ...alto(22, 1.05).map(([x, y, z]) => espinho(x, y + 0.25, z - 0.12, 0.034, 0.085))), this.cabelo);
+    por('tras', junto(calota(0.17, 0.5, 0.42, 0.018), ...[-0.09, -0.045, 0, 0.045, 0.09].map((x) => { const g = new THREE.TorusGeometry(Math.sqrt(0.172 ** 2 - x * x), 0.017, 6, 18, 2.5); g.rotateY(-Math.PI / 2); g.rotateX(-0.62); g.translate(x, 0.024, 0.012); return g; })), this.cabelo);
+    // Duas abas que caem da risca no meio.
+    const aba = (s: number, comp: number, z = -0.1) => bola(s * 0.108, 0.06 - comp / 2, z, 0.05, 0.62, comp / 0.07, 0.95, 0.12);
+    por('meio', junto(calota(0.168, 0.5, 0.34, 0.02), bola(-0.055, 0.14, -0.02, 0.085, 1, 0.42, 1, 0.3), bola(0.055, 0.14, -0.02, 0.085, 1, 0.42, 1, 0.3), aba(-1, 0.075), aba(1, 0.075)), this.cabelo);
+    por('surfista', junto(calota(0.17), manto(0.2, 0.178, 3.5, 0.016), bola(0.025, 0.14, -0.02, 0.095, 1.1, 0.42, 1, 0.3), aba(-1, 0.09, -0.085), aba(1, 0.09, -0.085)), this.cabelo);
+    // Longos.
+    por('liso', junto(calota(0.168), manto(0.42, 0.18, 4, 0.006), aba(-1, 0.12, -0.075), aba(1, 0.12, -0.075)), this.cabelo);
+    por('meiopreso', junto(calota(0.166), manto(0.38, 0.182, 3.6, 0.008), bola(0, 0.155, 0.115, 0.05), bola(0, 0.125, 0.11, 0.036)), this.cabelo);
+    por('juba', junto(...alto(26, 1.3).map(([x, y, z], k) => bola(x * 0.156, 0.03 + y * 0.16, z * 0.156 + 0.012, k % 3 ? 0.045 : 0.053)), manto(0.24, 0.17, 3.9, 0.01), ...Array.from({ length: 33 }, (_, k) => { const f = Math.floor(k / 11), g = ((k % 11) - 5) * 0.37 + (f % 2) * 0.12, r = 0.168 + f * 0.012; return bola(Math.sin(g) * r, 0.02 - f * 0.085, Math.cos(g) * r + 0.01, 0.05); })), this.cabelo);
+    por('samurai', junto(calota(0.166, 0.42, 0.2, 0.018), bola(0, 0.195, 0.05, 0.03, 1, 1.5, 1), bola(0, 0.235, 0.075, 0.034, 1, 1.1, 1.2), bola(0, 0.225, 0.115, 0.022, 1, 1, 1.4)), this.cabelo);
+    por('samurai', (() => { const g = new THREE.TorusGeometry(0.03, 0.012, 6, 14); g.rotateX(Math.PI / 2 + 0.25); g.translate(0, 0.178, 0.045); return g; })(), mat('#d92b2b'));
+    // Afros.
+    por('blackbaixo', junto(calota(0.176, 0.56, 0.36, 0.022), ...alto(40, 1.45).filter(([, y, z]) => !(z < -0.55 && y < 0.45)).map(([x, y, z]) => bola(x * 0.16, 0.03 + y * 0.158, z * 0.16 + 0.014, 0.027))), this.cabelo);
+    por('flattop', (() => { const g = new THREE.CylinderGeometry(0.152, 0.146, 0.16, 26, 3); g.scale(0.98, 1, 1); g.translate(0, 0.15, 0.012); return g; })(), this.cabelo);
+    por('twists', junto(calota(0.166, 0.4, 0.12, 0.018), ...alto(30, 1.12).map(([x, y, z]) => { const g = new THREE.CapsuleGeometry(0.0165, 0.045, 3, 7); g.translate(0, 0.182, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(x, y + 0.1, z).normalize())); g.translate(0, 0.012, 0.01); return g; })), this.cabelo);
+    const trilho = (x: number, onda: number) => { const r = Math.sqrt(0.168 ** 2 - x * x), q = Array.from({ length: 15 }, (_, k) => { const t = -0.95 + k * 0.2; return new THREE.Vector3(x + (k % 2 ? onda : -onda), 0.018 + Math.cos(t) * r, 0.012 + Math.sin(t) * r); }); return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(q), 40, 0.0115, 6); };
+    const TRILHOS = [-0.11, -0.066, -0.022, 0.022, 0.066, 0.11];
+    por('nago', junto(calota(0.159), ...TRILHOS.map((x) => trilho(x, 0.009))), this.cabelo);
+    por('trancao', junto(calota(0.16), ...TRILHOS.map((x) => trilho(x, 0)), ...Array.from({ length: 9 }, (_, k) => mecha((k - 4) * 0.36, 0.34, 0.0165, 0.1))), this.cabelo);
+    por('trancao', junto(...Array.from({ length: 9 }, (_, k) => { const g = new THREE.CylinderGeometry(0.021, 0.021, 0.022, 8); g.rotateX(0.1); g.translate(0, 0.045 - 0.32, 0.186); g.rotateY((k - 4) * 0.36); return g; })), ouro);
+    por('rasta', junto(calota(0.166), ...Array.from({ length: 15 }, (_, k) => mecha((k - 7) * 0.27, k % 2 ? 0.36 : 0.43, 0.022, 0.12)), ...Array.from({ length: 10 }, (_, k) => mecha((k - 4.5) * 0.33, 0.2, 0.021, 0.3, 0.12))), this.cabelo);
+    por('rasta', (() => { const g = new THREE.TorusGeometry(0.168, 0.016, 8, 34); g.rotateX(Math.PI / 2 + 0.16); g.translate(0, 0.076, 0.006); return g; })(), mat('#d92b2b'));
 
     // Barbas: pedaços de uma casca um pouco maior que a cabeça.
     const casca = (meio: number, de: number, ate: number, raio = 0.16) => { const g = new THREE.SphereGeometry(raio, 18, 8, Math.PI * 1.5 - meio, meio * 2, Math.PI * de, Math.PI * (ate - de)); g.scale(0.95, 1.08, 1); return g; };
@@ -59,10 +90,23 @@ export class Enfeites {
     por('cavanhaque', casca(0.42, 0.6, 0.92, 0.163), this.barba); por('queixo', casca(0.26, 0.74, 0.94, 0.166), this.barba); por('bigode', casca(0.5, 0.585, 0.64, 0.164), this.barba);
     por('fina', junto(casca(1.4, 0.78, 0.86, 0.158), casca(0.4, 0.59, 0.615, 0.159)), this.barba);
     por('longa', junto(casca(1.35, 0.6, 0.93, 0.168), bola(0, -0.17, -0.075, 0.1, 0.95, 0.95, 0.68), bola(0, -0.235, -0.085, 0.062, 1, 1, 0.7)), this.barba);
+    por('curta', casca(1.35, 0.6, 0.93, 0.159), this.barba); por('costeleta', junto(...[-1, 1].map((x) => { const g = casca(0.24, 0.52, 0.74, 0.163); g.rotateY(x * 1.2); return g; })), this.barba);
+    por('cavafino', casca(0.36, 0.6, 0.9, 0.158), this.barba); por('ancora', junto(casca(0.42, 0.585, 0.625, 0.161), casca(0.75, 0.82, 0.92, 0.161)), this.barba);
+    const base = casca(1.35, 0.6, 0.93, 0.168);
+    por('media', junto(base, bola(0, -0.155, -0.075, 0.098, 1, 0.72, 0.7)), this.barba);
+    por('quadrada', junto(base, (() => { const g = new THREE.CylinderGeometry(0.105, 0.1, 0.12, 18, 2); g.scale(1, 1, 0.66); g.translate(0, -0.185, -0.075); return g; })()), this.barba);
+    por('cavalongo', junto(bola(0, -0.15, -0.108, 0.05, 1, 1, 0.75), bola(0, -0.195, -0.112, 0.04, 1, 1.1, 0.75), bola(0, -0.24, -0.112, 0.026, 1, 1.4, 0.8)), this.barba);
+    por('bigodao', junto(...[-1, 1].flatMap((x) => [bola(x * 0.024, -0.062, -0.152, 0.021, 1.3, 0.75, 0.7), bola(x * 0.054, -0.068, -0.141, 0.018, 1.3, 0.75, 0.8), bola(x * 0.08, -0.058, -0.122, 0.0135, 1.1, 1, 0.9)])), this.barba);
+    por('viking', junto(base, bola(0, -0.16, -0.078, 0.085, 1, 0.85, 0.7), bola(0, -0.215, -0.088, 0.045), bola(0, -0.258, -0.092, 0.036), bola(0, -0.298, -0.094, 0.026, 1, 1.4, 1)), this.barba);
+    por('viking', junto(...[-0.232, -0.276].map((y) => { const g = new THREE.TorusGeometry(0.036, 0.01, 6, 14); g.rotateX(Math.PI / 2); g.translate(0, y, -0.09); return g; })), ouro);
     const par = (f: (x: number) => THREE.BufferGeometry) => mergeGeometries([f(-1), f(1)])!;
-    por('argola', par((s) => { const g = new THREE.TorusGeometry(0.023, 0.007, 6, 12); g.rotateY(Math.PI / 2); g.translate(s * 0.162, -0.052, 0.01); return g; }), ouro);
-    por('brilhante', par((s) => { const g = new THREE.OctahedronGeometry(0.019); g.translate(s * 0.166, -0.032, 0.01); return g; }), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
-    por('cruz', par((s) => { const a = new THREE.BoxGeometry(0.009, 0.06, 0.012), b = new THREE.BoxGeometry(0.009, 0.012, 0.036); a.translate(s * 0.164, -0.066, 0.01); b.translate(s * 0.164, -0.057, 0.01); return mergeGeometries([a, b])!; }), ouro);
+    // Maiores que na vida real: precisam aparecer com a câmera longe.
+    const anel = (r: number, l: number) => par((s) => { const g = new THREE.TorusGeometry(r, l, 8, 18); g.rotateY(Math.PI / 2 - s * 0.5); g.translate(s * 0.168, -0.03 - r, 0.004); return g; });
+    por('ponto', par((s) => { const g = new THREE.SphereGeometry(0.0175, 10, 8); g.translate(s * 0.166, -0.034, 0.004); return g; }), this.metal);
+    por('argola', anel(0.026, 0.0095), this.metal); por('argolao', anel(0.042, 0.011), this.metal);
+    por('brilhante', par((s) => { const g = new THREE.OctahedronGeometry(0.023); g.translate(s * 0.168, -0.034, 0.004); return g; }), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
+    por('brilhante', par((s) => { const g = new THREE.TorusGeometry(0.0215, 0.006, 6, 14); g.rotateY(Math.PI / 2); g.translate(s * 0.166, -0.034, 0.004); return g; }), this.metal);
+    por('cruz', par((s) => { const a = new THREE.BoxGeometry(0.014, 0.078, 0.017), b = new THREE.BoxGeometry(0.014, 0.017, 0.05); a.translate(s * 0.167, -0.074, 0.004); b.translate(s * 0.167, -0.062, 0.004); return mergeGeometries([a, b])!; }), this.metal);
     // Faixa fechada em cima e embaixo: de costas não aparece o vão entre ela e a cabeça.
     const fita = (alt: number) => { const g = new THREE.LatheGeometry([[0.148, -alt], [0.174, -alt], [0.179, -alt * 0.6], [0.179, alt * 0.6], [0.174, alt], [0.148, alt]].map(([r, y]) => new THREE.Vector2(r, y)), 32); g.rotateX(0.14); g.translate(0, 0.066, 0.004); return g; };
     por('faixa', fita(0.03), branco); por('jesus', fita(0.036), branco); por('tiara', fita(0.013), mat('#16181f'));
@@ -86,16 +130,16 @@ export class Enfeites {
     this.vestido = !!a;
     if (!a) { this.esconder(); return; }
     const cor = CORES_CABELO[a.cor]![1];
-    this.cabelo.color.set(cor); this.barba.color.set(cor); this.raspado.color.set(pele).lerp(COR.set(cor), 0.55); this.camisa.color.set(camisa);
+    this.cabelo.color.set(cor); this.barba.color.set(cor); this.raspado.color.set(pele).lerp(COR.set(cor), 0.55); this.camisa.color.set(camisa); this.metal.color.set(METAIS[a.metal]);
     const usa = new Set<string>([a.corte, a.barba, a.cabeca, a.brinco, a.camisa, a.manga, a.pulso]);
     // A bandana amassa o cabelo alto: por baixo dela fica só o que sai pelos lados.
-    const solto = a.cabeca !== 'bandana' || ['black', 'dreads', 'longo', 'mullet', 'rabo', 'trancas'].includes(a.corte);
-    for (const [k, x] of this.pecas) x.visible = usa.has(k) && (solto || k !== a.corte) && !(soVolume && ((x as THREE.Mesh).material === this.raspado || ['degrade', 'lado', 'topete', 'cascao'].includes(k)));
+    const solto = a.cabeca !== 'bandana' || ['black', 'dreads', 'longo', 'mullet', 'rabo', 'trancas', 'liso', 'juba', 'surfista', 'meiopreso', 'trancao', 'rasta', 'nago'].includes(a.corte);
+    for (const [k, x] of this.pecas) x.visible = usa.has(k) && (solto || k !== a.corte) && !(soVolume && ((x as THREE.Mesh).material === this.raspado || ['degrade', 'lado', 'topete', 'cascao', 'risco', 'social'].includes(k)));
     // Faixa por cima do black power precisa dar a volta nele.
-    const black = a.corte === 'black', volume = black ? 1.25 : a.corte === 'cacheado' ? 1.13 : a.corte === 'dreads' ? 1.1 : a.corte === 'trancas' ? 1.03 : 1;
+    const black = a.corte === 'black', volume = black ? 1.25 : a.corte === 'cacheado' || a.corte === 'juba' ? 1.13 : a.corte === 'dreads' || a.corte === 'rasta' || a.corte === 'twists' ? 1.1 : a.corte === 'blackbaixo' || a.corte === 'espetado' ? 1.08 : a.corte === 'trancas' ? 1.03 : 1;
     for (const [k, x] of this.pecas) if (k === 'faixa' || k === 'jesus' || k === 'bandana' || k === 'tiara') { const b = black && k === 'bandana'; x.scale.set(b ? 1.38 : volume, b ? 1.53 : 1, b ? 1.38 : volume); x.position.z = black ? 0.03 : 0; }
     // A cabeça do atleta novo é mais estreita e funda que a bola do boneco simples: cada peça encosta nela.
-    if (soVolume) for (const [k, x] of this.pecas) { const [l, f] = k === 'faixa' || k === 'jesus' || k === 'tiara' ? [0.865, 0.89] : k === 'argola' || k === 'cruz' || k === 'brilhante' ? [0.9, 1] : [0.89, 0.92], aba = CABECA.has(k); x.scale.set(aba ? x.scale.x * l : l, x.scale.y, aba ? x.scale.z * f : f); }
+    if (soVolume) for (const [k, x] of this.pecas) { const [l, f] = k === 'faixa' || k === 'jesus' || k === 'tiara' ? [0.865, 0.89] : k === 'argola' || k === 'argolao' || k === 'ponto' || k === 'cruz' || k === 'brilhante' ? [0.9, 1] : [0.89, 0.92], aba = CABECA.has(k); x.scale.set(aba ? x.scale.x * l : l, x.scale.y, aba ? x.scale.z * f : f); }
   }
   esconder(): void { for (const g of [this.cabeca, this.corpo, ...this.bracos]) g.visible = false; }
   posicionar(cabeca: THREE.Matrix4 | null, corpo?: THREE.Matrix4): void {
