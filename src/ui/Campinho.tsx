@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { MINHA, passou, type Partida } from '../core/partida';
 import type { Situacao } from '../core/tipos';
-import { PELES } from '../scene/palco';
+import { PELES } from '../data/aparencia';
 import { fimCobranca } from '../data/textos';
 import { EU, Jogada, TUNEL, VISTA, type Desfecho } from './jogada';
 

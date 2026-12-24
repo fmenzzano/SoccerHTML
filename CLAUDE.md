@@ -26,6 +26,8 @@ Jogo web de carreira de futebol para celular, em português do Brasil. Direção
 
 `core/patrimonio.ts` cuida de veraneio, negócios, aplicações, equipe, estilo de vida e namoro (telas em `ui/Patrimonio.tsx`).
 
+`core/elenco.ts` guarda o elenco de cada clube (overall, gols, idade), sorteia quem marca, ajusta o overall e faz o mercado; a tela é `ui/Ranking.tsx`. `core/desempenho.ts` aplica os itens de `data/desempenho.ts` (seção Performance da loja): o bônus soma em `emCampo`, nunca na ficha.
+
 `core/liga.ts` (tabela), `core/copa.ts` (mata-mata), `core/liberta.ts` (grupos, Libertadores e Mundial), `core/champions.ts`, `core/partida.ts` (relógio e lances) e `core/carreira.ts` (dinheiro, evolução, propostas) são funções puras: recebem estado e devolvem estado. `core/vida.ts` (semana, energia, contas, patrocínio) muda a carreira entre dois jogos, `core/treino.ts` cuida das barras de atributo e dos sete treinos, `core/jornada.ts` diz os próximos passos e o que cada clube exige, `core/aparencia.ts` guarda visual e itens de luxo (desenho em `ui/Avatar.tsx`, `ui/Bem.tsx` e `scene/enfeites.ts`), `core/premios.ts` monta artilharia e prêmios, `core/janela.ts` a janela do fim do ano, `core/avisos.ts` diz onde aparece bolinha, `core/dilemas.ts` sorteia as situações de `data/dilemas.ts` e o desfalque, e `core/conquistas.ts` só lê contadores (`marcas`). `data/situacoes.ts` tem os lances da aba Lances e do tutorial. `ui/carreira.ts` grava a cada passo e `ui/Telas.tsx`, `ui/Jornada.tsx` e `ui/Atleta.tsx` desenham. O campinho da narração é só encenação (`ui/jogada.ts` move, `ui/Campinho.tsx` pinta): nada ali decide o jogo. Cuidado: o Windows não separa maiúsculas em nome de arquivo.
 
 Corpo dos jogadores: `scripts/atleta.ts` modela e converte os movimentos, `src/assets/atleta.bin` é o resultado, `scene/ossos.ts` tem o esqueleto e `scene/atleta.ts` desenha com as mesmas chamadas do `Elenco` simples (`scene/bonecos.ts`), que só entra se o arquivo não baixar. As poses continuam em `scene/bonecos.ts`.
@@ -40,5 +42,5 @@ Coordenadas: metros, origem no centro do gol sobre a linha, x para a direita de 
 - Mudou `tuning.ts` ou `core/`? Rode `npm run sim` e mantenha as metas.
 - Mudou algo visual? Rode o e2e e olhe as capturas antes de dizer que está pronto.
 - Nada de tela vazia, botão sem função ou texto provisório. Não antecipe fases.
-- Clubes com nome e cores reais, escudos desenhados por nós; craques são paródias que lembram o jogador real. Nomes só em `src/data/clubes.ts`, `src/data/europa.ts`, `src/data/mundo.ts` e `src/data/craques.ts`. Assets só com licença registrada em `CREDITS.md`.
+- Clubes com nome e cores reais, escudos desenhados por nós; jogadores com nome real (`src/data/elencos.ts`, gerado; só acrescente jogador no fim da linha do clube, porque o save guarda a posição). Nomes só em `src/data/clubes.ts`, `src/data/europa.ts`, `src/data/mundo.ts`, `src/data/elencos.ts` e `src/data/jogadores.ts`. Assets só com licença registrada em `CREDITS.md`.
 - Decisão relevante vai para `docs/DECISOES.md`.

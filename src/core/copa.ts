@@ -2,7 +2,8 @@
 import { classificar, lambda, poisson, type Clube } from './liga';
 import type { Rng } from './rng';
 import type { Pais } from '../data/europa';
-import { GOLEADORES, estrangeiro } from '../data/mundo';
+import { elencoInicial, escolherCraque } from './elenco';
+import { estrangeiro } from '../data/mundo';
 
 export const FASES = ['Primeira fase', 'Segunda fase', 'Oitavas de final', 'Quartas de final', 'Semifinal', 'Final'] as const;
 /** Cada fase é jogada antes da rodada do campeonato com este índice. */
@@ -28,7 +29,10 @@ export function novaCopa(cs: readonly Clube[], rng: Rng): Copa {
 /** Clube do Brasil ou de fora, no mesmo formato. */
 export function clubeDe(cs: readonly Clube[], id: string): Clube {
   const meu = cs.find((c) => c.id === id), f = estrangeiro(id);
-  return meu ?? (f ? { id, div: 'A', forca: f.forca, j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0, craque: -1 - (f.nome.length % GOLEADORES.length), gols: 0 } : undefined!);
+  if (meu || !f) return meu!;
+  const c: Clube = { id, div: 'A', forca: f.forca, j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0, craque: 0, gols: 0, elenco: elencoInicial(id, f.forca) };
+  escolherCraque(c);
+  return c;
 }
 const de = clubeDe;
 /** Placar sem mexer na tabela do campeonato. */

@@ -142,7 +142,7 @@ legend { padding: 0 0 6px; }
 .grupo small { font-size: 15px; color: #c3cee0; }
 .grupo [aria-pressed='true'] { background: var(--sol); color: var(--tinta); }
 .grupo [aria-pressed='true'] small { color: var(--tinta); }
-.tons { display: flex; gap: 10px; }
+.tons { display: flex; flex-wrap: wrap; gap: 10px; }
 .tons button { width: 48px; height: 48px; border-radius: 50%; border: 3px solid var(--noite); }
 .tons [aria-pressed='true'] { box-shadow: 0 0 0 4px var(--sol); }
 .escudo { flex: none; display: block; }
@@ -599,3 +599,16 @@ button.anel { background: none; border-radius: 50%; } .como-link { justify-self:
 .casa .gente li { grid-template-columns: 74px 1fr auto; } .gente .busto { width: 74px; border-radius: 8px; background: #a9dcf2; }
 .estilo dl { margin: 6px 0 0; } .casal { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; margin-bottom: 10px; } .casal > svg { width: 96px; border-radius: 10px; background: #a9dcf2; } .namoro { display: grid; gap: 8px; } .namoro h2, .namoro p { margin: 0; }
 .grupo.dois { grid-template-columns: 1fr 1fr; }
+
+/* Overall com itens, ranking e performance */
+.selo-overall sup, .anel sup, .ranking sup { font-size: .55em; font-weight: 800; color: #7fe0d2; vertical-align: super; margin-left: 3px; line-height: 0; } .ranking sup.desce { color: #ff9b80; } .ranking .eu sup { color: #0b7d70; }
+.filtros { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .filtros span { display: block; font-size: 15px; font-weight: 700; margin-bottom: 3px; }
+.filtros select { width: 100%; min-height: 48px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--papel); color: var(--tinta); font: 700 18px/1 var(--fonte); }
+.ranking li { min-height: 52px; } .ranking i { min-width: 30px; } .ranking span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .ranking b { white-space: nowrap; font-size: 24px; }
+.mercado-bola { background: var(--noite-2); border-radius: 8px; padding: 0 12px; } .mercado-bola summary { min-height: 48px; display: flex; align-items: center; justify-content: space-between; font-size: 18px; font-weight: 700; cursor: pointer; list-style: none; } .mercado-bola summary::-webkit-details-marker { display: none; } .mercado-bola summary::after { content: '+'; font-size: 24px; color: var(--sol); } .mercado-bola[open] summary::after { content: '−'; }
+.mercado-bola ul { display: grid; gap: 8px; padding-bottom: 12px; } .mercado-bola b { font-size: 18px; } .mercado-bola small { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 16px; }
+.performance { display: grid; gap: 8px; margin-top: 8px; } .performance li { display: grid; grid-template-columns: 58px 1fr auto; gap: 10px; align-items: center; padding: 10px; border-radius: 8px; background: var(--noite-2); } .performance li.usa { box-shadow: inset 0 0 0 3px var(--sol); }
+.performance strong { font-size: 30px; font-weight: 800; line-height: .9; text-align: center; color: #7fe0d2; } .performance strong small { display: block; font-size: 14px; font-weight: 600; color: var(--papel); margin-top: 4px; } .performance b { font-size: 20px; font-weight: 800; line-height: 1.05; } .performance div > small { display: block; font-size: 16px; line-height: 1.15; }
+.performance p { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; } .performance em { font-style: normal; font-size: 15px; padding: 0 7px; border-radius: 4px; background: #33466b; } .performance em.mais { background: var(--mar-escuro); }
+.performance button { min-height: 48px; min-width: 80px; max-width: 96px; padding: 4px 8px; border-radius: 8px; background: var(--sol); color: var(--tinta); font-weight: 800; font-size: 17px; line-height: 1.05; }
+.destaques { display: grid; gap: 3px; } .destaques li { display: flex; align-items: baseline; gap: 9px; font-size: 18px; } .destaques b { min-width: 24px; } .destaques small { margin-left: auto; font-size: 15px; opacity: .8; }

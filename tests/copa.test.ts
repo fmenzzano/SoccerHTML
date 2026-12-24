@@ -3,7 +3,6 @@ import * as K from '../src/core/carreira';
 import { DATAS, FASES, campeao, chaveDe, novaCopa, novoPlayoff, passarFase, passarPlayoff, quemSobe, simularPlayoffs, soma } from '../src/core/copa';
 import { classificar, novoMundo, virarTemporada } from '../src/core/liga';
 import { aplicarLance, avancar, decidida, passou, placarPenaltis, type Disputa, type Partida } from '../src/core/partida';
-import { CRAQUES, ehCraque, nomeCraque } from '../src/data/craques';
 import { Rng } from '../src/core/rng';
 
 const nova = (seed = 7) => K.novaCarreira({ nome: 'Tião', pe: 'direito', estilo: 'matador', seed, acertos: 2 });
@@ -26,7 +25,7 @@ function jogar(c: K.Carreira, gol: boolean, placar?: [number, number]): K.Carrei
 describe('Copa do Brasil', () => {
   it('64 clubes, seis fases, cada um some ao perder e sobra um campeão', () => {
     for (let s = 0; s < 30; s++) {
-      const rng = new Rng(s), cs = novoMundo(rng);
+      const rng = new Rng(s), cs = novoMundo();
       let q = novaCopa(cs, rng);
       expect(new Set(q.chaves.flat()).size).toBe(64);
       for (const [a, b] of q.chaves) expect([a, b].filter((x) => cs.find((c) => c.id === x)!.div === 'A').length).toBeLessThan(2);
@@ -79,22 +78,6 @@ describe('Copa do Brasil', () => {
   });
 });
 
-describe('craques', () => {
-  it('cada um começa no seu clube, sem repetir, e segue único depois de vinte temporadas', () => {
-    const rng = new Rng(4), cs = novoMundo(rng), astros = () => cs.map((c) => c.craque).filter(ehCraque);
-    expect(astros()).toHaveLength(CRAQUES.filter(([id]) => id[3] !== '.').length); expect(nomeCraque(cs.find((c) => c.id === 'SAN')!.craque)).toBe('Neymito');
-    expect(new Set(CRAQUES.map(([, n]) => n)).size).toBe(CRAQUES.length);
-    let mudou = false;
-    for (let i = 0; i < 20; i++) { virarTemporada(cs, rng, simularPlayoffs(cs, rng)); expect(new Set(astros()).size).toBe(astros().length); for (const c of cs) expect(nomeCraque(c.craque)).toBeTruthy(); mudou ||= cs.find((c) => c.id === 'SAN')!.craque !== 100; }
-    expect(mudou).toBe(true); expect(astros().length).toBeGreaterThan(5);
-  });
-  it('save antigo recebe os craques uma vez só', () => {
-    const c = nova(), velho = JSON.parse(JSON.stringify({ ...c, clubes: c.clubes.map((x) => ({ ...x, craque: 3 })) })); delete velho.craques;
-    const d = K.carreiraValida(velho)!; expect(ehCraque(d.clubes.find((x) => x.id === 'COR')!.craque)).toBe(true);
-    const e = { ...d, clubes: d.clubes.map((x) => ({ ...x, craque: 5 })) }; expect(K.carreiraValida(e)!.clubes.every((x) => x.craque === 5)).toBe(true);
-  });
-});
-
 describe('pênaltis', () => {
   const d = (nos: string, eles: string): Disputa => ({ comeca: 'nos', nos: [...nos].map((x) => x === 'o'), eles: [...eles].map((x) => x === 'o') });
   it('acaba quando não dá mais para alcançar, e depois da quinta decide par a par', () => {
@@ -125,16 +108,16 @@ describe('pênaltis', () => {
 });
 
 describe('playoffs da Série B', () => {
-  const tabela = (seed: number) => { const cs = novoMundo(new Rng(seed)); cs.filter((c) => c.div === 'B').forEach((c, i) => { c.v = 20 - i; c.j = 19; }); return cs; };
+  const tabela = () => { const cs = novoMundo(); cs.filter((c) => c.div === 'B').forEach((c, i) => { c.v = 20 - i; c.j = 19; }); return cs; };
   it('3º contra 6º e 4º contra 5º; empate na soma é de quem fez mais pontos', () => {
-    const cs = tabela(1), t = classificar(cs, 'B').map((c) => c.id), q = novoPlayoff(cs);
+    const cs = tabela(), t = classificar(cs, 'B').map((c) => c.id), q = novoPlayoff(cs);
     expect(q.chaves.map((k) => [k.melhor, k.pior])).toEqual([[t[2], t[5]], [t[3], t[4]]]);
     expect(quemSobe({ melhor: 'X', pior: 'Y', jogos: [[0, 2], [2, 0]] })).toBe('X'); expect(quemSobe({ melhor: 'X', pior: 'Y', jogos: [[0, 2], [1, 0]] })).toBe('Y');
     const meu = passarPlayoff(q, cs, new Rng(3), { chave: q.chaves[1]!, jogo: [4, 1] }); expect(soma(meu.chaves[1]!)).toEqual([4, 1]); expect(meu.chaves[0]!.jogos).toHaveLength(1);
   });
   it('sobem quatro da B: os dois primeiros e os dois dos playoffs', () => {
     for (let s = 0; s < 40; s++) {
-      const cs = tabela(s), t = classificar(cs, 'B').map((c) => c.id), rng = new Rng(s), v = simularPlayoffs(cs, rng), { sobem } = virarTemporada(cs, rng, v);
+      const cs = tabela(), t = classificar(cs, 'B').map((c) => c.id), rng = new Rng(s), v = simularPlayoffs(cs, rng), { sobem } = virarTemporada(cs, rng, v);
       expect(sobem.slice(0, 4).sort()).toEqual([t[0]!, t[1]!, ...v].sort());
       for (const d of ['A', 'B', 'C'] as const) expect(classificar(cs, d)).toHaveLength(d === 'C' ? 24 : 20);
     }

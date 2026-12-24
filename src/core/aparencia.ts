@@ -1,8 +1,8 @@
-import { ACESSORIOS, APARENCIA, BARBAS, BRINCOS, CABECAS, CAMISAS, COMPANHIAS, CORES_CABELO, CORTES, IDADE_NAMORO, LUXOS, MANGAS, METAIS, PULSOS, type Acessorio, type Aparencia, type Luxo } from '../data/aparencia';
+import { ACESSORIOS, APARENCIA, BARBAS, BRINCOS, CABECAS, CAMISAS, COMPANHIAS, CORES_CABELO, CORTES, IDADE_NAMORO, LUXOS, MANGAS, METAIS, OLHOS, PELES, PULSOS, SOBRANCELHAS, TATUAGENS, type Acessorio, type Aparencia, type Luxo } from '../data/aparencia';
 import type { Carreira } from './carreira';
 import { conferir } from './conquistas';
 
-const LISTAS = { corte: CORTES, barba: BARBAS, cabeca: CABECAS, brinco: BRINCOS, metal: METAIS, camisa: CAMISAS, manga: MANGAS, companhia: COMPANHIAS, pulso: PULSOS } as const;
+const LISTAS = { corte: CORTES, barba: BARBAS, cabeca: CABECAS, brinco: BRINCOS, metal: METAIS, camisa: CAMISAS, manga: MANGAS, companhia: COMPANHIAS, pulso: PULSOS, olhos: OLHOS, sobrancelha: SOBRANCELHAS, tatuagem: TATUAGENS } as const;
 
 /** Troca o que não existe pelo padrão: um visual estranho no save não pode travar a carreira. */
 export function aparenciaValida(x: unknown): Aparencia {
@@ -14,10 +14,10 @@ export function aparenciaValida(x: unknown): Aparencia {
 export const luxosValidos = (x: unknown): Luxo[] => (Array.isArray(x) ? [...new Set(x)].filter((k): k is Luxo => typeof k === 'string' && Object.hasOwn(LUXOS, k)) : []);
 
 const ehAcessorio = (x: unknown): x is Acessorio => typeof x === 'string' && Object.hasOwn(ACESSORIOS, x);
-const vestidos = (a: Aparencia): Acessorio[] => [a.cabeca, a.brinco, a.pulso].filter(ehAcessorio);
+const vestidos = (a: Aparencia): Acessorio[] => [a.cabeca, a.brinco, a.pulso, a.tatuagem].filter(ehAcessorio);
 /** Quem já usava quando era de graça continua dono. */
 export const acessoriosValidos = (x: unknown, a: Aparencia): Acessorio[] => [...new Set([...(Array.isArray(x) ? x.filter(ehAcessorio) : []), ...vestidos(a)])];
-export const mudarPele = (c: Carreira, pele: number): Carreira => (Number.isInteger(pele) && pele >= 0 && pele < 5 ? { ...c, pele } : c);
+export const mudarPele = (c: Carreira, pele: number): Carreira => (Number.isInteger(pele) && pele >= 0 && pele < PELES.length ? { ...c, pele } : c);
 
 export const podeNamorar = (c: Carreira) => c.idade >= IDADE_NAMORO;
 export function mudarVisual(c: Carreira, m: Partial<Aparencia>): Carreira {

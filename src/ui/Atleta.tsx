@@ -7,7 +7,7 @@ import { aluguelDaCasa } from '../core/patrimonio';
 import * as V from '../core/vida';
 import * as Tr from '../core/treino';
 import { CONQUISTAS, conquista, estrelas, type Conquista, type Familia, type Metal } from '../core/conquistas';
-import { CARROS, CASAS, MARCAS, REMEDIOS, type Remedio } from '../data/vida';
+import { CARROS, CASAS, MARCAS } from '../data/vida';
 import { clubeBase } from '../data/clubes';
 import { NOME_ATRIBUTO, TREINO_DE, dinheiro } from '../data/textos';
 import { Bem, Item } from './Bem';
@@ -15,6 +15,8 @@ import { luxo } from '../core/aparencia';
 import { LUXOS, type Luxo } from '../data/aparencia';
 import { Compra } from './Compra';
 import { Escudo } from './Escudo';
+import { SeloOverall } from './SeloOverall';
+import { Remedios } from './Desempenho';
 import { Icone } from './Icone';
 import * as C from './carreira';
 import * as L from './loja';
@@ -43,8 +45,8 @@ export function Semana() {
         return <button key={a} disabled={!V.pode(c, a)} className={feito ? 'feita' : ''} onClick={fazer}><Icone nome={icone} /><span><b>{nome}</b><small>{feito ? 'Feito nesta semana' : livres && !V.pode(c, a) ? (a === 'churrasco' && c.dinheiro < V.custoChurrasco(c) ? 'Falta dinheiro para a carne' : 'Cansado demais') : texto}</small></span></button>;
       })}
         {c.idade >= 18 && <button className={c.semana.feitas.includes('sair') ? 'feita' : ''} onClick={() => C.irAba('vida')}><Icone nome="coracao" /><span><b>{c.namoro ? `Sair com ${c.namoro.nome}` : 'Conhecer alguém'}</b><small>{c.semana.feitas.includes('sair') ? 'Feito nesta semana' : c.namoro ? `Afeto em ${Math.round(c.namoro.afeto)}%` : 'Estilo de vida e namoro'}</small></span><Icone nome="seta" /></button>}</div>
-      <div className="remedios">{(Object.keys(REMEDIOS) as Remedio[]).map((id) => { const r = REMEDIOS[id], usado = c.semana.remedios.includes(id); return (
-        <button key={id} disabled={usado || c.dinheiro < r.preco || c.energia >= 100} onClick={() => C.viver((x) => V.tomar(x, id), `${r.nome}: corpo novo.`)}><b>{r.nome}</b><small>{usado ? 'Usado' : `Recupera energia, ${dinheiro(r.preco)}`}</small></button>); })}</div>
+      <Remedios c={c} />
+      <button className="secundario" onClick={() => C.irAba('loja', 'performance')}>Ver itens de performance</button>
     </>
   );
 }
@@ -56,10 +58,10 @@ export const MOTIVO: Record<Exclude<V.Banco, null>, string> = {
 
 /** Um treino por atributo. O limite é a perna e o bolso. */
 export function Treinos() {
-  const c = useMinha(), preco = Tr.precoTreino(c), o = Tr.caminhoOverall(c.ficha);
+  const c = useMinha(), preco = Tr.precoTreino(c);
   return (
     <>
-      <div className="semana-topo"><h2>Treinos</h2><button className="selo-overall" onClick={() => C.explicarOverall()}>Overall <b>{o.hoje}</b></button></div>
+      <div className="semana-topo"><h2>Treinos</h2><SeloOverall c={c} /></div>
       <Barra rotulo="Energia" v={c.energia} />
       <p className="recado">Três tentativas. Quanto mais acertar, mais o atributo enche. {preco ? `O próximo treino custa ${dinheiro(preco)}.` : 'O primeiro da semana é de graça.'}</p>
       <ul className="atributos treinos">{K.ATRIBUTOS.map((k) => { const t = Tr.travaTreino(c, k); return (

@@ -302,13 +302,3 @@ Slovan Bratislava|SLO|Bratislava|7cc4ea|ffffff|liso|66|Eslováquia
 Sabah|SAB|Baku|2f9fdc|d3202e|metade|65|Azerbaijão`.split('\n').map((l) => { const c = ler(l); return { ...c, id: `EU:${c.sigla}`, pais: l.split('|')[7]! }; });
 /** Clubes das seis ligas na fase de liga de 2026/27. */
 export const EUROPA_2027: readonly string[] = ['ING.ARS', 'ING.AVL', 'ING.LIV', 'ING.MCI', 'ING.MUN', 'ESP.ATM', 'ESP.BAR', 'ESP.BET', 'ESP.RMA', 'ESP.VIL', 'ITA.COM', 'ITA.INT', 'ITA.NAP', 'ITA.ROM', 'ALE.BAY', 'ALE.DOR', 'ALE.RBL', 'ALE.STU', 'FRA.LEN', 'FRA.LIL', 'FRA.PSG', 'POR.POR', 'POR.SPO'];
-
-/** Goleadores comuns de cada país, inventados. A ordem não pode mudar: o save guarda a posição. */
-export const NOMES_EUROPA: Record<PaisEuropeu, string[]> = {
-  ING: ['Harris', 'Collins', 'Walsh', 'Mason', 'Doyle', 'Fletcher', 'Barnaby', 'Kirby'],
-  ESP: ['Paquito', 'Íker', 'Rubén', 'Chema', 'Asier', 'Quique', 'Joselu Jr.', 'Manu'],
-  ITA: ['Gigi', 'Totò', 'Beppe', 'Sandro', 'Pippo Jr.', 'Lele', 'Ciro II', 'Dino'],
-  ALE: ['Hansi', 'Uwe', 'Jürgen', 'Matze', 'Timo', 'Lukas', 'Kalle', 'Rudi'],
-  FRA: ['Lulu', 'Titi', 'Rémy', 'Bastien', 'Loïc', 'Gaston', 'Yann', 'Jojo'],
-  POR: ['Zé Tó', 'Nelinho', 'Quim', 'Tozé', 'Rui Pedro', 'Diogo', 'Chico', 'Vitinha II'],
-};

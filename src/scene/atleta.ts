@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { CORES_CABELO, type Aparencia } from '../data/aparencia';
+import { APARENCIA, OLHOS, CORES_CABELO, type Aparencia } from '../data/aparencia';
 import ARQUIVO from '../assets/atleta.bin?url';
 import type { Gesto, Pose, Visual } from './bonecos';
-import { Enfeites } from './enfeites';
+import { COBRE, VOLUME_DE, Enfeites } from './enfeites';
 import { CENTRO_CABECA, DESCANSO, ESCALA_CABECA, ESPELHO, OSSOS, PAI, PARTES, type Cabecalho, type Clipe, type ParteCorpo } from './ossos';
 
 /**
@@ -53,7 +53,7 @@ const COR = new THREE.Color();
 const LADO_NPC: Aparencia['corte'][] = ['degrade', 'black', 'baixo', 'cacheado', 'topete', 'lado', 'baixo', 'degrade', 'careca'];
 
 /** Cortes que crescem da própria cabeça: altura geral, topete e quanto pende para o lado (metros). */
-const PENTEADO: Partial<Record<Aparencia['corte'], readonly [number, number, number]>> = { degrade: [0.017, 0.006, 0], baixo: [0.006, 0, 0], topete: [0.014, 0.042, 0], lado: [0.019, 0.017, 0.5], cascao: [0.004, 0.026, 0], moicano: [0.004, 0, 0], militar: [0.003, 0, 0], risco: [0.017, 0.006, 0], social: [0.015, 0.012, 0.35], crop: [0.008, 0, 0], espetado: [0.006, 0, 0], samurai: [0.004, 0, 0], flattop: [0.004, 0, 0], twists: [0.004, 0, 0] };
+const PENTEADO: Partial<Record<Aparencia['corte'], readonly [number, number, number]>> = { degrade: [0.017, 0.006, 0], baixo: [0.006, 0, 0], topete: [0.014, 0.042, 0], lado: [0.019, 0.017, 0.5], cascao: [0.004, 0.026, 0], moicano: [0.004, 0, 0], tigela: [0.024, 0.004, 0], undercut: [0.02, 0.05, 0.45], emo: [0.024, 0.014, 0.95], militar: [0.003, 0, 0], risco: [0.017, 0.006, 0], social: [0.015, 0.012, 0.35], crop: [0.008, 0, 0], espetado: [0.006, 0, 0], samurai: [0.004, 0, 0], flattop: [0.004, 0, 0], twists: [0.004, 0, 0] };
 /** Barbas que saem do rosto. As outras são pintadas na pele. */
 const COM_VOLUME = new Set<Aparencia['barba']>(['longa', 'media', 'quadrada', 'cavalongo', 'bigodao', 'viking']), RENTE = new Set<Aparencia['corte']>(['degrade', 'moicano', 'topete', 'lado', 'cascao', 'risco', 'social', 'crop', 'espetado', 'samurai', 'flattop', 'twists', 'militar', 'meio']);
 /** Nos outros jogadores o cabelo cheio também sai da cabeça: mil vezes mais leve que mecha por mecha. */
@@ -79,7 +79,7 @@ class Ator {
   private malha: THREE.SkinnedMesh; private borda: THREE.SkinnedMesh; private geo = new THREE.BufferGeometry();
   /** Cabelo com volume, faixa e brinco: só o seu jogador tem. */
   private enf: Enfeites | null = null;
-  readonly uni = { uCor: { value: PARTES.map(() => new THREE.Color('#fff')) }, uFriso: { value: new THREE.Color('#fff') }, uFaixa: { value: new THREE.Color('#fff') }, uCabelo: { value: new THREE.Color('#111') }, uNumero: { value: null as THREE.Texture | null }, uRosto: { value: null as THREE.Texture | null }, uLuva: { value: 0 }, uPunho: { value: 0 }, uFrente: { value: 0 }, uPenteado: { value: new THREE.Vector3() } };
+  readonly uni = { uCor: { value: PARTES.map(() => new THREE.Color('#fff')) }, uFriso: { value: new THREE.Color('#fff') }, uFaixa: { value: new THREE.Color('#fff') }, uCabelo: { value: new THREE.Color('#111') }, uNumero: { value: null as THREE.Texture | null }, uRosto: { value: null as THREE.Texture | null }, uLuva: { value: 0 }, uPunho: { value: 0 }, uFrente: { value: 0 }, uPulseira: { value: new THREE.Color('#f3f3f3') }, uTatu: { value: new THREE.Vector3() }, uPenteado: { value: new THREE.Vector3() } };
   private numero = document.createElement('canvas'); private escrito = ''; private rosto: Rosto | null = null;
   /** O que está na tela, em rotações do mundo. */
   private mostra = new Corpo(); private velho = new Corpo(); private tipo = ''; private t = 9; private dura = 0.2;
@@ -105,17 +105,19 @@ class Ator {
   vestir(v: Visual, numero: number, corNumero: string, a: Aparencia | null, nivel: number): void {
     this.visual = { v, numero, corNumero, a };
     const h = (numero * 7 + v.pele.charCodeAt(2) + v.cabelo.charCodeAt(3)) >>> 0;
-    const ap: Aparencia = a ?? { corte: v.luva ? 'degrade' : LADO_NPC[h % LADO_NPC.length]!, cor: Math.max(0, CORES_CABELO.findIndex((c) => c[1] === (v.cabelo === '#1b1512' ? '#17110e' : v.cabelo))), barba: (['sem', 'rala', 'cheia', 'cavanhaque', 'sem'] as const)[h % 5]!, cabeca: 'nada', brinco: 'sem', metal: 'ouro', camisa: 'fora', manga: v.luva ? 'comprida' : 'curta', companhia: 'ninguem', pulso: 'livre' };
+    const ap: Aparencia = a ? { ...a, corte: VOLUME_DE[a.corte] ?? a.corte } : { ...APARENCIA, corte: v.luva ? 'degrade' : LADO_NPC[h % LADO_NPC.length]!, cor: Math.max(0, CORES_CABELO.findIndex((c) => c[1] === (v.cabelo === '#1b1512' ? '#17110e' : v.cabelo))), barba: (['sem', 'rala', 'cheia', 'cavanhaque', 'sem'] as const)[h % 5]!, cabeca: 'nada', brinco: 'sem', metal: 'ouro', camisa: 'fora', manga: v.luva ? 'comprida' : 'curta', companhia: 'ninguem', pulso: 'livre' };
     const nv = this.pac.niveis[nivel]!;
     for (const [k, at] of Object.entries(nv.geo.attributes)) this.geo.setAttribute(k, at);
     this.geo.setIndex(indices(nv, ap.camisa === 'dentro'));
     const cor = CORES_CABELO[ap.cor]![1], c = this.uni.uCor.value, por = (p: ParteCorpo, x: string) => c[PARTES.indexOf(p)]!.set(x);
     por('pele', ap.manga === 'comprida' ? v.camisa : v.pele); por('cabeca', v.pele); por('mao', v.luva ?? (ap.pulso === 'luvas' ? '#23262f' : v.pele)); por('camisa', v.camisa); por('camisaDentro', v.camisa); por('gola', corNumero); por('calcao', v.calcao); por('meia', v.meiao); por('chuteira', v.chuteira);
     por('sola', new THREE.Color(v.chuteira).getHSL({ h: 0, s: 0, l: 0 }).l > 0.6 ? '#2a2f3c' : '#f3f0e4');
-    this.uni.uFriso.value.set(corNumero); this.uni.uFaixa.value.set(v.pele); this.uni.uCabelo.value.set(cor); this.uni.uLuva.value = v.luva ? 0.011 : ap.pulso === 'luvas' ? 0.003 : 0; this.uni.uPunho.value = (ap.manga === 'comprida' ? -1 : 1) * (ap.pulso === 'munhequeira' ? 2 : 1) * (ap.manga === 'comprida' || ap.pulso === 'munhequeira' ? 1 : 0);
-    if (a) (this.enf ??= this.enfeitar()).vestir({ ...ap, barba: COM_VOLUME.has(ap.barba) ? ap.barba : 'sem', camisa: 'dentro', manga: 'curta', pulso: 'livre' }, v.camisa, v.pele, true); else this.enf?.vestir(null);
-    this.uni.uPenteado.value.set(...(ap.cabeca === 'bandana' ? ([0, 0, 0] as const) : (a ? PENTEADO : VOLUME_NPC)[ap.corte] ?? PENTEADO[ap.corte] ?? ([0, 0, 0] as const)));
-    this.pintarNumero(numero, corNumero, v.camisa); this.porRosto(ap, v.pele, cor, nivel ? 0.5 : 1);
+    this.uni.uFriso.value.set(corNumero); this.uni.uFaixa.value.set(v.pele); this.uni.uCabelo.value.set(cor); this.uni.uLuva.value = v.luva ? 0.011 : ap.pulso === 'luvas' ? 0.003 : 0; this.uni.uPunho.value = (ap.manga === 'comprida' ? -1 : 1) * (ap.pulso === 'fitas' ? 3 : ap.pulso === 'munhequeira' || ap.pulso === 'escura' ? 2 : 1) * (ap.manga === 'comprida' || ['munhequeira', 'escura', 'fitas'].includes(ap.pulso) ? 1 : 0);
+    this.uni.uPulseira.value.set(ap.pulso === 'escura' ? '#23262f' : '#f3f3f3');
+    const t = ap.tatuagem, bracos = ap.manga === 'curta'; this.uni.uTatu.value.set(Number(bracos && (t === 'braco' || t === 'bracos' || t === 'fechado')), Number(bracos && (t === 'bracos' || t === 'fechado')), Number(t === 'perna' || t === 'fechado'));
+    if (a) (this.enf ??= this.enfeitar()).vestir({ ...ap, corte: a.corte, barba: COM_VOLUME.has(ap.barba) ? ap.barba : 'sem', camisa: 'dentro', manga: 'curta', pulso: 'livre' }, v.camisa, v.pele, true); else this.enf?.vestir(null);
+    this.uni.uPenteado.value.set(...(COBRE.has(ap.cabeca) ? ([0, 0, 0] as const) : (a ? PENTEADO : VOLUME_NPC)[a?.corte ?? ap.corte] ?? (a ? PENTEADO : VOLUME_NPC)[ap.corte] ?? PENTEADO[ap.corte] ?? ([0, 0, 0] as const)));
+    this.pintarNumero(numero, corNumero, v.camisa); this.porRosto({ ...ap, corte: a?.corte ?? ap.corte }, v.pele, cor, nivel ? 0.5 : 1);
   }
   private pintarNumero(n: number, cor: string, fundo: string): void {
     const chave = n + cor + fundo; if (chave === this.escrito) return; this.escrito = chave;
@@ -124,7 +126,7 @@ class Ator {
   }
   /** Pintar um rosto custa caro: cada um é feito uma vez e serve a todos que têm a mesma cara. */
   private porRosto(a: Aparencia, pele: string, cabelo: string, escala: number): void {
-    const chave = [a.corte, a.barba, pele, cabelo, escala].join();
+    const chave = [a.corte, a.barba, a.olhos, a.sobrancelha, a.cabeca === 'mascara', a.tatuagem === 'pescoco' || a.tatuagem === 'fechado', pele, cabelo, escala].join();
     let r = ROSTOS.get(chave);
     if (!r) {
       const c = document.createElement('canvas'); c.width = 1024 * escala; c.height = 512 * escala; this.pintarRosto(c, escala, a, pele, cabelo);
@@ -142,9 +144,13 @@ class Ator {
     // Cabelo rente: entradas na testa, costeleta e nuca.
     if (a.corte !== 'careca') {
       const lado = (s: number): [number, number][] => [[s * 14, 0.082], [s * 34, 0.088], [s * 46, 0.066], [s * 56, 0.05], [s * 62, 0.012], [s * 70, -0.03], [s * 78, -0.024], [s * 84, 0.022], [s * 108, 0.03], [s * 118, -0.03], [s * 135, -0.075], [s * 200, -0.082]];
-      const linha: [number, number][] = [...lado(-1).reverse(), ...lado(1), [200, 0.2], [-200, 0.2]], rente = RENTE.has(a.corte);
+      const linha: [number, number][] = [...lado(-1).reverse(), ...lado(1), [200, 0.2], [-200, 0.2]], rente = RENTE.has(VOLUME_DE[a.corte] ?? a.corte);
       forma(cabelo, linha, rente ? 0.55 : 0.94, 1.5);
       if (rente) forma(cabelo, linha.map(([g, y]) => [g, Math.max(y, Math.abs(g) < 50 ? y : 0.05)]), a.corte === 'militar' ? 0.5 : 0.96, 7);
+      const riscar = (cor: string, l: number, linhas: readonly (readonly [number, number])[][]) => { x.strokeStyle = cor; x.lineWidth = l; for (const q of linhas) { x.beginPath(); q.forEach(([g, y], i) => (i ? x.lineTo(X(g), Y(y)) : x.moveTo(X(g), Y(y)))); x.stroke(); } };
+      if (a.corte === 'listras') for (const s of [-1, 1]) riscar(tom(pele, 0.04), 5, [0.03, 0.05, 0.07].map((y) => [[s * 62, y], [s * 118, y + 0.03]]));
+      if (a.corte === 'raio') for (const s of [-1, 1]) riscar('#fff6e0', 7, [[[s * 84, 0.095], [s * 72, 0.062], [s * 94, 0.058], [s * 80, 0.022]]]);
+      if (a.corte === 'ondas') riscar(tom(cabelo, 0.16), 4, [0.1, 0.122, 0.144].map((y) => Array.from({ length: 49 }, (_, i) => [i * 7.5 - 180, y + Math.sin(i * 1.1) * 0.006] as const)));
       if (a.corte === 'risco') { x.strokeStyle = tom(pele, 0.04); x.lineWidth = 6; for (const [de, ate] of [[0.058, 0.088], [0.036, 0.066]] as const) { x.beginPath(); x.moveTo(X(62), Y(de)); x.lineTo(X(112), Y(ate)); x.stroke(); } }
     }
     const mandibula = (s: number): [number, number][] => [[s * 74, -0.02], [s * 66, -0.05], [s * 52, -0.066], [s * 34, -0.06], [s * 20, -0.052]], boca: [number, number][] = [[-20, -0.052], [-10, -0.05], [0, -0.054], [10, -0.05], [20, -0.052]];
@@ -169,12 +175,23 @@ class Ator {
       // Olho de gente: órbita sombreada, amêndoa, íris cortada pela pálpebra.
       forma(tom(pele, -0.09), Array.from({ length: 14 }, (_, i) => [s * 22 + Math.cos(i * 0.4488) * 12, 0.012 + Math.sin(i * 0.4488) * 0.024] as [number, number]), 0.55, 6);
       const fora = s > 0 ? 0 : 5, dentro = 5 - fora, olho = () => { x.beginPath(); x.moveTo(cx - 29, cy + dentro); x.quadraticCurveTo(cx - 2, cy - 31, cx + 29, cy + fora); x.quadraticCurveTo(cx, cy + 24, cx - 29, cy + dentro); x.closePath(); }, bola = (cor: string, dx: number, dy: number, raio: number) => { x.fillStyle = cor; x.beginPath(); x.arc(cx + dx, cy + dy, raio, 0, 7); x.fill(); };
-      x.save(); olho(); x.clip(); x.fillStyle = '#f4efe6'; x.fillRect(cx - 40, cy - 40, 80, 80); bola('#3b2314', -s, -1, 14.5); bola('#0c0b10', -s, -1, 7.5); bola('#ffffff', -s - 4, -5, 3.2); x.fillStyle = 'rgb(20 10 10 / .28)'; x.fillRect(cx - 40, cy - 28, 80, 16); x.restore();
+      x.save(); olho(); x.clip(); x.fillStyle = '#f4efe6'; x.fillRect(cx - 40, cy - 40, 80, 80); bola(OLHOS[a.olhos], -s, -1, 14.5); bola('#0c0b10', -s, -1, 7.5); bola('#ffffff', -s - 4, -5, 3.2); x.fillStyle = 'rgb(20 10 10 / .28)'; x.fillRect(cx - 40, cy - 28, 80, 16); x.restore();
       x.strokeStyle = '#17110f'; x.lineWidth = 5; x.beginPath(); x.moveTo(cx - 30, cy + dentro); x.quadraticCurveTo(cx - 2, cy - 32, cx + 30, cy + fora); x.stroke();
       x.strokeStyle = tom(pele, -0.13); x.lineWidth = 2.5; x.beginPath(); x.moveTo(cx - 25, cy + 8); x.quadraticCurveTo(cx, cy + 25, cx + 25, cy + 8); x.stroke();
       forma(COR.set(cabelo).getHSL({ h: 0, s: 0, l: 0 }).l > 0.45 ? tom(cabelo, -0.22) : cabelo, [[s * 11, 0.041], [s * 11, 0.051], [s * 24, 0.059], [s * 32, 0.054], [s * 38, 0.042], [s * 31, 0.047], [s * 24, 0.049]], 0.92, 1);
+      if (a.sobrancelha === 'grossa') forma(cabelo, [[s * 10, 0.036], [s * 10, 0.055], [s * 24, 0.064], [s * 33, 0.058], [s * 40, 0.04], [s * 31, 0.044], [s * 24, 0.045]], 0.92, 1);
+      if (a.sobrancelha === 'fina') forma(pele, [[s * 9, 0.034], [s * 9, 0.046], [s * 24, 0.054], [s * 33, 0.05], [s * 40, 0.04], [s * 31, 0.04], [s * 24, 0.043]], 1, 1);
+      if (a.sobrancelha === 'risco' && s < 0) { x.strokeStyle = pele; x.lineWidth = 6; for (const g of [27, 33]) { x.beginPath(); x.moveTo(X(-g), Y(0.066)); x.lineTo(X(-g + 3), Y(0.036)); x.stroke(); } }
+      if (a.tatuagem === 'pescoco' || a.tatuagem === 'fechado') { x.strokeStyle = 'rgb(22 32 54 / .92)'; x.lineWidth = 9; for (const y of [-0.13, -0.15, -0.17]) { x.beginPath(); for (let i = 0; i < 9; i++) x[i ? 'lineTo' : 'moveTo'](X(s * (38 + i * 13)), Y(y + (i % 2) * 0.012)); x.stroke(); } }
       // Sombra do lado e da aba do nariz.
       forma(tom(pele, -0.1), [[s * 4, 0.03], [s * 9, 0.02], [s * 10, -0.03], [s * 6, -0.03]], 0.4, 5); forma(tom(pele, -0.2), [[s * 3, -0.049], [s * 8, -0.046], [s * 8, -0.052], [s * 3, -0.054]], 0.8, 1.5);
+    }
+    // Máscara de proteção, com os olhos vazados.
+    if (a.cabeca === 'mascara') {
+      const volta = [[-66, 0.03], [-40, 0.056], [0, 0.046], [40, 0.056], [66, 0.03], [58, -0.03], [34, -0.044], [14, -0.026], [0, -0.004], [-14, -0.026], [-34, -0.044], [-58, -0.03]] as const;
+      x.fillStyle = '#1b1e27'; x.beginPath(); volta.forEach(([g, y], i) => (i ? x.lineTo(X(g), Y(y)) : x.moveTo(X(g), Y(y)))); x.closePath();
+      for (const s of [-1, 1]) { x.moveTo(X(s * 23) + 40, Y(0.004)); x.ellipse(X(s * 23), Y(0.004), 40, 26, 0, 0, 7); }
+      x.fill('evenodd'); x.fillRect(X(-120), Y(0.034), X(-60) - X(-120), 12); x.fillRect(X(60), Y(0.034), X(120) - X(60), 12);
     }
   }
 
@@ -291,10 +308,13 @@ function material(g: THREE.Texture, u: Ator['uni']): THREE.Material {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 extra; varying vec4 vEx; varying vec3 vRe; varying vec3 vNr;' + CRESCE)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvEx = vec4(extra.x, extra.yz / 255., 0.); vRe = position; vNr = normal; transformed += cresce(extra.x);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec4 vEx; varying vec3 vRe; varying vec3 vNr; uniform vec3 uCor[${PARTES.length}]; uniform vec3 uFriso; uniform vec3 uFaixa; uniform vec3 uCabelo; uniform sampler2D uNumero; uniform sampler2D uRosto; uniform float uPunho; uniform float uFrente;`)
+varying vec4 vEx; varying vec3 vRe; varying vec3 vNr; uniform vec3 uCor[${PARTES.length}]; uniform vec3 uFriso; uniform vec3 uFaixa; uniform vec3 uCabelo; uniform sampler2D uNumero; uniform sampler2D uRosto; uniform float uPunho; uniform float uFrente; uniform vec3 uPulseira; uniform vec3 uTatu;`)
       .replace('#include <map_fragment>', `
 int zona = int(vEx.x + .5); vec3 tinta = uCor[zona]; float f = vEx.y * .1;
-if (zona == 0) { if (vRe.y < .9 && abs(vRe.x) < .24) tinta = uFaixa; else if (abs(uPunho) > 1.5 && abs(vRe.x) > .435 && abs(vRe.x) < .475) tinta = vec3(.95); }
+if (zona == 0) { if (vRe.y < .9 && abs(vRe.x) < .24) tinta = uFaixa; else if (abs(uPunho) > 1.5 && abs(vRe.x) > .435 && abs(vRe.x) < .475) tinta = abs(uPunho) > 2.5 ? (abs(vRe.x) < .448 ? vec3(.9, .04, .03) : abs(vRe.x) < .461 ? vec3(1., .58, .02) : vec3(.01, .45, .1)) : uPulseira;
+  if ((vRe.y < .9 && abs(vRe.x) < .24) ? uTatu.z > .5 : (vRe.x > 0. ? uTatu.x > .5 : uTatu.y > .5) && abs(vRe.x) > .26 && abs(vRe.x) < .54 && !(abs(uPunho) > 1.5 && abs(vRe.x) > .435 && abs(vRe.x) < .475)) {
+    bool pe = vRe.y < .9 && abs(vRe.x) < .24; float eixo = pe ? vRe.y * 30. : abs(vRe.x) * 34., volta = pe ? atan(vRe.x - sign(vRe.x) * .1, vRe.z) : atan(vRe.y - 1.4, vRe.z);
+    float w = fract(eixo + .32 * sin(volta * 4.) * step(.5, fract(eixo * .5))); tinta = mix(tinta, vec3(.012, .022, .06), .72 * step(.42, w)); } }
 if (zona == 1) { vec2 uv = vec2(.5 + atan(vRe.x, -(vRe.z + .002)) / 6.28318, .5 + (vRe.y - ${CENTRO_CABECA[1]}) / ${(0.36 * ESCALA_CABECA).toFixed(4)}); vec4 r = textureLod(uRosto, uv, max(0., log2(length(fwidth(vRe)) * 1100.))); tinta = mix(tinta, r.rgb, r.a); }
 if (zona == 3 || zona == 4) { float gl = 1.505 - .24 * max(0., -vRe.z) - vRe.y;
   if (vRe.y > 1.15 && f < .015 && abs(vRe.x) > .2 && uPunho > -.5) tinta = uFriso; if (abs(vRe.x) < .13) tinta = mix(uFriso, tinta, smoothstep(.0095, .0105, gl));
@@ -315,7 +335,7 @@ diffuseColor.rgb *= tinta; float sombra = vEx.z;`)
 reflectedLight.indirectDiffuse *= mix(.45, 1., sombra); reflectedLight.directDiffuse *= mix(.6, 1., sombra);
 float beira = pow(1. - max(0., dot(normalize(vViewPosition), normal)), 3.); reflectedLight.directDiffuse += diffuseColor.rgb * beira * .55 * max(0., normal.y * .6 + .5);`);
   };
-  m.customProgramCacheKey = () => 'atleta-novo';
+  m.customProgramCacheKey = () => 'atleta-novo-2';
   return m;
 }
 /** Luva e cabelo curto engrossam a malha ao longo da normal, igual no corpo e no contorno. */

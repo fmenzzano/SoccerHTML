@@ -11,7 +11,7 @@ export type TipoPremio = keyof typeof FATIA;
 export interface Premio { tipo: TipoPremio; valor: number }
 export const valorPremio = (tipo: TipoPremio, div: Divisao, clube: string) => Math.round((PREMIO[div] * FATIA[tipo] * PAISES[paisDe(clube)].salario) / 10) * 10;
 
-/** `craque` é o número do goleador do clube; quem é você vem com `eu`. */
+/** `craque` é o número do jogador; quem é você vem com `eu`. */
 export interface Lider { craque: number; id: string; v: number; eu: boolean }
 /** Quem não joga ao menos metade das rodadas não concorre a melhor do campeonato. */
 export const MINIMO_JOGOS = 0.5;
@@ -35,7 +35,7 @@ const ordenar = (l: Lider[]) => l.sort((a, b) => b.v - a.v || Number(b.eu) - Num
 const daDivisao = (c: Carreira, div: Divisao) => c.clubes.filter((x) => x.div === div);
 const souDaqui = (c: Carreira, div: Divisao) => c.clubes.find((x) => x.id === c.clube)?.div === div;
 export function artilharia(c: Carreira, div: Divisao): Lider[] {
-  return ordenar([...daDivisao(c, div).map((x) => ({ craque: x.craque, id: x.id, v: x.gols, eu: false })), ...(souDaqui(c, div) ? [{ craque: 0, id: c.clube, v: naLiga(c).gols, eu: true }] : [])]);
+  return ordenar([...daDivisao(c, div).flatMap((x) => x.elenco.filter((j) => j[2] > 0).map((j) => ({ craque: j[0], id: x.id, v: j[2], eu: false }))), ...(souDaqui(c, div) ? [{ craque: 0, id: c.clube, v: naLiga(c).gols, eu: true }] : [])]);
 }
 /** Dá para concorrer a melhor do campeonato? */
 export function concorre(c: Carreira): boolean { const { jogos } = naLiga(c); return jogos > 0 && jogos >= c.rodada * MINIMO_JOGOS; }

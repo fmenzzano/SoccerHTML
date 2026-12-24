@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import * as K from '../core/carreira';
 import { comprarAcessorio, luxo, mudarPele, mudarVisual, podeNamorar } from '../core/aparencia';
-import { ACESSORIOS, BRINCOS, CABECAS, CAMISAS, COMPANHIAS, CORES_CABELO, IDADE_NAMORO, LUXOS, MANGAS, METAIS, NOMES_METAL, PULSOS, TIPOS_BARBA, TIPOS_CORTE, type Acessorio, type Aparencia, type Luxo } from '../data/aparencia';
+import { ACESSORIOS, BRINCOS, CABECAS, CAMISAS, COMPANHIAS, CORES_CABELO, IDADE_NAMORO, LUXOS, MANGAS, METAIS, NOMES_METAL, NOMES_OLHO, OLHOS, ORDEM_PELES, PELES, PULSOS, SOBRANCELHAS, TATUAGENS, TIPOS_BARBA, TIPOS_CORTE, type Acessorio, type Aparencia, type Luxo } from '../data/aparencia';
 import { chuteira } from '../data/chuteiras';
 import { Busto, Par, Pessoa } from './Avatar';
 import { Desenho, ITEM } from './Bem';
 import { Compra } from './Compra';
 import { dinheiro } from '../data/textos';
-import { PELES } from '../scene/palco';
 import * as C from './carreira';
 import * as L from './loja';
 
@@ -33,15 +32,15 @@ export function Foto({ c }: { c: K.Carreira }) {
   );
 }
 
-type Campo = Exclude<keyof Aparencia, 'cor' | 'metal'>;
+type Campo = Exclude<keyof Aparencia, 'cor' | 'metal' | 'olhos'>;
 const GRUPOS: { nome: string; campos: [Campo, string, Record<string, string>][] }[] = [
   { nome: 'Cabelo', campos: Object.entries(TIPOS_CORTE).map(([n, v]) => ['corte', n, v]) },
-  { nome: 'Rosto', campos: Object.entries(TIPOS_BARBA).map(([n, v]) => ['barba', `Barba ${n.toLowerCase()}`, v]) },
-  { nome: 'Acessórios', campos: [['cabeca', 'Na cabeça', CABECAS], ['brinco', 'Brinco', BRINCOS], ['pulso', 'Nas mãos', PULSOS]] },
+  { nome: 'Rosto', campos: [['sobrancelha', 'Sobrancelha', SOBRANCELHAS], ...Object.entries(TIPOS_BARBA).map(([n, v]) => ['barba', `Barba ${n.toLowerCase()}`, v] as [Campo, string, Record<string, string>])] },
+  { nome: 'Acessórios', campos: [['cabeca', 'Na cabeça', CABECAS], ['brinco', 'Brinco', BRINCOS], ['pulso', 'Nas mãos', PULSOS], ['tatuagem', 'Tatuagem', TATUAGENS]] },
   { nome: 'Uniforme', campos: [['camisa', 'Camisa', CAMISAS], ['manga', 'Manga', MANGAS]] },
   { nome: 'Vida', campos: [['companhia', 'Companhia', COMPANHIAS]] },
 ];
-const JANELA: Partial<Record<Campo, string>> = { barba: '24 14 52 76', brinco: '14 22 44 44', pulso: '4 88 92 42', camisa: '8 52 84 100', manga: '8 52 84 100' };
+const JANELA: Partial<Record<Campo, string>> = { barba: '24 14 52 76', brinco: '14 22 44 44', pulso: '4 88 92 42', sobrancelha: '28 16 44 44', tatuagem: '6 46 88 112', camisa: '8 52 84 100', manga: '8 52 84 100' };
 const acessorio = (v: string): Acessorio | null => (Object.hasOwn(ACESSORIOS, v) ? (v as Acessorio) : null);
 
 export function Visual() {
@@ -52,7 +51,7 @@ export function Visual() {
     <>
       <div className={`provador ${inteiro ? 'inteiro' : ''}`}>{q.nome === 'Vida' ? <Foto c={c} /> : inteiro ? <svg viewBox="-10 -14 120 216" aria-hidden="true"><Pessoa {...r} /></svg> : <Busto {...r} />}</div>
       <div className="grupo cinco abas-visual">{GRUPOS.map((x, i) => <button key={x.nome} aria-pressed={i === g} onClick={() => setG(i)}><b>{x.nome}</b></button>)}</div>
-      {q.nome === 'Rosto' && <section><h2>Tom de pele</h2><div className="tons">{PELES.map((p, i) => <button key={p} aria-pressed={c.pele === i} aria-label={`Tom ${i + 1}`} style={{ background: p }} onClick={() => C.viver((x) => mudarPele(x, i), '')} />)}</div></section>}
+      {q.nome === 'Rosto' && <section><h2>Tom de pele</h2><div className="tons">{ORDEM_PELES.map((i, n) => <button key={i} aria-pressed={c.pele === i} aria-label={`Tom ${n + 1}`} style={{ background: PELES[i] }} onClick={() => C.viver((x) => mudarPele(x, i), '')} />)}</div><h2>Cor dos olhos</h2><div className="tons">{(Object.keys(OLHOS) as (keyof typeof OLHOS)[]).map((k) => <button key={k} aria-pressed={a.olhos === k} aria-label={`Olhos: ${NOMES_OLHO[k]}`} style={{ background: OLHOS[k] }} onClick={() => mudar({ olhos: k })} />)}</div></section>}
       {q.nome === 'Cabelo' && <section><h2>Cor do cabelo e da barba</h2><div className="tons cabelos">{CORES_CABELO.map(([n, cor], i) => <button key={n} aria-pressed={a.cor === i} aria-label={n} style={{ background: cor }} onClick={() => mudar({ cor: i })} />)}</div></section>}
       {q.campos.map(([k, titulo, opcoes]) => k === 'companhia' ? <section key={titulo}><h2>{titulo}</h2><p>{c.namoro ? `${c.namoro.nome} aparece na foto com você.` : podeNamorar(c) ? 'Por enquanto, você está sozinho na foto.' : `Namoro só a partir dos ${IDADE_NAMORO} anos. Você tem ${c.idade}.`}</p><button className="secundario" onClick={() => C.irAba('vida')}>Estilo de vida e namoro</button></section>
         : <section key={titulo}><h2>{titulo}</h2><div className="vitrine">{Object.entries(opcoes).map(([v, n]) => {

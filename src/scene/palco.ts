@@ -10,7 +10,7 @@ import { companheiroEm, impedido, lancarPasse, linhaImpedimento, mandarCorrer, s
 import { DRIBLES, bolaNaFinta, depoisDoDrible, janelaDrible, ladoDaSaida, sabe, type NomeDrible } from '../core/drible';
 import type { Atributos, Comando, Evento, Resultado, Situacao } from '../core/tipos';
 import { som, vibrar } from '../audio/som';
-import { CORES_CABELO, type Aparencia } from '../data/aparencia';
+import { PELES, CORES_CABELO, type Aparencia } from '../data/aparencia';
 import { Elenco, novaPose, poseChute, poseComemora, poseCorrida, poseGoleiro, poseLamento, poseMarcador, poseParado, misturar, type Visual } from './bonecos';
 import { ElencoNovo, type Pacote } from './atleta';
 import { Anel, Confete, Previa, Rastro, criarBola } from './efeitos';
@@ -45,7 +45,6 @@ const UNIFORMES: { camisa: string; calcao: string; meiao: string; numero: string
 ];
 const INSTANCIADO: Partial<Record<Aparencia['corte'], number>> = { baixo: 0 };
 const doVisual = (a?: Aparencia): Partial<Visual> => (a ? { cabelo: CORES_CABELO[a.cor]![1], corte: INSTANCIADO[a.corte] ?? -1 } : {});
-export const PELES = ['#f0c39c', '#d59a6c', '#a86b42', '#7a4a2c', '#52301d'];
 const CABELOS = ['#1b1512', '#3a2417', '#1b1512', '#8a5a2b', '#d8b25a'];
 const ATLETA: Visual = { camisa: '#ffc91f', calcao: '#123c8c', meiao: '#ffffff', pele: '#8f5a38', cabelo: '#17110e', chuteira: '#ff5a36', corte: 1 };
 const JUNTAS_POSE = ['pelve', 'peito', 'cabeca', 'maoE', 'maoD', 'peE', 'peD', 'frente'] as const;

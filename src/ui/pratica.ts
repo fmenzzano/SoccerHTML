@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { Aparencia } from '../data/aparencia';
 import { CHUTEIRAS } from '../data/chuteiras';
-import { PELES } from '../scene/palco';
+import { PELES } from '../data/aparencia';
 import * as K from '../core/carreira';
 import { TUTORIAL, pratica } from '../data/situacoes';
 import { aplicarLance, avancar, etapasDe, novaPartida, situacaoDaChance, type Disputa, type Partida } from '../core/partida';
