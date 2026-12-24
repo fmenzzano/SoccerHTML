@@ -97,7 +97,9 @@ export const PADRAO = {
     minimo: 3.4,
     maximo: 9.5,
     ritmo: { poupar: 0.68, normal: 1, tudo: 1.25 },
-    gasto: { poupar: 0.13, normal: 0.25, tudo: 0.42 },
+    gasto: { poupar: 0.1, normal: 0.27, tudo: 0.55 },
+    /** Energia de cada lance seu, e quantos costumam vir por minuto (para a previsão na tela). */
+    gastoLance: 0.8, lancesMinuto: 0.045,
     /** Atacar cansa mais e abre a defesa. */
     esforco: { recuado: 0.88, meio: 1, avancado: 1.12 },
     exposicao: { recuado: 0.78, meio: 1, avancado: 1.22 },

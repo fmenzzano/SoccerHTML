@@ -24,7 +24,7 @@ export const MARCAS = ['Guaraná Tribo', 'Tintas Arara', 'Pão do Zé', 'Rádio 
 
 /** `opcoes[0]` é a certa; a ordem na tela é sorteada. */
 export interface Pergunta { fala: string; opcoes: [string, string, string]; certo: string; errado: string }
-export const PERGUNTAS: Record<'tecnico' | 'churrasco' | 'evento', Pergunta[]> = {
+export const PERGUNTAS: Record<'tecnico' | 'churrasco', Pergunta[]> = {
   tecnico: [
     { fala: 'Ganhando de 1 a 0, faltam cinco minutos. O que você faz?', opcoes: ['Seguro a bola no campo deles', 'Arrisco de longe', 'Chamo o time todo para o ataque'], certo: 'Isso. Jogo ganho se protege com a bola.', errado: 'Assim você devolve a bola para eles.' },
     { fala: 'O zagueiro deles é lento. Por onde a gente ataca?', opcoes: ['Lançamento nas costas dele', 'Toque de lado no meio', 'Cruzamento alto nele'], certo: 'Exato. Faz ele correr para trás.', errado: 'Ele adora jogo parado. Era para fazer correr.' },
@@ -51,26 +51,50 @@ export const PERGUNTAS: Record<'tecnico' | 'churrasco' | 'evento', Pergunta[]> =
     { fala: 'Um companheiro vai ser pai nesta semana.', opcoes: ['Combino a comemoração do gol', 'Pergunto se ele vai jogar cansado', 'Nem comento'], certo: 'Já tem coreografia ensaiada.', errado: 'Ele esperava um abraço.' },
     { fala: 'Alguém quer postar um vídeo da festa.', opcoes: ['Só se todo mundo topar', 'Posta logo', 'Faço uma transmissão ao vivo'], certo: 'Respeito ao grupo sempre conta.', errado: 'Teve gente que não gostou.' },
   ],
-  evento: [
-    { fala: 'Em que ano o Brasil ganhou a primeira Copa do Mundo?', opcoes: ['1958', '1950', '1962'], certo: 'O avô dele estava ouvindo no rádio!', errado: 'Foi em 1958, na Suécia.' },
+};
+
+/** Quiz da torcida: um de cada lista por semana, do mais fácil ao mais novo. As de `hoje` contam fatos de 2026. */
+export const QUIZ: Record<'facil' | 'clubes' | 'hoje', Pergunta[]> = {
+  facil: [
+    { fala: 'Quantas Copas do Mundo o Brasil já ganhou?', opcoes: ['Cinco', 'Quatro', 'Seis'], certo: 'Penta!', errado: 'São cinco.' },
+    { fala: 'Por qual clube Pelé fez história no Brasil?', opcoes: ['Santos', 'Palmeiras', 'Vasco'], certo: 'O Rei e a camisa branca.', errado: 'Foi no Santos.' },
+    { fala: 'Zico é o maior ídolo de qual clube?', opcoes: ['Flamengo', 'Fluminense', 'Botafogo'], certo: 'O Galinho agradece.', errado: 'Do Flamengo.' },
     { fala: 'Quem fez os dois gols do Brasil na final de 2002?', opcoes: ['Ronaldo', 'Rivaldo', 'Ronaldinho'], certo: 'E com aquele cabelo!', errado: 'Foi o Ronaldo, os dois.' },
+    { fala: 'Que país ganhou a Copa de 2022?', opcoes: ['Argentina', 'França', 'Croácia'], certo: 'Nos pênaltis, e que final!', errado: 'Foi a Argentina.' },
+    { fala: 'Quantos jogadores cada time coloca em campo?', opcoes: ['Onze', 'Dez', 'Doze'], certo: 'Contando o goleiro.', errado: 'São onze.' },
+    { fala: 'Que cartão expulsa o jogador na hora?', opcoes: ['Vermelho', 'Amarelo', 'Azul'], certo: 'Direto para o chuveiro.', errado: 'É o vermelho.' },
+    { fala: 'Quem é a brasileira eleita seis vezes a melhor do mundo?', opcoes: ['Marta', 'Formiga', 'Cristiane'], certo: 'Rainha é rainha.', errado: 'É a Marta.' },
     { fala: 'Que país ganhou a Copa de 2014, no Brasil?', opcoes: ['Alemanha', 'Argentina', 'Espanha'], certo: 'Dói, mas está certo.', errado: 'Foi a Alemanha.' },
-    { fala: 'Quem ganhou a Copa de 2022?', opcoes: ['Argentina', 'França', 'Croácia'], certo: 'Nos pênaltis, e que final!', errado: 'Foi a Argentina, nos pênaltis.' },
-    { fala: 'Onde foi a primeira Copa do Mundo, em 1930?', opcoes: ['Uruguai', 'Itália', 'Brasil'], certo: 'Você entende de história!', errado: 'Foi no Uruguai.' },
-    { fala: 'A que distância do gol fica a marca do pênalti?', opcoes: ['11 metros', '9 metros', '13 metros'], certo: 'Quem bate sabe.', errado: 'São 11 metros.' },
-    { fala: 'Por qual clube Pelé fez história no Brasil?', opcoes: ['Santos', 'Palmeiras', 'Vasco'], certo: 'O Rei e a camisa branca.', errado: 'Foi no Santos!' },
-    { fala: 'Zico é o maior ídolo de qual clube?', opcoes: ['Flamengo', 'Fluminense', 'Botafogo'], certo: 'O Galinho agradece.', errado: 'Do Flamengo!' },
     { fala: 'Quem ergueu a taça como capitão em 2002?', opcoes: ['Cafu', 'Roberto Carlos', 'Lúcio'], certo: 'Lá no alto do pedestal!', errado: 'Foi o Cafu.' },
-    { fala: 'Quem era o capitão do Brasil campeão em 1994?', opcoes: ['Dunga', 'Romário', 'Taffarel'], certo: 'Raça pura.', errado: 'Era o Dunga.' },
-    { fala: 'Quem perdeu o último pênalti da final de 1994?', opcoes: ['Roberto Baggio', 'Paolo Maldini', 'Franco Baresi'], certo: 'Por cima do gol, e o Brasil em festa.', errado: 'Foi o Roberto Baggio.' },
-    { fala: 'Quem fez 13 gols na Copa de 1958?', opcoes: ['Just Fontaine', 'Pelé', 'Garrincha'], certo: 'Essa quase ninguém acerta!', errado: 'Foi o francês Just Fontaine.' },
-    { fala: 'Gre-Nal é o clássico de qual cidade?', opcoes: ['Porto Alegre', 'Curitiba', 'Florianópolis'], certo: 'Cidade dividida ao meio.', errado: 'É de Porto Alegre.' },
-    { fala: 'Ba-Vi é o clássico de qual cidade?', opcoes: ['Salvador', 'Recife', 'Belém'], certo: 'Festa na Bahia.', errado: 'É de Salvador.' },
+    { fala: 'Quem era o camisa 11 do tetra, em 1994?', opcoes: ['Romário', 'Dunga', 'Taffarel'], certo: 'O Baixinho!', errado: 'Era o Romário.' },
+    { fala: 'Quanto tempo dura um jogo, sem os acréscimos?', opcoes: ['90 minutos', '80 minutos', '100 minutos'], certo: 'Dois tempos de 45.', errado: 'São 90 minutos.' },
+  ],
+  clubes: [
     { fala: 'Que clube é chamado de Timão?', opcoes: ['Corinthians', 'São Paulo', 'Grêmio'], certo: 'O bando de loucos aprovou.', errado: 'É o Corinthians.' },
     { fala: 'Que clube tem a raposa como mascote?', opcoes: ['Cruzeiro', 'Bahia', 'Sport'], certo: 'Esperta, a raposa.', errado: 'É o Cruzeiro.' },
+    { fala: 'Gre-Nal é o clássico de qual cidade?', opcoes: ['Porto Alegre', 'Curitiba', 'Florianópolis'], certo: 'Cidade dividida ao meio.', errado: 'É de Porto Alegre.' },
+    { fala: 'Ba-Vi é o clássico de qual cidade?', opcoes: ['Salvador', 'Recife', 'Belém'], certo: 'Festa na Bahia.', errado: 'É de Salvador.' },
+    { fala: 'Que clube é o Galo?', opcoes: ['Atlético-MG', 'Coritiba', 'Vasco'], certo: 'Cantou alto.', errado: 'É o Atlético-MG.' },
+    { fala: 'Em que cidade fica o Mineirão?', opcoes: ['Belo Horizonte', 'Brasília', 'Goiânia'], certo: 'Uai, claro que sabe!', errado: 'Fica em Belo Horizonte.' },
+    { fala: 'Que clube é o Tricolor das Laranjeiras?', opcoes: ['Fluminense', 'São Paulo', 'Bahia'], certo: 'Pó de arroz no ar.', errado: 'É o Fluminense.' },
+    { fala: 'Que clube manda seus jogos na Vila Belmiro?', opcoes: ['Santos', 'Portuguesa', 'Guarani'], certo: 'O alçapão!', errado: 'É o Santos.' },
     { fala: 'Vale gol direto de arremesso lateral?', opcoes: ['Não vale', 'Vale sempre', 'Só no segundo tempo'], certo: 'Conhece a regra!', errado: 'Não vale: alguém precisa tocar na bola.' },
-    { fala: 'Existe impedimento em arremesso lateral?', opcoes: ['Não existe', 'Existe sempre', 'Só dentro da área'], certo: 'Pegadinha, e você passou.', errado: 'No lateral não há impedimento.' },
-    { fala: 'Em que cidade fica o Mineirão?', opcoes: ['Belo Horizonte', 'Uberlândia', 'Brasília'], certo: 'Uai, claro que sabe!', errado: 'Fica em Belo Horizonte.' },
-    { fala: 'Quem era o técnico do Brasil campeão em 2002?', opcoes: ['Luiz Felipe Scolari', 'Carlos Alberto Parreira', 'Vanderlei Luxemburgo'], certo: 'A família Scolari!', errado: 'Era o Felipão.' },
+    { fala: 'De quantos metros se bate o pênalti?', opcoes: ['11 metros', '9 metros', '15 metros'], certo: 'Quem bate sabe.', errado: 'São 11 metros.' },
+    { fala: 'Que clube é chamado de Leão da Ilha?', opcoes: ['Sport', 'Náutico', 'Santa Cruz'], certo: 'Rugiu bonito.', errado: 'É o Sport, do Recife.' },
+    { fala: 'Que clube tem o apelido de Verdão?', opcoes: ['Palmeiras', 'Fluminense', 'América-MG'], certo: 'Verde da cabeça aos pés.', errado: 'É o Palmeiras.' },
+  ],
+  hoje: [
+    { fala: 'Quem ganhou a Copa do Mundo de 2026?', opcoes: ['Espanha', 'Argentina', 'França'], certo: 'Um a zero na final!', errado: 'Foi a Espanha, por 1 a 0.' },
+    { fala: 'Quem a Espanha venceu na final da Copa de 2026?', opcoes: ['Argentina', 'Brasil', 'Inglaterra'], certo: 'Jogo apertado até o fim.', errado: 'Foi a Argentina.' },
+    { fala: 'Quem foi o artilheiro da Copa de 2026?', opcoes: ['Mbappé', 'Messi', 'Haaland'], certo: 'Dez gols em uma Copa só!', errado: 'Foi o Mbappé, com dez gols.' },
+    { fala: 'Que clube foi campeão brasileiro em 2026?', opcoes: ['Flamengo', 'Palmeiras', 'Cruzeiro'], certo: 'Dois anos seguidos.', errado: 'Foi o Flamengo.' },
+    { fala: 'Que clube ganhou a Libertadores de 2026?', opcoes: ['Palmeiras', 'Flamengo', 'Boca Juniors'], certo: 'A América ficou verde.', errado: 'Foi o Palmeiras.' },
+    { fala: 'Quem levou a Copa do Brasil de 2026?', opcoes: ['Palmeiras', 'Grêmio', 'Corinthians'], certo: 'Em cima do Grêmio.', errado: 'Foi o Palmeiras.' },
+    { fala: 'Quem ganhou a Bola de Ouro masculina de 2026?', opcoes: ['Harry Kane', 'Mbappé', 'Lamine Yamal'], certo: 'O inglês, pela primeira vez.', errado: 'Foi o Harry Kane.' },
+    { fala: 'Quem ganhou a Bola de Ouro feminina de 2026?', opcoes: ['Alexia Putellas', 'Marta', 'Aitana Bonmatí'], certo: 'A espanhola, de novo.', errado: 'Foi a Alexia Putellas.' },
+    { fala: 'Quem foi eleito o melhor jogador da Copa de 2026?', opcoes: ['Rodri', 'Messi', 'Mbappé'], certo: 'Dono do meio-campo.', errado: 'Foi o Rodri, da Espanha.' },
+    { fala: 'Em qual clube o Neymar joga?', opcoes: ['Santos', 'Flamengo', 'Barcelona'], certo: 'De volta para casa.', errado: 'Ele está no Santos.' },
+    { fala: 'Que clube foi campeão da Série B de 2026?', opcoes: ['Novorizontino', 'Juventude', 'Sport'], certo: 'O Tigre subiu com taça.', errado: 'Foi o Novorizontino.' },
+    { fala: 'Que clube europeu ganhou o Intercontinental de 2026?', opcoes: ['Paris Saint-Germain', 'Real Madrid', 'Bayern'], certo: 'Viu a final, hein?', errado: 'Foi o Paris Saint-Germain.' },
   ],
 };

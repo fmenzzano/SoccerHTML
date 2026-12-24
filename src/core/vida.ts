@@ -1,11 +1,12 @@
 /** A vida entre dois jogos: semana, energia, relações, contas e patrocínio. */
-import { CARROS, CASAS, MARCAS, PERGUNTAS, REMEDIOS, type Pergunta, type Remedio } from '../data/vida';
-import type { Carreira } from './carreira';
+import { CARROS, CASAS, MARCAS, PERGUNTAS, QUIZ, REMEDIOS, type Pergunta, type Remedio } from '../data/vida';
+import type { Atributo, Carreira } from './carreira';
 import { Rng, derivar } from './rng';
 import { conferir, somar } from './conquistas';
 
-export type Acao = 'treino' | 'churrasco' | 'tecnico' | 'evento';
-export interface Semana { feitas: Acao[]; remedios: Remedio[] }
+export type Acao = 'churrasco' | 'tecnico' | 'evento';
+/** `treinos`: atributos já treinados. Treino não ocupa espaço da semana, só perna e bolso. */
+export interface Semana { feitas: Acao[]; remedios: Remedio[]; treinos: Atributo[] }
 export type MetaPatrocinio = 'gols' | 'assist' | 'vitorias';
 export interface Patrocinio { marca: number; meta: MetaPatrocinio; alvo: number; feito: number; restam: number; porJogo: number; premio: number; ativo: boolean }
 
@@ -14,9 +15,11 @@ export const VIDA = {
   /** Energia que volta de graça entre dois jogos, fora a moradia. */
   recupera: 10,
   descanso: 14,
-  treino: 14, churrasco: 6, evento: 12,
+  churrasco: 6, evento: 12,
   /** Resposta certa e errada. */
   certa: 7, errada: -4,
+  /** Quiz da torcida, por número de acertos em três perguntas. */
+  quiz: [-3, 3, 7, 12],
   /** Recusar proposta agrada a quem fica. */
   fidelidade: { moral: 6, torcida: 8 },
   /** Quem chega como reserva vira titular ao convencer o técnico, ou depois destes jogos. */
@@ -30,7 +33,7 @@ const lim = (v: number, a = 0, b = 100) => Math.max(a, Math.min(b, v));
 /** Perto de 100 cada ponto custa mais. */
 export const subir = (v: number, d: number) => lim(v + (d > 0 ? d * lim((112 - v) / 50, 0.15, 1) : d));
 
-export const semanaNova = (): Semana => ({ feitas: [], remedios: [] });
+export const semanaNova = (): Semana => ({ feitas: [], remedios: [], treinos: [] });
 export const livres = (c: Carreira) => Math.max(0, VIDA.espacos - c.semana.feitas.length);
 export const custoSemana = (c: Carreira) => CASAS[c.casa]!.custo + CARROS[c.carro]!.custo;
 export const viagem = (c: Carreira, mandante: boolean) => (mandante ? 0 : CARROS[c.carro]!.viagem);
@@ -51,22 +54,35 @@ export function pode(c: Carreira, a: Acao): boolean {
 const gastar = (c: Carreira, a: Acao): Carreira => ({ ...c, marcas: { ...c.marcas }, semana: { ...c.semana, feitas: [...c.semana.feitas, a] } });
 
 
-export type Encontro = keyof typeof PERGUNTAS;
+export type Encontro = Exclude<Acao, 'evento'>;
 export interface Questao { pergunta: Pergunta; /** Índices de `opcoes` na ordem da tela. */ ordem: number[] }
+const embaralhar = (rng: Rng) => [0, 1, 2].map((i) => [rng.next(), i] as const).sort((x, y) => x[0] - y[0]).map(([, i]) => i);
 /** Sempre a mesma entre um jogo e outro; só repete depois de passar pela lista toda. */
 export function questaoDaSemana(c: Carreira, a: Encontro): Questao {
-  const l = PERGUNTAS[a], n = c.marcas.jogos ?? 0, rng = new Rng(derivar(c.seed, 6000 + n * 3 + Object.keys(PERGUNTAS).indexOf(a)));
-  return { pergunta: l[(c.seed + n) % l.length]!, ordem: [0, 1, 2].map((i) => [rng.next(), i] as const).sort((x, y) => x[0] - y[0]).map(([, i]) => i) };
+  const l = PERGUNTAS[a], n = c.marcas.jogos ?? 0;
+  return { pergunta: l[(c.seed + n) % l.length]!, ordem: embaralhar(new Rng(derivar(c.seed, 6000 + n * 3 + (a === 'tecnico' ? 0 : 1)))) };
 }
-const BARRA = { tecnico: 'moral', churrasco: 'elenco', evento: 'torcida' } as const;
+/** Três perguntas: uma fácil, uma de clube ou regra e uma de atualidades. */
+export function quizDaSemana(c: Carreira): Questao[] {
+  const n = c.marcas.jogos ?? 0;
+  return [QUIZ.facil, QUIZ.clubes, QUIZ.hoje].map((l, i) => ({ pergunta: l[(c.seed + n) % l.length]!, ordem: embaralhar(new Rng(derivar(c.seed, 16000 + n * 3 + i))) }));
+}
+const BARRA = { tecnico: 'moral', churrasco: 'elenco' } as const;
 /** `opcao` é o índice em `opcoes`: 0 é a certa. */
 export function responder(c0: Carreira, a: Encontro, opcao: number): Carreira {
   if (!pode(c0, a)) return c0;
   const c = gastar(c0, a), k = BARRA[a], certa = opcao === 0;
   c[k] = Math.max(5, subir(c[k], certa ? VIDA.certa : VIDA.errada));
   if (a === 'churrasco') { c.dinheiro -= custoChurrasco(c0); c.energia -= VIDA.churrasco; somar(c, 'churrascos'); }
-  if (a === 'evento') { c.dinheiro += cacheEvento(c0); c.energia -= VIDA.evento; somar(c, 'eventos'); }
   if (certa) somar(c, 'certas');
+  return conferir(c);
+}
+export function responderQuiz(c0: Carreira, acertos: number): Carreira {
+  if (!pode(c0, 'evento')) return c0;
+  const c = gastar(c0, 'evento');
+  c.torcida = Math.max(5, subir(c.torcida, VIDA.quiz[acertos]!));
+  c.dinheiro += cacheEvento(c0); c.energia -= VIDA.evento;
+  somar(c, 'eventos'); if (acertos) somar(c, 'certas', acertos);
   return conferir(c);
 }
 export function tomar(c: Carreira, id: Remedio): Carreira {

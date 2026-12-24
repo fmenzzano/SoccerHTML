@@ -79,8 +79,8 @@ export function textoNoticia(n: Noticia, nome: string, clube: string, outro: str
     case 'playoff': return { titulo: 'Vai ter playoff!', texto: `O ${n.n}º lugar vale dois jogos pelo acesso à Série A.` };
     case 'playoffIda': return { titulo: 'Falta um jogo para a Série A', texto: `A volta ${contra} decide quem sobe.` };
     case 'transferencia': return { titulo: `${nome} é d${artigo(clube)} ${clube}!`, texto: 'Camisa nova, cobrança maior. A estreia é na próxima rodada.' };
+    case 'treino': return { titulo: 'Treino extra até o sol cair', texto: `${nome} ficou depois da hora.` };
     case 'temporada': return { titulo: 'Começa uma nova temporada', texto: `${artigo(clube).toUpperCase()} ${clube} terminou a última em ${n.n}º lugar. Tudo zerado.` };
-    case 'treino': return { titulo: 'Treino extra até o sol cair', texto: `${nome} ficou depois da hora e ganhou ${n.n} de experiência.` };
     case 'dez': return { titulo: `A camisa 10 é de ${nome}`, texto: 'O técnico entregou o número no vestiário. As faltas e os pênaltis agora são seus.' };
     case 'capitao': return { titulo: `${nome} é o novo capitão`, texto: 'Você já pode mandar um companheiro correr antes do passe e levantar o time durante o jogo.' };
     case 'perdeuFaixa': return { titulo: `${nome} perde a faixa`, texto: 'O elenco já não fecha com você. Sirva os companheiros para recuperar.' };
@@ -93,6 +93,11 @@ export const NOME_ATRIBUTO = { finalizacao: 'Finalização', forca: 'Força do c
 export const DICA_ATRIBUTO = {
   finalizacao: 'O chute vai mais perto da mira', forca: 'Bola mais rápida', efeito: 'Mais curva no traço', passe: 'Passe e lançamento mais certos',
   drible: 'Mais tempo para sair do bote', velocidade: 'Marcador mais longe de você', mentalidade: 'Treme menos na hora H',
+} as const;
+/** O lance que cada atributo treina. */
+export const TREINO_DE = {
+  finalizacao: 'Três chutes com marcador', forca: 'Três bombas de longe', efeito: 'Três faltas com barreira', passe: 'Dois passes e um lançamento',
+  drible: 'Três botes para escapar', velocidade: 'Três arrancadas até o gol', mentalidade: 'Três pênaltis',
 } as const;
 export const NOME_ESTILO = { matador: ['Matador', 'Chute e força'], garcom: ['Garçom', 'Passe e curva'], driblador: ['Driblador', 'Drible e velocidade'] } as const;
 export const NOME_ITEM = { gols: 'Gols', assist: 'Assistências', passes: 'Passes certos', dribles: 'Dribles certos', erros: 'Erros', defesas: 'Chutes defendidos', limpo: 'Jogo sem erro', resultado: 'Resultado' } as const;

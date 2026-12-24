@@ -57,7 +57,7 @@
 - **Overall é a média da ficha**, e cada clube pede um mínimo tirado da força dele. A fase soma ou tira até 4, e a tela diz isso.
 - **Pedir para jogar substitui "pedir para sair".** Um pedido por vez, com resposta depois do jogo. Um pouco abaixo do exigido, o clube pode aceitar como reserva.
 - **Recusar proposta agrada a técnico e torcida**, menos quando foi você quem pediu; senão bastaria pedir e recusar.
-- **Atividade da semana é uma pergunta.** A resposta certa aparece sempre depois, para quem errou aprender. Só fatos que não mudam com o tempo.
+- **Atividade da semana é uma pergunta.** A resposta certa aparece sempre depois, para quem errou aprender. Técnico e churrasco usam só fatos que não mudam com o tempo.
 - **O custo de energia não aparece escrito**, a pedido do autor: a barra desce na frente do jogador.
 - **Movimento respeita "reduzir movimento"** do aparelho.
 
@@ -70,7 +70,7 @@
 - **Quem troca de clube pode jogar a Copa pelo novo.** A regra real proíbe; aqui seria punição difícil de explicar.
 
 ## Craques com apelido
-- **Apelido inventado no lugar do nome do atleta**, escolha do autor. Só onde a presença do ídolo em dezembro de 2026 foi confirmada o apelido brinca com ele; nos outros clubes brinca com o clube. Nada de nome, foto, rosto ou número real.
+- **Paródia que aponta para o jogador real**, a pedido do autor (Neymar vira Neymito, Memphis Depay vira Memphis o Pai). O jogo é para ele e amigos; se alguém reclamar, sai do ar. Sem foto, rosto ou escudo oficial. O destaque de cada clube veio de notícias de dezembro de 2026.
 - **Craque pesa na artilharia e na narração, não na força.** A força do clube já conta o elenco inteiro.
 - **Entre temporadas eles trocam de clube ou param**, para o mundo não ficar igual por vinte anos.
 
@@ -81,3 +81,13 @@
 - **Mundial de dois jogos**, no formato antigo, decidido com o autor no plano.
 - **Final da América e Mundial em campo neutro:** a vantagem de casa é dividida.
 - **Ninguém negocia antes do Mundial**, para o campeão não perder o jogo por ter trocado de clube.
+
+## Treino, overall e dinheiro explicado
+- **Overall é a média dos sete atributos** e a tela diz isso ao tocar nele. Cada atributo tem barra própria, enchida por treino e pelo que se faz em campo.
+- **Sete treinos de três tentativas.** Acertos valem 25, 30 e 45: zero só cansa, três sobem 1 ponto de quem está abaixo de 56. Atributo alto pede mais.
+- **Treino não ocupa espaço da semana.** O limite é energia e dinheiro: o primeiro é grátis e cada um seguinte custa mais. O mesmo atributo só uma vez por semana, senão valeria repetir o mais fácil.
+- **Energia e preço saem antes do primeiro chute**, para fechar a página não virar segunda chance.
+- **Pontos livres continuam, mais raros** (80 de experiência em vez de 52), porque agora jogar também sobe atributo direto.
+- **Empenho separa de verdade:** poupar gasta cerca de 9 de energia por jogo, normal 24 e dar tudo 50, fora os lances. A parte listrada da barra é a previsão até o apito.
+- **Extrato em tela própria**, com quantidade vezes valor, para ficar claro quanto vale um gol.
+- **Quiz da torcida tem três perguntas**, da mais fácil à mais atual. As de atualidades são fatos de 2026 e envelhecem: ficam na lista `hoje` de `src/data/vida.ts`.

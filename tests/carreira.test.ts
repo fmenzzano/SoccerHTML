@@ -13,7 +13,7 @@ import { CLUBES, DIVISAO_INICIAL, HERDEIRO } from '../src/data/clubes';
 import { textoLinha } from '../src/data/textos';
 import * as V from '../src/core/vida';
 import { interesse, proximoPasso } from '../src/core/jornada';
-import { PERGUNTAS } from '../src/data/vida';
+import { PERGUNTAS, QUIZ } from '../src/data/vida';
 import { CONQUISTAS } from '../src/core/conquistas';
 import { gerarCodigo, lerCodigo } from '../src/save/codigo';
 
@@ -120,9 +120,9 @@ describe('vida do atleta', () => {
     expect(V.energiaNoJogo(c, true)).toBe(70 + 2 * V.VIDA.descanso);
     c = V.responder(c, 'churrasco', 0); expect(V.responder(c, 'churrasco', 0)).toBe(c);
     expect(c.elenco).toBeGreaterThan(60);
-    c = V.responder(c, 'evento', 0); expect(V.livres(c)).toBe(0); expect(K.treinar(c, true)).toBe(c);
+    c = V.responderQuiz(c, 3); expect(V.livres(c)).toBe(0); expect(V.responderQuiz(c, 3)).toBe(c); expect(V.pode(c, 'tecnico')).toBe(false);
     expect(V.energiaNoJogo(c, true)).toBe(70 - V.VIDA.churrasco - V.VIDA.evento);
-    expect(jogar(c).semana).toEqual({ feitas: [], remedios: [] });
+    expect(jogar(c).semana).toEqual({ feitas: [], remedios: [], treinos: [] });
   });
   it('resposta certa sobe, errada desce, e ninguém fica preso com o técnico', () => {
     let c: K.Carreira = { ...nova(), moral: 10 };
@@ -133,16 +133,16 @@ describe('vida do atleta', () => {
   });
   it('pergunta é estável na semana e as listas não têm opção repetida', () => {
     const c = nova();
-    expect(V.questaoDaSemana(c, 'evento')).toEqual(V.questaoDaSemana(c, 'evento'));
-    expect(V.questaoDaSemana(c, 'evento').ordem.toSorted()).toEqual([0, 1, 2]);
+    expect(V.quizDaSemana(c)).toEqual(V.quizDaSemana(c)); expect(V.quizDaSemana(c)).toHaveLength(3);
+    for (const q of V.quizDaSemana(c)) expect(q.ordem.toSorted()).toEqual([0, 1, 2]);
     // A certa cai em todas as posições, sem as três atividades andarem juntas.
-    const lugar = (a: 'tecnico' | 'churrasco' | 'evento', r: number) => V.questaoDaSemana({ ...c, marcas: { jogos: r } }, a).ordem.indexOf(0), n = [0, 0, 0];
+    const lugar = (a: 'tecnico' | 'churrasco' | 'evento', r: number) => (a === 'evento' ? V.quizDaSemana({ ...c, marcas: { jogos: r } })[0]! : V.questaoDaSemana({ ...c, marcas: { jogos: r } }, a)).ordem.indexOf(0), n = [0, 0, 0];
     let juntas = 0;
     for (let r = 0; r < 600; r++) { n[lugar('evento', r)]!++; if (lugar('evento', r) === lugar('tecnico', r) && lugar('tecnico', r) === lugar('churrasco', r)) juntas++; }
     expect(Math.min(...n)).toBeGreaterThan(150); expect(juntas).toBeLessThan(110);
-    const vistas = new Set(Array.from({ length: PERGUNTAS.evento.length }, (_, r) => V.questaoDaSemana({ ...c, marcas: { jogos: r } }, 'evento').pergunta.fala));
-    expect(vistas.size).toBe(PERGUNTAS.evento.length);
-    for (const q of Object.values(PERGUNTAS).flat()) expect(new Set(q.opcoes).size).toBe(3);
+    const vistas = new Set(Array.from({ length: 12 }, (_, r) => V.quizDaSemana({ ...c, marcas: { jogos: r } }).map((q) => q.pergunta.fala)).flat());
+    expect(vistas.size).toBe(36);
+    for (const q of [...Object.values(PERGUNTAS), ...Object.values(QUIZ)].flat()) expect(new Set(q.opcoes).size).toBe(3);
   });
   it('recusar proposta agrada; recusar o que você pediu, não', () => {
     const p = { clube: 'REM', salario: 900, validade: 9 }, c = { ...nova(), propostas: [p] }, d = K.recusarProposta(c, 0);

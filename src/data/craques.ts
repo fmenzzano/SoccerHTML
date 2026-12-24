@@ -1,15 +1,15 @@
 /**
- * Craques com apelido inventado. Nenhum nome, foto ou número de atleta real entra no jogo:
- * o apelido só brinca com a fama do ídolo ou do clube. Trocar qualquer um é mexer só aqui.
+ * Craques com apelido de paródia: cada um lembra de propósito o destaque real do clube no fim de 2026.
+ * Sem foto nem número. Trocar qualquer um é mexer só aqui.
  */
 import { APELIDOS } from './clubes';
 import { GOLEADORES } from './mundo';
 
 /** Sigla do clube em 2027 e apelido. Entre temporadas eles mudam de clube. A ordem não pode mudar: o save guarda a posição. */
 export const CRAQUES: readonly [string, string][] = [
-  ['SAN', 'Moicano'], ['COR', 'Faraó'], ['FLA', 'Pedrada'], ['PAL', 'El Magro'], ['CRU', 'Maestro Téo'], ['CAP', 'Viveiro'], ['BAH', 'Leãozinho'], ['FLU', 'Presidente'],
-  ['GRE', 'Vini Canhão'], ['SAO', 'Toro'], ['RBB', 'Pitanga'], ['CAM', 'Trovão'], ['VAS', 'Almirante'], ['MIR', 'Girassol'], ['FOR', 'Jangada'], ['VIT', 'Dendê'],
-  ['CFC', 'Pinhão'], ['JUV', 'Nono'], ['NOV', 'Garra'], ['VIL', 'Pequi'], ['INT', 'Saci'], ['BOT', 'Farol'], ['SPT', 'Frevo'], ['CEA', 'Maré'],
+  ['SAN', 'Neymito'], ['COR', 'Memphis o Pai'], ['FLA', 'Pedrogol'], ['PAL', 'Flaco Gólpez'], ['CRU', 'Kaio Jorgol'], ['CAP', 'Kevin Viveiros'], ['BAH', 'Luciano Jubão'], ['FLU', 'John Quênedi'],
+  ['GRE', 'Carlão Vinícius'], ['SAO', 'Don Calleri'], ['RBB', 'Lucas Barbudo'], ['CAM', 'Bernardinho'], ['VAS', 'Onça Rodríguez'], ['MIR', 'Cadu Eduardo'], ['FOR', 'Mailtão'], ['VIT', 'Renê Descartes'],
+  ['CFC', 'Breno Golopes'], ['JUV', 'Raí da Serra'], ['NOV', 'Robsonaldo'], ['VIL', 'Jandergol'], ['INT', 'Carbonara'], ['BOT', 'Danilão'], ['SPT', 'Barrileta'], ['CEA', 'Melkinho'],
 ];
 /** De 100 para cima é um craque da lista; abaixo, um nome comum; negativo, goleador de clube de fora. */
 export const CRAQUE = 100;

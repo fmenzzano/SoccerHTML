@@ -2,6 +2,8 @@ import { chuteira } from '../data/chuteiras';
 import { artigo, clubeBase, type ClubeBase } from '../data/clubes';
 import * as K from '../core/carreira';
 import * as V from '../core/vida';
+import * as Tr from '../core/treino';
+import { NOME_ATRIBUTO } from '../data/textos';
 import { conquista } from '../core/conquistas';
 import { criarSituacao } from '../core/cenarios';
 import { criarDrible } from '../core/drible';
@@ -15,11 +17,11 @@ import { create } from 'zustand';
 import * as L from './loja';
 
 export interface Rascunho { nome: string; pe: 'direito' | 'esquerdo'; estilo: K.Estilo; pele: number }
-export type Aba = 'inicio' | 'proximo' | 'semana' | 'atividade' | 'trofeus' | 'perfil' | 'tabela' | 'loja' | 'jornada' | 'situacoes';
+export type Aba = 'inicio' | 'proximo' | 'semana' | 'treinos' | 'atividade' | 'trofeus' | 'perfil' | 'tabela' | 'loja' | 'jornada' | 'situacoes';
 export const TESTES = 4;
 
 export interface Medidas { energia: number; moral: number; elenco: number; torcida: number }
-export interface Atividade { tipo: V.Encontro | 'treino' | 'fica'; questao?: V.Questao; escolha: number | null; antes?: Medidas; titulo?: string; texto?: string; conquista?: string }
+export interface Atividade { tipo: V.Acao | 'treino' | 'fica'; questao?: V.Questao; /** Quiz da torcida: três perguntas e o que já respondeu. */ quiz?: V.Questao[]; vez?: number; acertos?: number; treino?: { k: K.Atributo; marcas: boolean[]; de: number; para: number; subiu: number }; escolha: number | null; antes?: Medidas; titulo?: string; texto?: string; conquista?: string }
 const medir = ({ energia, moral, elenco, torcida }: K.Carreira): Medidas => ({ energia, moral, elenco, torcida });
 
 interface Estado {
@@ -28,6 +30,9 @@ interface Estado {
   seed: number;
   teste: { i: number; marcas: boolean[] };
   aba: Aba;
+  /** Explicação do overall aberta no Perfil. */
+  explica: boolean;
+  treino: { k: K.Atributo; i: number; marcas: boolean[] };
   /** Última coisa que aconteceu na semana. */
   recado: string;
   /** Partida como estava antes do lance: é o placar que se mostra até o desfecho. */
@@ -36,7 +41,7 @@ interface Estado {
   rapido: boolean;
 }
 export const useCarreira = create<Estado>(() => ({
-  rascunho: { nome: '', pe: 'direito', estilo: 'matador', pele: 2 }, seed: 1, teste: { i: 0, marcas: [] }, aba: 'inicio', atividade: null, recado: '', antes: null, etapas: [], rapido: false,
+  rascunho: { nome: '', pe: 'direito', estilo: 'matador', pele: 2 }, seed: 1, teste: { i: 0, marcas: [] }, aba: 'inicio', explica: false, treino: { k: 'finalizacao', i: 0, marcas: [] }, atividade: null, recado: '', antes: null, etapas: [], rapido: false,
 }));
 const { getState: ver, setState: mudar } = useCarreira;
 
@@ -105,7 +110,8 @@ export function abrir(aba: Aba = 'inicio'): void {
   L.por({ tela: c.partida ? 'partida' : c.posJogo ? 'posjogo' : c.fimTemporada ? 'temporada' : c.aposentado ? 'fim' : 'casa' });
   som.toque();
 }
-export const irAba = (aba: Aba) => { mudar({ aba, recado: '' }); som.toque(); };
+export const irAba = (aba: Aba) => { mudar({ aba, recado: '', explica: false }); som.toque(); };
+export const explicarOverall = (explica = true) => { mudar({ aba: 'perfil', explica }); som.toque(); };
 /** Ação da vida fora de campo. Conquista nova entra no recado. */
 export function viver(f: (c: K.Carreira) => K.Carreira, recado: string): void {
   const c = atual();
@@ -124,6 +130,21 @@ export function recusar(i: number): void {
   if (!q.pedida) mudar({ aba: 'atividade', atividade: { tipo: 'fica', escolha: null, antes: medir(c), titulo: 'Você ficou!', texto: `A notícia correu: não ${artigo(clubeBase(q.clube).nome) === 'a' ? 'à' : 'ao'} ${clubeBase(q.clube).nome}. O clube gostou da sua palavra.` } });
 }
 export function abrirAtividade(tipo: V.Encontro): void { mudar({ aba: 'atividade', atividade: { tipo, questao: V.questaoDaSemana(atual()!, tipo), escolha: null } }); som.toque(); }
+export function abrirQuiz(): void { mudar({ aba: 'atividade', atividade: { tipo: 'evento', quiz: V.quizDaSemana(atual()!), vez: 0, acertos: 0, escolha: null } }); som.toque(); }
+/** Só grava ao fim da terceira: a torcida julga o conjunto. */
+export function responderQuiz(opcao: number): void {
+  const a = ver().atividade!;
+  if (a.escolha !== null) return;
+  mudar({ atividade: { ...a, escolha: opcao, acertos: a.acertos! + (opcao === 0 ? 1 : 0) } });
+  if (opcao === 0) som.ponto(4); else som.uuh();
+}
+export function seguirQuiz(): void {
+  const a = ver().atividade!, c = atual()!;
+  som.toque();
+  if (a.vez! < a.quiz!.length - 1) { mudar({ atividade: { ...a, vez: a.vez! + 1, escolha: null } }); return; }
+  const d = V.responderQuiz(c, a.acertos!), nova = d.conquistas.slice(c.conquistas.length).map((id) => conquista(id)?.nome).join(', ');
+  gravar(d); mudar({ atividade: { ...a, vez: a.quiz!.length, antes: medir(c), conquista: nova } });
+}
 export function responder(opcao: number): void {
   const c = atual()!, a = ver().atividade!;
   if (a.escolha !== null) return;
@@ -135,16 +156,35 @@ export function responder(opcao: number): void {
 export function recomecar(): void { mudar({ rascunho: { ...ver().rascunho, nome: atual()?.nome ?? '' } }); abrirCriacao(); }
 export const apagar = () => { gravar(null); L.irParaMenu(); };
 
-export function treinar(): void {
-  const c = atual()!;
-  const s = criarSituacao('falta', derivar(c.seed, 3000 + c.ano * 100 + c.rodada), 45);
-  const eu = clubeBase(c.clube);
-  let gol = false;
-  L.montarPara({
-    driblou: () => undefined, mostrou: () => undefined,
-    decidiu: (r) => { gol = r.gol; gravar(K.treinar(c, r.gol)); },
-    proximo: () => { mudar({ atividade: { tipo: 'treino', escolha: null, antes: medir(c), titulo: gol ? 'No ângulo do treino!' : 'Mais uma para a conta', texto: gol ? 'O preparador de goleiros pediu para você parar.' : 'Hoje não entrou, mas o pé vai calibrando.' } }); abrir('atividade'); },
-  }, 'treinoClube', s, K.emCampo(c), figurino(eu, { ...eu, c1: '#ff8a3c', c2: '#23262f' }, c.pele, c.calcada, 'tarde', numero(c)));
+/** Três tentativas do atributo escolhido. Cada acerto já fica gravado. */
+export function treinar(k: K.Atributo): void {
+  const c0 = atual()!, c = Tr.comecarTreino(c0, k);
+  if (c === c0) return;
+  gravar(c);
+  const antes = medir(c0), de = c0.progresso[k] / Tr.barraDe(c0.ficha[k]), ficha = c0.ficha[k], eu = clubeBase(c.clube);
+  const marcas: boolean[] = [];
+  let i = 0;
+  const marcar = (ok: boolean) => {
+    // Gol no rebote corrige a tentativa, sem contar duas vezes.
+    if (ok && !marcas[i]) gravar(Tr.acertarTreino(atual()!, k, marcas.filter(Boolean).length));
+    marcas[i] = !!marcas[i] || ok;
+  };
+  const lance = () => {
+    mudar({ treino: { k, i, marcas: [...marcas] } });
+    L.montarPara(dono, 'treinoClube', Tr.lanceTreino(c, k, i), K.emCampo(c), figurino(eu, { ...eu, c1: '#ff8a3c', c2: '#23262f' }, c.pele, c.calcada, 'tarde', numero(c)));
+  };
+  const dono: L.Dono = {
+    driblou: (ok) => { if (k === 'drible') marcar(ok); },
+    decidiu: (r) => { if (k !== 'drible') marcar(Tr.acertou(k, r)); },
+    mostrou: () => mudar({ treino: { k, i, marcas: [...marcas] } }),
+    proximo: () => {
+      if (++i < Tr.TREINO.tentativas) { lance(); return; }
+      const d = atual()!, n = marcas.filter(Boolean).length;
+      mudar({ atividade: { tipo: 'treino', escolha: null, antes, treino: { k, marcas, de, para: d.progresso[k] / Tr.barraDe(d.ficha[k]), subiu: d.ficha[k] - ficha }, titulo: ['Hoje não foi', 'Já é um começo', 'Bom treino!', 'Treino perfeito!'][n]!, texto: n ? `${n} de ${Tr.TREINO.tentativas} em ${NOME_ATRIBUTO[k]}.` : 'Nenhum acerto: só sobrou o cansaço.' } });
+      abrir('atividade');
+    },
+  };
+  lance();
 }
 
 // ---------- Partida ----------

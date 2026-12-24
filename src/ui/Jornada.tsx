@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import * as K from '../core/carreira';
 import * as V from '../core/vida';
+import { barraDe, caminhoOverall } from '../core/treino';
 import { exige, fase, interesse, overall, passos, proximoPasso, type Interesse } from '../core/jornada';
 import { classificar, type Divisao } from '../core/liga';
 import { CONQUISTAS } from '../core/conquistas';
@@ -19,23 +20,28 @@ import * as L from './loja';
 const useMinha = () => L.useLoja((s) => s.salvo.carreira)!;
 
 export function Perfil() {
-  const c = useMinha(), e = K.emCampo(c, 100), t = K.totais(c), s = c.temporada, v = 2 * Math.PI * 44;
+  const c = useMinha(), aberto = C.useCarreira((x) => x.explica), e = K.emCampo(c, 100), t = K.totais(c), s = c.temporada, v = 2 * Math.PI * 44, o = caminhoOverall(c.ficha);
   return (
     <>
       <section className="perfil-topo">
         <Camisa clube={c.clube} nome={c.nome} numero={c.dez ? 10 : C.NUMERO_NOVATO} capitao={c.capitao} />
-        <div className="anel"><svg viewBox="0 0 104 104" role="img" aria-label={`Overall ${overall(c)}. Próximo ponto: ${Math.round((c.xp / K.XP_PONTO) * 100)}%`}><circle cx="52" cy="52" r="44" /><circle className="cheio" cx="52" cy="52" r="44" strokeDasharray={`${(c.xp / K.XP_PONTO) * v} ${v}`} /></svg><b>{overall(c)}</b><span>Overall</span></div>
+        <button className="anel" aria-expanded={aberto} onClick={() => C.explicarOverall(!aberto)}><svg viewBox="0 0 104 104" role="img" aria-label={`Overall ${o.hoje}. ${Math.round(o.quanto * 100)}% do caminho até ${o.hoje + 1}`}><circle cx="52" cy="52" r="44" /><circle className="cheio" cx="52" cy="52" r="44" strokeDasharray={`${o.quanto * v} ${v}`} /></svg><b>{o.hoje}</b><span>Overall</span></button>
       </section>
-      <p className="explica">Jogar bem enche o anel. Anel cheio vale 1 ponto para melhorar o que você quiser.</p>
-      <div className={`saldo ${c.pontos ? 'tem-ponto' : ''}`}><b>{c.pontos}</b> {c.pontos === 1 ? 'ponto' : 'pontos'} para usar</div>
+      {aberto ? <section className="como-sobe"><h2>Como sobe o overall</h2>
+        <p>Ele é a média dos seus sete atributos. {o.faltam === 1 ? 'Falta 1 ponto' : `Faltam ${o.faltam} pontos`} de atributo para chegar a <b>{o.hoje + 1}</b>.</p>
+        <ul><li><b>Treinando</b>Cada atributo tem o seu treino.</li><li><b>Jogando</b>Gol melhora finalização e força. Falta, a curva. Passe, drible e pênalti, o atributo deles.</li><li><b>Com pontos livres</b>Boas notas dão pontos para pôr onde quiser.</li></ul>
+        <button className="principal" onClick={() => C.irAba('treinos')}>Ver treinos</button></section>
+        : <button className="texto como-link" onClick={() => C.explicarOverall()}>Como sobe o overall?</button>}
+      <div className={`saldo ${c.pontos ? 'tem-ponto' : ''}`}><b>{c.pontos}</b> {c.pontos === 1 ? 'ponto livre' : 'pontos livres'}<i className="prox-ponto" role="img" aria-label={`Próximo ponto livre: ${Math.round((c.xp / K.XP_PONTO) * 100)}%`}><s style={{ width: `${(c.xp / K.XP_PONTO) * 100}%` }} /></i></div>
       <ul className="atributos">{K.ATRIBUTOS.map((k) => {
         const custo = K.custoPonto(c.ficha[k]), bonus = e[k] - c.ficha[k], cheio = c.ficha[k] >= 95;
         return (
-          <li key={k}><div><b>{NOME_ATRIBUTO[k]}</b><small>{DICA_ATRIBUTO[k]}</small><i><s style={{ width: `${c.ficha[k]}%` }} /></i></div>
+          <li key={k}><div><b>{NOME_ATRIBUTO[k]}</b><small>{DICA_ATRIBUTO[k]}</small><i role="img" aria-label={`Até o próximo: ${Math.round((c.progresso[k] / barraDe(c.ficha[k])) * 100)}%`}><s style={{ width: `${(c.progresso[k] / barraDe(c.ficha[k])) * 100}%` }} /></i></div>
             <strong>{c.ficha[k]}{bonus !== 0 && <small className={bonus > 0 ? 'mais' : 'menos'}>{bonus > 0 ? '+' : ''}{bonus}</small>}</strong>
             <button disabled={cheio || c.pontos < custo} onClick={() => C.evoluir(k)} aria-label={`Subir ${NOME_ATRIBUTO[k]}, custa ${custo}`}>{cheio ? 'Máx.' : `+1`}{!cheio && custo > 1 && <small>{custo} pts</small>}</button></li>
         );
       })}</ul>
+      <button className="botao-semana" onClick={() => C.irAba('treinos')}><Icone nome="chuteira" /><span><b>Treinar</b>Escolha o atributo que quer melhorar</span></button>
       <button className="botao-semana" onClick={() => C.irAba('trofeus')}><Icone nome="taca" /><span><b>Sala de troféus</b>{c.conquistas.length} de {CONQUISTAS.length} conquistas</span></button>
       <section><h2>Números</h2>
         <dl><div><dt>Nesta temporada</dt><dd>{s.gols} gols, {s.assist} assist. em {s.jogos}</dd></div><div><dt>Na carreira</dt><dd>{t.gols} gols, {t.assist} assist. em {t.jogos}</dd></div><div><dt>Títulos</dt><dd>{t.titulos}</dd></div></dl>
@@ -110,7 +116,7 @@ function Contrato() {
     <>
       <Patrocinio />
       <section><h2>Contrato</h2>
-        <dl><div><dt>Clube</dt><dd>{clubeBase(c.clube).nome}</dd></div><div><dt>Salário por jogo</dt><dd>{dinheiro(c.salario)}</dd></div>{prox > 0 && <div><dt>Contas por semana</dt><dd>{dinheiro(prox)}</dd></div>}<div><dt>Jogos no clube</dt><dd>{c.jogosClube}</dd></div></dl>
+        <dl><div><dt>Clube</dt><dd>{clubeBase(c.clube).nome}</dd></div><div><dt>Salário por jogo</dt><dd>{dinheiro(c.salario)}</dd></div><div><dt>Cada gol</dt><dd>{dinheiro(K.valeGol(c))}</dd></div><div><dt>Cada assistência</dt><dd>{dinheiro(K.valeAssist(c))}</dd></div>{prox > 0 && <div><dt>Contas por semana</dt><dd>{dinheiro(prox)}</dd></div>}<div><dt>Jogos no clube</dt><dd>{c.jogosClube}</dd></div></dl>
         <button className="secundario" disabled={falta > 0} onClick={C.aumento}>{falta > 0 ? `Aumento: converse daqui a ${falta} ${falta === 1 ? 'jogo' : 'jogos'}` : 'Pedir aumento'}</button>
       </section>
     </>

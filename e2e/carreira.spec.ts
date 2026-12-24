@@ -147,6 +147,53 @@ test('semana, moradia e troféus', async ({ page }) => {
   expect(erros).toEqual([]);
 });
 
+test('treino com três tentativas, quiz da torcida, overall explicado e extrato do jogo', async ({ page, context }) => {
+  test.setTimeout(120_000);
+  const erros = vigiar(page), cdp = await context.newCDPSession(page), vp = page.viewportSize()!, semVazar = async () => expect(await page.evaluate(`document.querySelector('.casa main').scrollWidth - document.querySelector('.casa main').clientWidth`)).toBe(0);
+  await criar(page);
+  await page.getByRole('button', { name: 'Escolher um clube' }).click();
+  await page.locator('.linha-clube').first().click();
+  await page.getByRole('button', { name: 'Assinar contrato' }).click();
+  await page.getByRole('button', { name: /^Overall/ }).click();
+  await expect(page.getByText('média dos seus sete atributos')).toBeVisible(); await semVazar();
+  await page.getByRole('button', { name: 'Ver treinos' }).click();
+  await expect(page.locator('.treinos li')).toHaveCount(7); await semVazar();
+  const antes = await J(page, 'c.progresso.mentalidade + 100 * c.ficha.mentalidade');
+  await page.getByRole('button', { name: 'Treinar Frieza' }).click();
+  for (let i = 0; i < 3; i++) {
+    await fase(page, 'mira');
+    const q = await J(page, 'palco.telaDe(2.4, 0.8, 0)');
+    await arrastar(page, cdp, { x: q.x / vp.width, y: q.y / vp.height }, 200);
+    await expect.poll(async () => { await page.evaluate(`(() => { const { palco } = window.__jogo; if (['festa', 'replay'].includes(palco.faseAtual)) palco.encerrar(); })()`); return J(page, 'palco.faseAtual'); }, { timeout: 30_000 }).toBe('fim');
+    await page.getByRole('button', { name: i < 2 ? 'Próxima tentativa' : 'Ver o que rendeu' }).click();
+  }
+  const certos = await page.locator('.marcas-treino .gol').count();
+  await expect(page.locator('.marcas-treino li')).toHaveCount(3);
+  expect(await J(page, 'c.progresso.mentalidade + 100 * c.ficha.mentalidade') - antes).toBe([0, 25, 55, 100][certos]);
+  await semVazar(); await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(page.getByRole('button', { name: 'Treinar Frieza' })).toBeDisabled(); await expect(page.getByRole('button', { name: 'Treinar Passe' })).toContainText('R$');
+  await page.evaluate(`window.__jogo.carreira.irAba('semana')`);
+  const torcida = await J(page, 'c.torcida');
+  await page.getByRole('button', { name: /Evento com a torcida/ }).click();
+  for (let i = 0; i < 3; i++) {
+    const t = await page.evaluate(`(() => { const a = window.__jogo.carreira.useCarreira.getState().atividade; return a.quiz[a.vez].pergunta.opcoes[0]; })()`) as string;
+    await page.getByRole('button', { name: t, exact: true }).click(); await semVazar();
+    await page.getByRole('button', { name: i < 2 ? 'Próxima pergunta' : 'Continuar' }).click();
+  }
+  await expect(page.getByText('3 de 3 respostas certas')).toBeVisible(); expect(await J(page, 'c.torcida')).toBeGreaterThan(torcida);
+  await page.evaluate(`window.__jogo.carreira.irAba('proximo')`);
+  await page.getByRole('button', { name: 'Jogar', exact: true }).click();
+  await page.locator('.abertura').click({ timeout: 2000 }).catch(() => undefined);
+  await expect(page.getByText('Gasto normal')).toBeVisible();
+  await page.getByRole('button', { name: /Dar tudo/ }).click(); await expect(page.getByText('Gastando muito')).toBeVisible();
+  await page.evaluate(`(() => { const { loja } = window.__jogo; const c = loja.useLoja.getState().salvo.carreira; loja.salvar({ carreira: { ...c, partida: { ...c.partida, aberta: null, min: 89, prox: 99, contra: false, nos: 3, eles: 0, eu: { ...c.partida.eu, gols: 2, assist: 1 } } } }); })()`);
+  await page.getByRole('button', { name: 'Ver resultado' }).click({ timeout: 20_000 });
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(page.getByRole('heading', { name: 'Seu dinheiro' })).toBeVisible(); await expect(page.locator('.extrato-jogo li').nth(1)).toContainText('Gols2 x R$');
+  await page.getByRole('button', { name: 'Continuar' }).click(); await expect(page.getByText('O que o jogo treinou')).toBeVisible();
+  expect(erros).toEqual([]);
+});
+
 test('jornada: passos, pedido a um clube e recusa de proposta', async ({ page }) => {
   const erros = vigiar(page), semVazar = async () => expect(await page.evaluate(`document.querySelector('.casa main').scrollWidth - document.querySelector('.casa main').clientWidth`)).toBe(0);
   await criar(page);
