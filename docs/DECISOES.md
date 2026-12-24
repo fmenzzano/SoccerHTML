@@ -51,3 +51,12 @@
 - **O que foi comprado continua seu.** Dá para voltar à pensão quando o dinheiro aperta.
 - **Conquista ganha não se perde**, mesmo que o dinheiro ou a relação caiam depois.
 - **Marcas de patrocínio inventadas**, as mesmas das placas do estádio.
+
+## Experiência
+- **Pós-jogo sem números de relação.** Barras e setas mostram o que mudou; a conta da experiência virou o anel do Perfil.
+- **Overall é a média da ficha**, e cada clube pede um mínimo tirado da força dele. A fase soma ou tira até 4, e a tela diz isso.
+- **Pedir para jogar substitui "pedir para sair".** Um pedido por vez, com resposta depois do jogo. Um pouco abaixo do exigido, o clube pode aceitar como reserva.
+- **Recusar proposta agrada a técnico e torcida**, menos quando foi você quem pediu; senão bastaria pedir e recusar.
+- **Atividade da semana é uma pergunta.** A resposta certa aparece sempre depois, para quem errou aprender. Só fatos que não mudam com o tempo.
+- **O custo de energia não aparece escrito**, a pedido do autor: a barra desce na frente do jogador.
+- **Movimento respeita "reduzir movimento"** do aparelho.

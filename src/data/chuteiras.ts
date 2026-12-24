@@ -21,8 +21,4 @@ export const CHUTEIRAS: Chuteira[] = [
   { id: 'cometa', nome: 'Cometa', frase: 'Quando viram, você já foi.', preco: 130000, faixa: 'elite', cor: '#ff7ac8', bonus: { velocidade: 13, drible: 11 } },
   { id: 'camisa10', nome: 'Pé de Craque', frase: 'Feita à mão, uma por ano. Melhora tudo.', preco: 900000, faixa: 'lenda', cor: '#ffd700', bonus: { finalizacao: 11, forca: 11, efeito: 11, passe: 11, drible: 11, velocidade: 11, mentalidade: 11 } },
 ];
-export const NOME_FAIXA: Record<Faixa, [string, string]> = {
-  neutra: ['Sem contraindicação', 'Somam e não tiram nada'], troca: ['Baratas', 'Somam em um lado e tiram de outro'],
-  elite: ['Elite', 'Somam muito em um estilo'], lenda: ['Lenda', 'Soma em tudo'],
-};
 export const chuteira = (id: string): Chuteira => CHUTEIRAS.find((c) => c.id === id) ?? CHUTEIRAS[0]!;

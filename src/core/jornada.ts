@@ -1,0 +1,43 @@
+/** O caminho do jogador: próximos passos e o que cada clube exige. */
+import { PARA_DEZ, PARA_FAIXA, media, meuClube, type Carreira } from './carreira';
+import { VAGAS, classificar, type Clube } from './liga';
+import { VIDA } from './vida';
+
+const lim = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+/** Overall que um clube desta força pede. */
+export const exige = (forca: number) => Math.round(44 + (forca - 46) * 0.65);
+/** Fase boa vale até 4 de overall aos olhos do mercado; fase ruim tira. */
+export function fase(c: Carreira): number {
+  const t = c.temporada, nota = t.jogos >= 3 ? t.notas / t.jogos : c.historico.at(-1)?.media ?? 6.5;
+  return Math.round(lim((nota - 6.5) * 2.5, -4, 4));
+}
+export const overall = (c: Carreira) => media(c.ficha);
+export const vistoPeloMercado = (c: Carreira) => overall(c) + fase(c);
+
+/** `reserva`: pode aceitar, mas para brigar por posição. */
+export type Interesse = 'meu' | 'titular' | 'reserva' | 'longe';
+export function interesse(c: Carreira, k: Clube): { tipo: Interesse; pede: number; falta: number } {
+  const pede = exige(k.forca), d = vistoPeloMercado(c) - pede;
+  return { tipo: k.id === c.clube ? 'meu' : d >= 1 ? 'titular' : d >= -4 ? 'reserva' : 'longe', pede, falta: Math.max(0, -4 - d) };
+}
+
+export interface Item { nome: string; v: number; meta: number; feito: boolean }
+export interface Passo { id: string; titulo: string; ganha: string; itens: Item[]; feito: boolean }
+const item = (nome: string, v: number, meta: number): Item => ({ nome, v: Math.max(0, Math.floor(v)), meta, feito: v >= meta });
+
+export function passos(c: Carreira): Passo[] {
+  const eu = meuClube(c), pos = classificar(c.clubes, eu.div).indexOf(eu) + 1, taca = (d: string) => c.historico.some((h) => h.titulo && h.div === d);
+  const para = (q: typeof PARA_DEZ) => [item('Jogos no clube', c.jogosClube, q.jogos), item('Confiança do técnico', c.moral, q.moral), item('Amizade do elenco', c.elenco, q.elenco)];
+  // Posição vira "quanto falta": 1 quando já está na zona.
+  const zona = (n: number, nome: string): Item => ({ nome: `${nome} (hoje ${pos}º)`, v: Math.min(n, Math.max(0, n * 2 - pos)), meta: n, feito: eu.j > 0 && pos <= n });
+  const subir = (titulo: string, feito: boolean): Passo => ({ id: `sobe${titulo.at(-1)}`, titulo, ganha: 'Rivais mais fortes, salário e prêmios maiores.', itens: [zona(VAGAS, `Terminar entre os ${VAGAS} primeiros`)], feito });
+  return [
+    ...(c.reserva ? [{ id: 'titular', titulo: 'Virar titular', ganha: 'Começa jogando e recebe o salário inteiro.', itens: [item('Confiança do técnico', c.moral, VIDA.titularMoral)], feito: false }] : []),
+    { id: 'dez', titulo: 'Vestir a camisa 10', ganha: 'Faltas e pênaltis do time passam a ser seus.', itens: para(PARA_DEZ), feito: c.dez },
+    { id: 'faixa', titulo: 'Virar capitão', ganha: 'Manda o companheiro correr e levanta o time no jogo.', itens: para(PARA_FAIXA), feito: c.capitao },
+    ...(eu.div === 'C' ? [subir('Subir para a Série B', false)] : []),
+    subir('Chegar à Série A', eu.div === 'A'),
+    { id: 'campeao', titulo: 'Ser campeão brasileiro', ganha: 'O maior título do país e um lugar na história.', itens: [eu.div === 'A' ? zona(1, 'Terminar em 1º na Série A') : item('Jogar a Série A', 0, 1)], feito: taca('A') },
+  ];
+}
+export const proximoPasso = (c: Carreira) => passos(c).find((p) => !p.feito) ?? null;

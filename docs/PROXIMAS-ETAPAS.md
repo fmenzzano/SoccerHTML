@@ -249,6 +249,12 @@ Ponto a vigiar: quem aceita toda proposta chega à Série A logo no primeiro ou 
 
 Um atleta sem dinheiro, exausto e brigado com todos volta a ser titular em até 12 jogos sem gastar nada (teste automático). Ponto a vigiar: as conquistas saem rápido nos primeiros anos.
 
+## 12. Experiência: o que o autor pediu e como ficou
+
+Pós-jogo em dois passos curtos, com barras animadas; Perfil com overall e anel de evolução; Jornada com passos, clubes e contrato; pedido para jogar em outro clube e recusa de proposta; chuteiras em lista única; uma tela com pergunta para cada atividade da semana; abertura do jogo e transições entre telas.
+
+**Pedido para depois: jogadores reais nos elencos** (por exemplo, Neymar no Santos). Nome e imagem de atleta têm dono: antes de publicar, decidir entre licença, apelidos inventados ou uso só pessoal.
+
 ## Fontes
 - Série A 2027: [GCMais](https://gcmais.com.br/noticias/2026/12/03/saiba-quem-sao-os-20-times-que-vao-disputar-a-elite-do-brasileirao), [Canal GOAT](https://canalgoat.com.br/noticias/brasileirao-serie-b/serie-a-2027-fecha-o-quarteto-de-promovidos-novorizontino-juventude-vila-nova-e-fortaleza.html)
 - Série B 2027: [CNN Brasil](https://www.cnnbrasil.com.br/esportes/brasileirao/veja-os-participantes-da-serie-b-do-campeonato-brasileiro-de-2027/). Série C: [Correio](https://www.correio24horas.com.br/esportes/com-rebaixados-e-promovidos-serie-c-2027-define-todos-os-24-participantes-veja-lista-1126)

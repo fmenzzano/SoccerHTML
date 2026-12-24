@@ -50,16 +50,17 @@ test('cria o jogador, escolhe clube e joga uma partida inteira', async ({ page, 
   }
   await page.getByRole('button', { name: 'Ver resultado' }).click();
   await page.screenshot({ path: `.shots/${info.project.name}-8-posjogo.png`, scale: 'css' });
-  await page.getByRole('button', { name: 'Continuar' }).click();
+  // Resultado, barras e, se houver, a conquista de posição.
+  while (await J(page, 's.tela') === 'posjogo') await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByRole('button', { name: 'Próximo jogo' }).click();
   await expect(page.getByText('rodada 2 de 19')).toBeVisible();
   expect(await page.evaluate(`document.querySelector('.casa main').scrollWidth - document.querySelector('.casa main').clientWidth`)).toBe(0);
   await page.evaluate(`(() => { const { loja } = window.__jogo; const c = loja.useLoja.getState().salvo.carreira; loja.salvar({ carreira: { ...c, pontos: 3 } }); })()`);
   const pontos = 3;
-  await page.getByRole('button', { name: /Evoluir/ }).click();
+  await page.getByRole('button', { name: /Perfil/ }).click();
   await page.getByRole('button', { name: /Subir Curva/ }).click();
   expect(await J(page, 'c.pontos')).toBe(pontos - 1);
-  for (const a of ['Tabela', 'Loja', 'Carreira', 'Lances', 'Início']) {
+  for (const a of ['Tabela', 'Loja', 'Jornada', 'Lances', 'Início']) {
     await page.locator('nav').getByRole('button', { name: a }).click();
     // Nada pode vazar para os lados.
     expect(await page.evaluate(`document.querySelector('.casa main').scrollWidth - document.querySelector('.casa main').clientWidth`)).toBe(0);
@@ -110,9 +111,22 @@ test('semana, moradia e troféus', async ({ page }) => {
   await page.getByRole('button', { name: 'Assinar contrato' }).click();
   await page.evaluate(`(() => { const { loja } = window.__jogo; const c = loja.useLoja.getState().salvo.carreira; loja.salvar({ carreira: { ...c, energia: 60, dinheiro: 20000 } }); })()`);
   await page.getByRole('button', { name: /Sua semana/ }).click();
+  const moral = await J(page, 'c.moral'), elenco = await J(page, 'c.elenco');
   await page.getByRole('button', { name: /Conversar com o técnico/ }).click();
-  await page.locator('.papo button').first().click();
+  await page.getByRole('button', { name: 'Agora não' }).click();
+  expect(await J(page, 'c.semana.feitas.length')).toBe(0);
+  const responde = async (certa: boolean) => {
+    const t = await page.evaluate(`window.__jogo.carreira.useCarreira.getState().atividade.questao.pergunta.opcoes`) as string[];
+    await page.getByRole('button', { name: t[certa ? 0 : 1]!, exact: true }).click();
+    await expect(page.locator('.opcoes-quiz .certa')).toHaveText(t[0]!);
+    await semVazar();
+    await page.getByRole('button', { name: 'Continuar' }).click();
+  };
+  await page.getByRole('button', { name: /Conversar com o técnico/ }).click();
+  await responde(true);
   await page.getByRole('button', { name: /Churrasco/ }).click();
+  await responde(false);
+  expect(await J(page, 'c.moral')).toBeGreaterThan(moral); expect(await J(page, 'c.elenco')).toBeLessThan(elenco);
   expect(await J(page, 'c.semana.feitas.join()')).toBe('tecnico,churrasco');
   await expect(page.getByRole('button', { name: /Evento com a torcida/ })).toBeDisabled();
   await page.getByRole('button', { name: /Isotônico/ }).click();
@@ -123,13 +137,38 @@ test('semana, moradia e troféus', async ({ page }) => {
   await semVazar();
   await page.getByRole('button', { name: 'R$ 12.000' }).click();
   expect(await J(page, 'c.casa')).toBe(1);
-  await page.locator('nav').getByRole('button', { name: 'Carreira' }).click();
+  await page.locator('nav').getByRole('button', { name: /Perfil/ }).click();
   await page.getByRole('button', { name: /Sala de troféus/ }).click();
   await page.getByRole('button', { name: 'Vida e dinheiro' }).click();
   // R$ 20 mil na conta e a casa comprada.
   expect(await J(page, 'c.conquistas.join()')).toBe('caixa10000,morar1');
   await expect(page.locator('.conquistas .ganha b')).toHaveText(['Chave na mão', 'Primeiro pé-de-meia']);
   await semVazar();
+  expect(erros).toEqual([]);
+});
+
+test('jornada: passos, pedido a um clube e recusa de proposta', async ({ page }) => {
+  const erros = vigiar(page), semVazar = async () => expect(await page.evaluate(`document.querySelector('.casa main').scrollWidth - document.querySelector('.casa main').clientWidth`)).toBe(0);
+  await criar(page);
+  await page.getByRole('button', { name: 'Escolher um clube' }).click();
+  await page.locator('.linha-clube').first().click();
+  await page.getByRole('button', { name: 'Assinar contrato' }).click();
+  await page.getByRole('button', { name: /Próximo passo/ }).click();
+  await expect(page.locator('.da-vez')).toContainText('Vestir a camisa 10');
+  await semVazar();
+  await page.getByRole('button', { name: 'Clubes', exact: true }).click();
+  await page.locator('.mercado .titular > button, .mercado .reserva > button').first().click();
+  await page.getByRole('button', { name: 'Pedir para jogar aqui' }).click();
+  expect(await J(page, 'typeof c.candidatura')).toBe('string');
+  await expect(page.locator('.recado-pedido')).toBeVisible();
+  await semVazar();
+  await page.evaluate(`(() => { const { loja } = window.__jogo; const c = loja.useLoja.getState().salvo.carreira; loja.salvar({ carreira: { ...c, propostas: [{ clube: 'REM', salario: 900, validade: 9 }] } }); })()`);
+  const torcida = await J(page, 'c.torcida');
+  await page.getByRole('button', { name: 'Recusar' }).click();
+  await expect(page.getByText('Você ficou!')).toBeVisible();
+  expect(await J(page, 'c.torcida')).toBeGreaterThan(torcida);
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(page.getByText('Tião fica!')).toBeVisible();
   expect(erros).toEqual([]);
 });
 

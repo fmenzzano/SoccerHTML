@@ -1,5 +1,5 @@
 /** Robôs jogam carreiras inteiras: gols por jogo, evolução, dinheiro e conversão de cada lance. */
-import { banco, comprarBem, energiaNoJogo, livres, churrasco, conversar, evento, assinarPatrocinio, pode, VIDA } from '../src/core/vida';
+import { banco, comprarBem, energiaNoJogo, livres, responder, assinarPatrocinio, pode, VIDA } from '../src/core/vida';
 import { CARROS, CASAS } from '../src/data/vida';
 import { ATRIBUTOS, aceitarProposta, comecarPartida, comprar, emCampo, encerrarPartida, proximoJogo, evoluir, media, meuClube, novaCarreira, treinar, type Carreira } from '../src/core/carreira';
 import { CHUTEIRAS } from '../src/data/chuteiras';
@@ -60,10 +60,10 @@ for (const robo of (['iniciante', 'medio', 'experiente'] as const).filter((r) =>
       while (c.ano === t + 1) {
         // Semana: gasta um espaço enquanto sobrar perna para o jogo.
         const fora = proximoJogo(c).mandante, folga = (custo: number) => energiaNoJogo(c, fora) - VIDA.descanso - custo > 58;
-        if (c.moral < 45 && livres(c)) c = conversar(c, 0);
-        if (c.elenco < 55 && pode(c, 'churrasco') && folga(VIDA.churrasco)) c = churrasco(c);
+        if (c.moral < 45 && livres(c)) c = responder(c, 'tecnico', rng.next() < 0.65 ? 0 : 1);
+        if (c.elenco < 55 && pode(c, 'churrasco') && folga(VIDA.churrasco)) c = responder(c, 'churrasco', rng.next() < 0.65 ? 0 : 1);
         if (pode(c, 'treino') && folga(VIDA.treino)) c = treinar(c, rng.next() < 0.45);
-        if (pode(c, 'evento') && folga(VIDA.evento)) c = evento(c);
+        if (pode(c, 'evento') && folga(VIDA.evento)) c = responder(c, 'evento', rng.next() < 0.65 ? 0 : 1);
         c = assinarPatrocinio(c);
         for (const n of [1, 2, 3]) { if (!c.casas.includes(n) && c.dinheiro > CASAS[n]!.preco * 1.4) c = comprarBem(c, 'casa', n); if (!c.carros.includes(n) && c.dinheiro > CARROS[n]!.preco * 1.6) c = comprarBem(c, 'carro', n); }
         if (banco(c, fora)) reservas++;

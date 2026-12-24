@@ -25,7 +25,7 @@ const Painel = lazy(() => import('./Painel'));
 export function App() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const tela = L.useLoja((s) => s.tela);
-  const semContexto = L.useLoja((s) => s.semContexto);
+  const semContexto = L.useLoja((s) => s.semContexto), sitId = L.useLoja((s) => (s.tela === 'jogo' ? s.sit?.seed ?? 0 : 0));
 
   useEffect(() => {
     const p = new Palco(canvas.current!, { decidiu: L.decidiu, mostrou: L.mostrou, driblou: L.driblou, acabou: () => undefined, fase: L.mudarFase, dica: L.mostrarDica, arraste: L.mudarArraste, contexto: L.mudarContexto }, TESTE && PARAMS.has('leve'));
@@ -56,6 +56,8 @@ export function App() {
       {tela === 'fim' && <Aposentado />}
       {tela === 'situacoes' && <TelaSituacoes />}
       {tela === 'aprender' && <Aprender />}
+      {/* Cortina que abre a cada ida e volta do campo 3D. */}
+      <div key={`${tela}-${sitId}`} className={`varre varre-${tela}`} aria-hidden="true"><i /><i /></div>
       {semContexto && <div className="aviso" role="status">Recuperando a imagem…</div>}
       {DEBUG && <Suspense fallback={null}><Painel /></Suspense>}
       <div className="deitado">Vire o celular em pé para jogar</div>

@@ -20,6 +20,7 @@ const D: Record<string, string> = {
   cadeado: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
   agenda: 'M4 6h16v14H4zM4 10.5h16M8 3.5v4M16 3.5v4M8.5 15l2.5 2.5 4.5-4.5',
   loja: 'M5 9h14l-1 11H6zM9 9V7a3 3 0 0 1 6 0v2',
+  pessoa: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c0-5 3.5-7 8-7s8 2 8 7',
   falta: 'M3 21V9M8 21V9M13 21V9M3 6.5v0M8 6.5v0M13 6.5v0M17 21c5-6 5-12-1-17M16 4l5 0M16 4l1 5',
 };
 export function Icone({ nome }: { nome: string }) {

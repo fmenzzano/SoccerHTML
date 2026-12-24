@@ -1,6 +1,7 @@
 import { chuteira } from '../data/chuteiras';
-import { clubeBase, type ClubeBase } from '../data/clubes';
+import { artigo, clubeBase, type ClubeBase } from '../data/clubes';
 import * as K from '../core/carreira';
+import * as V from '../core/vida';
 import { conquista } from '../core/conquistas';
 import { criarSituacao } from '../core/cenarios';
 import { criarDrible } from '../core/drible';
@@ -14,10 +15,15 @@ import { create } from 'zustand';
 import * as L from './loja';
 
 export interface Rascunho { nome: string; pe: 'direito' | 'esquerdo'; estilo: K.Estilo; pele: number }
-export type Aba = 'inicio' | 'proximo' | 'semana' | 'trofeus' | 'evoluir' | 'tabela' | 'loja' | 'contrato' | 'situacoes';
+export type Aba = 'inicio' | 'proximo' | 'semana' | 'atividade' | 'trofeus' | 'perfil' | 'tabela' | 'loja' | 'jornada' | 'situacoes';
 export const TESTES = 4;
 
+export interface Medidas { energia: number; moral: number; elenco: number; torcida: number }
+export interface Atividade { tipo: V.Encontro | 'treino' | 'fica'; questao?: V.Questao; escolha: number | null; antes?: Medidas; titulo?: string; texto?: string; conquista?: string }
+const medir = ({ energia, moral, elenco, torcida }: K.Carreira): Medidas => ({ energia, moral, elenco, torcida });
+
 interface Estado {
+  atividade: Atividade | null;
   rascunho: Rascunho;
   seed: number;
   teste: { i: number; marcas: boolean[] };
@@ -30,7 +36,7 @@ interface Estado {
   rapido: boolean;
 }
 export const useCarreira = create<Estado>(() => ({
-  rascunho: { nome: '', pe: 'direito', estilo: 'matador', pele: 2 }, seed: 1, teste: { i: 0, marcas: [] }, aba: 'inicio', recado: '', antes: null, etapas: [], rapido: false,
+  rascunho: { nome: '', pe: 'direito', estilo: 'matador', pele: 2 }, seed: 1, teste: { i: 0, marcas: [] }, aba: 'inicio', atividade: null, recado: '', antes: null, etapas: [], rapido: false,
 }));
 const { getState: ver, setState: mudar } = useCarreira;
 
@@ -111,7 +117,20 @@ export const evoluir = (k: K.Atributo) => com((c) => K.evoluir(c, k));
 export const comprar = (id: string) => com((c) => K.comprar(c, id));
 export const aceitar = (i: number) => { com((c) => K.aceitarProposta(c, i)); mudar({ aba: 'inicio' }); };
 export const aumento = () => { com(K.pedirAumento); mudar({ aba: 'inicio' }); };
-export const sair = () => { com(K.pedirSaida); mudar({ aba: 'inicio' }); };
+export const pedir = (id: string) => com((c) => K.candidatar(c, id));
+export function recusar(i: number): void {
+  const c = atual()!, q = c.propostas[i]!;
+  com((x) => K.recusarProposta(x, i));
+  if (!q.pedida) mudar({ aba: 'atividade', atividade: { tipo: 'fica', escolha: null, antes: medir(c), titulo: 'Você ficou!', texto: `A notícia correu: não ${artigo(clubeBase(q.clube).nome) === 'a' ? 'à' : 'ao'} ${clubeBase(q.clube).nome}. O clube gostou da sua palavra.` } });
+}
+export function abrirAtividade(tipo: V.Encontro): void { mudar({ aba: 'atividade', atividade: { tipo, questao: V.questaoDaSemana(atual()!, tipo), escolha: null } }); som.toque(); }
+export function responder(opcao: number): void {
+  const c = atual()!, a = ver().atividade!;
+  if (a.escolha !== null) return;
+  const d = V.responder(c, a.tipo as V.Encontro, opcao), nova = d.conquistas.slice(c.conquistas.length).map((id) => conquista(id)?.nome).join(', ');
+  gravar(d); mudar({ atividade: { ...a, escolha: opcao, antes: medir(c), conquista: nova } });
+  if (opcao === 0) som.ponto(4); else som.uuh();
+}
 /** A carreira atual só sai quando o contrato novo é assinado: dá para voltar atrás na criação. */
 export function recomecar(): void { mudar({ rascunho: { ...ver().rascunho, nome: atual()?.nome ?? '' } }); abrirCriacao(); }
 export const apagar = () => { gravar(null); L.irParaMenu(); };
@@ -120,10 +139,11 @@ export function treinar(): void {
   const c = atual()!;
   const s = criarSituacao('falta', derivar(c.seed, 3000 + c.ano * 100 + c.rodada), 45);
   const eu = clubeBase(c.clube);
+  let gol = false;
   L.montarPara({
     driblou: () => undefined, mostrou: () => undefined,
-    decidiu: (r) => gravar(K.treinar(c, r.gol)),
-    proximo: () => { abrir('semana'); mudar({ recado: 'Treino feito. A experiência já entrou.' }); },
+    decidiu: (r) => { gol = r.gol; gravar(K.treinar(c, r.gol)); },
+    proximo: () => { mudar({ atividade: { tipo: 'treino', escolha: null, antes: medir(c), titulo: gol ? 'No ângulo do treino!' : 'Mais uma para a conta', texto: gol ? 'O preparador de goleiros pediu para você parar.' : 'Hoje não entrou, mas o pé vai calibrando.' } }); abrir('atividade'); },
   }, 'treinoClube', s, K.emCampo(c), figurino(eu, { ...eu, c1: '#ff8a3c', c2: '#23262f' }, c.pele, c.calcada, 'tarde', numero(c)));
 }
 
