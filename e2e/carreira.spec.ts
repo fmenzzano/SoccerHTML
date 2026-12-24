@@ -562,3 +562,31 @@ test('dilema: escolhe, vê a consequência, fica fora do próximo jogo e o time 
   expect(await J(page, '[c.dilema, c.desfalque, c.temporada.jogos, c.rodada]')).toEqual([null, null, 0, 1]);
   expect(erros).toEqual([]);
 });
+
+test('patrimônio: compra negócio, vende, aplica, contrata, e o namoro ocupa um espaço da semana', async ({ page }) => {
+  const erros = vigiar(page), semVazar = async () => expect(await page.evaluate(`document.querySelector('.casa main').scrollWidth - document.querySelector('.casa main').clientWidth`)).toBe(0);
+  const c = { ...K.novaCarreira({ nome: 'Tião', pe: 'direito', estilo: 'matador', seed: 11, acertos: 2 }), idade: 20, dinheiro: 100_000, namoro: { quem: 'namorada', nome: 'Bia', afeto: 50, jogos: 3 } };
+  c.aparencia = { ...c.aparencia, companhia: 'namorada' };
+  await page.goto(`./?teste=1${LEVE}`); await fase(page, 'mira');
+  await page.evaluate(`(() => { const g = window.__jogo; g.loja.salvar({ tutorial: true, jaJogou: true, carreira: ${JSON.stringify(c)} }); g.carreira.abrir('inicio'); g.carreira.irAba('loja'); })()`);
+  await page.getByRole('button', { name: 'Negócios' }).click(); await semVazar();
+  await page.getByRole('button', { name: 'R$ 20.000' }).click();
+  await page.getByRole('button', { name: 'Comprar por R$ 20.000' }).click();
+  await page.getByRole('button', { name: 'Fechar', exact: true }).click();
+  await expect(page.getByText('Você tem 1 de 3').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Vender' }).click(); expect(await J(page, 'c.dinheiro')).toBe(80_000);
+  await page.getByRole('button', { name: 'Confirmar: R$ 18.000' }).click(); expect(await J(page, 'c.dinheiro')).toBe(98_000);
+  await page.getByRole('button', { name: 'Investir' }).click(); await semVazar();
+  await page.getByRole('button', { name: /Aplicar metade/ }).first().click(); expect(await J(page, 'c.patrimonio.aplicado.poupanca')).toBe(49_000);
+  await page.getByRole('button', { name: /Resgatar/ }).first().click(); expect(await J(page, 'c.dinheiro')).toBe(98_000);
+  await page.getByRole('button', { name: 'Equipe' }).click(); await semVazar();
+  await page.getByRole('button', { name: 'Contratar Nutricionista' }).click(); expect(await J(page, 'c.patrimonio.equipe')).toEqual(['nutri']);
+  await page.getByRole('button', { name: 'Folga' }).click(); await semVazar();
+  await page.evaluate(`window.__jogo.carreira.irAba('semana')`);
+  await page.getByRole('button', { name: /Sair com Bia/ }).click(); await semVazar();
+  await page.getByRole('button', { name: /Sair com Bia/ }).click();
+  await expect(page.getByText('Noite boa com Bia.')).toBeVisible();
+  expect(await J(page, '[c.namoro.afeto, c.semana.feitas.join()]')).toEqual([66, 'sair']);
+  await expect(page.getByRole('button', { name: /Sair com Bia/ })).toBeDisabled();
+  expect(erros).toEqual([]);
+});

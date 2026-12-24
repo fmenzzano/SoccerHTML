@@ -22,7 +22,7 @@ import { create } from 'zustand';
 import * as L from './loja';
 
 export interface Rascunho { nome: string; pe: 'direito' | 'esquerdo'; estilo: K.Estilo; pele: number; pais: Pais }
-export type Aba = 'inicio' | 'proximo' | 'semana' | 'treinos' | 'atividade' | 'trofeus' | 'visual' | 'perfil' | 'tabela' | 'loja' | 'jornada' | 'situacoes';
+export type Aba = 'inicio' | 'proximo' | 'semana' | 'treinos' | 'vida' | 'atividade' | 'trofeus' | 'visual' | 'perfil' | 'tabela' | 'loja' | 'jornada' | 'situacoes';
 export const TESTES = 4;
 
 export interface Medidas { energia: number; moral: number; elenco: number; torcida: number }
@@ -133,6 +133,7 @@ export function viver(f: (c: K.Carreira) => K.Carreira, recado: string): void {
   const d = f(c), nova = d.conquistas.slice(c.conquistas.length).map((id) => conquista(id)?.nome);
   gravar(d); mudar({ recado: nova.length ? `${recado} Conquista: ${nova.join(', ')}!`.trim() : recado }); som.toque();
 }
+export const avisar_ = (recado: string) => mudar({ recado });
 export const evoluir = (k: K.Atributo) => com((c) => K.evoluir(c, k));
 export const comprar = (id: string) => com((c) => K.comprar(c, id));
 export const aceitar = (i: number) => { com((c) => K.aceitarProposta(c, i)); mudar({ aba: 'inicio' }); };

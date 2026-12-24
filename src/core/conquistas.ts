@@ -1,10 +1,11 @@
 import type { Carreira } from './carreira';
 import type { Numeros } from './partida';
 import { paisDe } from '../data/europa';
+import { CARROS, CASAS } from '../data/vida';
 
 export type Metal = 'bronze' | 'prata' | 'ouro' | 'lenda';
 export type Familia = 'gols' | 'passe' | 'partida' | 'clube' | 'vida';
-export type Marca = 'gols' | 'assist' | 'jogos' | 'vitorias' | 'faltas' | 'penaltis' | 'triplos' | 'passes' | 'dribles' | 'notas10' | 'craques' | 'semErro' | 'acessos' | 'treinos' | 'churrascos' | 'eventos' | 'patrocinios' | 'maisGols' | 'artilharias' | 'melhores' | 'seqGols' | 'classicos' | 'certas' | 'mata' | 'copas' | 'libertas' | 'mundiais' | 'copasFora' | 'orelhudas' | 'dilemas';
+export type Marca = 'gols' | 'assist' | 'jogos' | 'vitorias' | 'faltas' | 'penaltis' | 'triplos' | 'passes' | 'dribles' | 'notas10' | 'craques' | 'semErro' | 'acessos' | 'treinos' | 'churrascos' | 'eventos' | 'patrocinios' | 'maisGols' | 'artilharias' | 'melhores' | 'seqGols' | 'classicos' | 'certas' | 'mata' | 'copas' | 'libertas' | 'mundiais' | 'copasFora' | 'orelhudas' | 'dilemas' | 'saidas' | 'casamentos' | 'alugueis';
 export type Marcas = Partial<Record<Marca, number>>;
 export interface Conquista { id: string; familia: Familia; nome: string; como: string; metal: Metal; meta: number; valor: (c: Carreira) => number }
 
@@ -19,6 +20,8 @@ const m = (k: Marca) => (c: Carreira) => c.marcas[k] ?? 0;
 const tacas = (d?: string) => (c: Carreira) => c.historico.filter((h) => h.titulo && paisDe(h.clube) === 'BR' && (!d || h.div === d)).length;
 /** Campeão da primeira divisão de cada país europeu, contado uma vez por país. */
 const reinos = (c: Carreira) => new Set(c.historico.filter((h) => h.titulo && h.div === 'A' && paisDe(h.clube) !== 'BR').map((h) => paisDe(h.clube))).size;
+/** Quantos degraus de preço o melhor bem já passou. */
+const degrau = (meus: number[], metas: number[]) => metas.filter((p) => Math.max(0, ...meus) >= p).length;
 const paises = (c: Carreira) => c.passaporte.length;
 
 escada('gols', 'gols', m('gols'), (n) => (n === '1' ? 'Marque o primeiro gol' : `Marque ${n} gols na carreira`), [[1, 'Primeiro de muitos', 'bronze'], [10, 'Tomou gosto', 'bronze'], [25, 'Faro de gol', 'bronze'], [50, 'Meia centena', 'prata'], [100, 'Centenário', 'prata'], [250, 'Pesadelo de goleiro', 'ouro'], [500, 'Quinhentos', 'ouro'], [1000, 'Milésimo', 'lenda']]);
@@ -54,10 +57,13 @@ escada('clube', 'oceanos', (c) => Math.min(c.marcas.libertas ?? 0, c.marcas.orel
 escada('clube', 'artilheiro', m('artilharias'), (n) => (n === '1' ? 'Seja artilheiro de um campeonato' : `Seja artilheiro ${n} vezes`), [[1, 'Chuteira de ouro', 'ouro'], [5, 'Matador de coleção', 'lenda']]);
 escada('clube', 'melhor', m('melhores'), (n) => (n === '1' ? 'Tenha a melhor média de um campeonato' : `Seja o melhor do campeonato ${n} vezes`), [[1, 'Bola de ouro da casa', 'ouro'], [5, 'Fora de série', 'lenda']]);
 escada('clube', 'mundial', m('mundiais'), () => 'Ganhe o Mundial', [[1, 'Topo do mundo', 'lenda']]);
-escada('vida', 'morar', (c) => Math.max(...c.casas), (n) => ['', 'Compre uma casa simples', 'Compre um apartamento', 'Compre uma cobertura'][Number(n)]!, [[1, 'Chave na mão', 'bronze'], [2, 'Subiu na vida', 'prata'], [3, 'No topo', 'ouro']]);
-escada('vida', 'dirigir', (c) => Math.max(...c.carros), (n) => ['', 'Compre o primeiro carro', 'Compre um sedã', 'Compre um esportivo'][Number(n)]!, [[1, 'Adeus, baldeação', 'bronze'], [2, 'Ar gelado', 'prata'], [3, 'Foto no portão', 'ouro']]);
+escada('vida', 'morar', (c) => degrau(c.casas.map((n) => CASAS[n]!.preco), [12000, 60000, 400000]), (n) => ['', 'Compre uma casa simples ou melhor', 'Compre um apartamento ou melhor', 'Compre uma cobertura ou melhor'][Number(n)]!, [[1, 'Chave na mão', 'bronze'], [2, 'Subiu na vida', 'prata'], [3, 'No topo', 'ouro']]);
+escada('vida', 'dirigir', (c) => degrau(c.carros.map((n) => CARROS[n]!.preco), [4000, 45000, 350000]), (n) => ['', 'Compre o primeiro carro ou moto', 'Compre um sedã ou melhor', 'Compre um esportivo ou melhor'][Number(n)]!, [[1, 'Adeus, baldeação', 'bronze'], [2, 'Ar gelado', 'prata'], [3, 'Foto no portão', 'ouro']]);
 escada('vida', 'luxo', (c) => c.luxos.length, (n) => (n === '1' ? 'Compre um item de luxo' : n === '6' ? 'Compre todos os itens de luxo' : `Compre ${n} itens de luxo`), [[1, 'Mimo merecido', 'bronze'], [3, 'Ostentação', 'prata'], [6, 'Vida de astro', 'ouro']]);
 escada('vida', 'caixa', (c) => c.dinheiro, (n) => `Junte R$ ${n} na conta`, [[10000, 'Primeiro pé-de-meia', 'bronze'], [100000, 'Vida resolvida', 'prata'], [1000000, 'Milionário', 'ouro']]);
+escada('vida', 'aluguel', m('alugueis'), (n) => `Receba R$ ${n} dos seus negócios`, [[1000, 'Primeiro inquilino', 'bronze'], [100000, 'Dinheiro que trabalha', 'prata'], [2000000, 'Magnata', 'ouro']]);
+escada('vida', 'praia', (c) => c.patrimonio.veraneios.length, (n) => (n === '1' ? 'Compre um lugar para as folgas' : 'Tenha os três lugares de folga'), [[1, 'Pé na areia', 'prata'], [3, 'Folga em qualquer estação', 'ouro']]);
+escada('vida', 'casou', m('casamentos'), () => 'Case-se', [[1, 'Felizes para sempre', 'ouro']]);
 escada('vida', 'patro', m('patrocinios'), (n) => (n === '1' ? 'Cumpra a meta de um patrocinador' : `Cumpra a meta de ${n} patrocinadores`), [[1, 'Garoto-propaganda', 'bronze'], [10, 'Rosto da marca', 'prata']]);
 escada('vida', 'treino', m('treinos'), (n) => `Faça ${n} treinos extras`, [[10, 'Primeiro a chegar', 'bronze'], [60, 'Último a sair', 'prata']]);
 escada('vida', 'dilema', m('dilemas'), (n) => `Resolva ${n} dilemas`, [[5, 'Cabeça no lugar', 'bronze'], [25, 'Conselheiro', 'prata']]);

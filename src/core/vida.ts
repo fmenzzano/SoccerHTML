@@ -1,10 +1,11 @@
 /** A vida entre dois jogos: semana, energia, relações, contas e patrocínio. */
 import { CARROS, CASAS, MARCAS, PERGUNTAS, QUIZ, REMEDIOS, type Pergunta, type Remedio } from '../data/vida';
 import type { Atributo, Carreira } from './carreira';
+import { andarNamoro, bonusMarca, custosExtras, descansoExtra, energiaDoAmor, estiloDeVida, ostenta, temNaEquipe } from './patrimonio';
 import { Rng, derivar } from './rng';
 import { conferir, somar } from './conquistas';
 
-export type Acao = 'churrasco' | 'tecnico' | 'evento';
+export type Acao = 'churrasco' | 'tecnico' | 'evento' | 'sair';
 /** `treinos`: atributos já treinados. Treino não ocupa espaço da semana, só perna e bolso. */
 export interface Semana { feitas: Acao[]; remedios: Remedio[]; treinos: Atributo[] }
 export type MetaPatrocinio = 'gols' | 'assist' | 'vitorias';
@@ -35,26 +36,28 @@ export const subir = (v: number, d: number) => lim(v + (d > 0 ? d * lim((112 - v
 
 export const semanaNova = (): Semana => ({ feitas: [], remedios: [], treinos: [] });
 export const livres = (c: Carreira) => Math.max(0, VIDA.espacos - c.semana.feitas.length);
-export const custoSemana = (c: Carreira) => CASAS[c.casa]!.custo + CARROS[c.carro]!.custo;
+export const custoSemana = (c: Carreira) => CASAS[c.casa]!.custo + CARROS[c.carro]!.custo + custosExtras(c);
+/** Energia que volta por espaço livre: quem tem para onde fugir descansa mais. */
+export const descanso = (c: Carreira) => VIDA.descanso + descansoExtra(c);
 export const viagem = (c: Carreira, mandante: boolean) => (mandante ? 0 : CARROS[c.carro]!.viagem);
 /** Espaço que sobra na semana vira descanso. */
-export const energiaNoJogo = (c: Carreira, mandante: boolean) => lim(lim(c.energia + livres(c) * VIDA.descanso) - viagem(c, mandante));
+export const energiaNoJogo = (c: Carreira, mandante: boolean) => lim(lim(c.energia + livres(c) * descanso(c)) - viagem(c, mandante));
 export type Banco = 'cansaco' | 'tecnico' | 'reserva' | null;
 export const banco = (c: Carreira, mandante: boolean): Banco => (energiaNoJogo(c, mandante) < VIDA.bancoEnergia ? 'cansaco' : c.moral < VIDA.bancoMoral ? 'tecnico' : c.reserva ? 'reserva' : null);
 
 export const custoChurrasco = (c: Carreira) => Math.max(200, Math.round((c.salario * 0.4) / 10) * 10);
-export const cacheEvento = (c: Carreira) => Math.round((c.salario * (0.35 + c.torcida * 0.006)) / 10) * 10;
+export const cacheEvento = (c: Carreira) => Math.round((c.salario * (0.35 + c.torcida * 0.006) * (1 + estiloDeVida(c) * 0.003)) / 10) * 10;
 
 /** Cada atividade cabe uma vez por semana. */
 export function pode(c: Carreira, a: Acao): boolean {
   if (!livres(c) || c.semana.feitas.includes(a)) return false;
   if (a === 'churrasco') return c.dinheiro >= custoChurrasco(c) && c.energia >= VIDA.churrasco;
-  return a === 'tecnico' || c.energia >= VIDA[a] + 10;
+  return a === 'tecnico' || a === 'sair' || c.energia >= VIDA.evento + 10;
 }
-const gastar = (c: Carreira, a: Acao): Carreira => ({ ...c, marcas: { ...c.marcas }, semana: { ...c.semana, feitas: [...c.semana.feitas, a] } });
+export const gastar = (c: Carreira, a: Acao): Carreira => ({ ...c, marcas: { ...c.marcas }, semana: { ...c.semana, feitas: [...c.semana.feitas, a] } });
 
 
-export type Encontro = Exclude<Acao, 'evento'>;
+export type Encontro = Exclude<Acao, 'evento' | 'sair'>;
 export interface Questao { pergunta: Pergunta; /** Índices de `opcoes` na ordem da tela. */ ordem: number[] }
 const embaralhar = (rng: Rng) => [0, 1, 2].map((i) => [rng.next(), i] as const).sort((x, y) => x[0] - y[0]).map(([, i]) => i);
 /** Sempre a mesma entre um jogo e outro; só repete depois de passar pela lista toda. */
@@ -104,14 +107,20 @@ export function comprarBem(c: Carreira, tipo: 'casa' | 'carro', n: number): Carr
 // ---------- Depois do jogo ----------
 
 /** Paga as contas e recupera o corpo. Sem dinheiro, paga o que tem e a casa não ajuda nesta semana. */
-export function virarSemana(c: Carreira, energiaFim: number): { contas: number; atrasou: boolean } {
+export function virarSemana(c: Carreira, energiaFim: number): { contas: number; atrasou: boolean; foi: string | null } {
   const conta = custoSemana(c), contas = Math.min(conta, Math.max(0, c.dinheiro)), atrasou = contas < conta;
   c.dinheiro -= contas;
-  c.energia = lim(energiaFim + VIDA.recupera + (atrasou ? 0 : CASAS[c.casa]!.recupera));
+  const casa = CASAS[c.casa]!;
+  c.energia = lim(energiaFim + VIDA.recupera + energiaDoAmor(c) + (atrasou ? 0 : casa.recupera + CARROS[c.carro]!.conforto + (temNaEquipe(c, 'nutri') ? 4 : 0)));
+  if (casa.elenco && !atrasou) c.elenco = subir(c.elenco, casa.elenco);
+  // Sem pagamento, a equipe vai embora.
+  if (atrasou) c.patrimonio = { ...c.patrimonio, equipe: [] };
+  if (ostenta(c)) c.torcida = subir(c.torcida, -1.5);
   // O carinho esfria: quem para de jogar bem volta aos poucos para perto da metade.
   c.torcida = subir(c.torcida, CARROS[c.carro]!.torcida - Math.max(0, c.torcida - 45) * 0.045);
+  const foi = andarNamoro(c);
   c.semana = semanaNova();
-  return { contas, atrasou };
+  return { contas, atrasou, foi };
 }
 
 export function reagirTorcida(c: Carreira, j: { gols: number; assist: number; saldo: number; craque: boolean; classico: boolean }): void {
@@ -137,7 +146,7 @@ export function andarPatrocinio(c: Carreira, j: { gols: number; assist: number; 
   // Oferta não aceita vale até o jogo seguinte.
   c.patrocinio = null;
   if (c.torcida < 30 || rng.next() > 0.06 + c.torcida * 0.0025) return null;
-  const meta = (['gols', 'assist', 'vitorias'] as const)[rng.inteiro(0, 2)]!, base = c.salario * (0.5 + c.torcida / 100) * (c.carro === 3 ? 1.25 : 1);
+  const meta = (['gols', 'assist', 'vitorias'] as const)[rng.inteiro(0, 2)]!, base = c.salario * (0.5 + c.torcida / 100) * bonusMarca(c);
   const dez = (v: number) => Math.round(v / 10) * 10;
   c.patrocinio = { marca: rng.inteiro(0, MARCAS.length - 1), meta, alvo: Math.round(JOGOS_PATROCINIO * rng.entre(...ALVO[meta])), feito: 0, restam: JOGOS_PATROCINIO, porJogo: dez(base * 0.15), premio: dez(base * 2.5), ativo: false };
   return null;
