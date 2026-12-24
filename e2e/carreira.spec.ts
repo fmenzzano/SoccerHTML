@@ -341,6 +341,7 @@ test('Libertadores e Mundial: grupo, final, taça e fim do ano pelas telas', asy
     await page.getByRole('button', { name: 'Ver resultado' }).click({ timeout: 20_000 });
     await expect(page.getByRole('heading', { name: titulo })).toBeVisible();
     while (await J(page, 's.tela') === 'posjogo') await page.getByRole('button', { name: 'Continuar' }).click();
+    await muda('dilema: null');
   };
   await america(); await expect(page.getByText('Seu clube não está nela')).toBeVisible(); await expect(page.locator('.grupos li')).toHaveCount(8);
   await muda(`clube: 'SAN', rodada: 1`); await page.locator('nav').getByRole('button', { name: 'Início' }).click(); await america();
@@ -504,7 +505,7 @@ test('fim do ano: prêmios, janela de transferências e artilharia na tabela', a
     c = K.encerrarPartida({ ...c, partida: p });
   }
   await page.goto(`./?teste=1${LEVE}`); await fase(page, 'mira');
-  await page.evaluate(`(() => { const g = window.__jogo; g.loja.salvar({ tutorial: true, jaJogou: true, carreira: ${JSON.stringify({ ...c, posJogo: null })} }); g.carreira.abrir('inicio'); })()`);
+  await page.evaluate(`(() => { const g = window.__jogo; g.loja.salvar({ tutorial: true, jaJogou: true, carreira: ${JSON.stringify({ ...c, posJogo: null, dilema: null })} }); g.carreira.abrir('inicio'); })()`);
   await expect(page.getByText('Você foi o artilheiro', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Abrir janela' }).click();
   await expect(page.getByRole('heading', { name: 'Janela de transferências' })).toBeVisible();
