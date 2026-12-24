@@ -9,7 +9,7 @@ Direção pedida pelo autor depois de jogar a Fase 1. Substitui o GDD onde houve
 - O login passa a ser essencial. Até o projeto Supabase existir, a carreira vai a outro aparelho por código.
 
 ## Ciclo do jogo
-Criar (nome, perna boa, ponto forte, tom de pele) → teste de 4 lances ou escolha entre três clubes → partida → pontos e dinheiro → evoluir, comprar chuteira, negociar → próxima rodada. São 19 rodadas por temporada, dos 16 aos 36 anos.
+Criar (nome, perna boa, ponto forte, tom de pele) → teste de 4 lances ou escolha entre três clubes → partida → pontos e dinheiro → evoluir, comprar chuteira, negociar → semana (treino, técnico, elenco, torcida ou descanso) → próxima rodada. São 19 rodadas por temporada, dos 16 aos 36 anos.
 
 ## Partida
 - As chances aparecem ao longo do jogo, de 3 a 9 por partida, conforme Momento, esforço, posição e elenco. Dar tudo gasta mais energia.

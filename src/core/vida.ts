@@ -1,0 +1,125 @@
+/** A vida entre dois jogos: semana, energia, relações, contas e patrocínio. */
+import { CARROS, CASAS, CONVERSAS, MARCAS, REMEDIOS, type Remedio, type Resposta } from '../data/vida';
+import type { Carreira } from './carreira';
+import { Rng, derivar } from './rng';
+import { conferir, somar } from './conquistas';
+
+export type Acao = 'treino' | 'churrasco' | 'tecnico' | 'evento';
+export interface Semana { feitas: Acao[]; remedios: Remedio[] }
+export type MetaPatrocinio = 'gols' | 'assist' | 'vitorias';
+export interface Patrocinio { marca: number; meta: MetaPatrocinio; alvo: number; feito: number; restam: number; porJogo: number; premio: number; ativo: boolean }
+
+export const VIDA = {
+  espacos: 2,
+  /** Energia que volta de graça entre dois jogos, fora a moradia. */
+  recupera: 10,
+  descanso: 14,
+  treino: 14, churrasco: 6, evento: 12,
+  /** Abaixo disto o jogador começa no banco. */
+  bancoEnergia: 40, bancoMoral: 28,
+  entraAos: 55,
+  torcidaNova: 40, torcidaTraido: 22,
+};
+const lim = (v: number, a = 0, b = 100) => Math.max(a, Math.min(b, v));
+/** Perto de 100 cada ponto custa mais. */
+export const subir = (v: number, d: number) => lim(v + (d > 0 ? d * lim((112 - v) / 50, 0.15, 1) : d));
+
+export const semanaNova = (): Semana => ({ feitas: [], remedios: [] });
+export const livres = (c: Carreira) => Math.max(0, VIDA.espacos - c.semana.feitas.length);
+export const custoSemana = (c: Carreira) => CASAS[c.casa]!.custo + CARROS[c.carro]!.custo;
+export const viagem = (c: Carreira, mandante: boolean) => (mandante ? 0 : CARROS[c.carro]!.viagem);
+/** Espaço que sobra na semana vira descanso. */
+export const energiaNoJogo = (c: Carreira, mandante: boolean) => lim(lim(c.energia + livres(c) * VIDA.descanso) - viagem(c, mandante));
+export type Banco = 'cansaco' | 'tecnico' | null;
+export const banco = (c: Carreira, mandante: boolean): Banco => (energiaNoJogo(c, mandante) < VIDA.bancoEnergia ? 'cansaco' : c.moral < VIDA.bancoMoral ? 'tecnico' : null);
+
+export const custoChurrasco = (c: Carreira) => Math.max(200, Math.round((c.salario * 0.4) / 10) * 10);
+export const cacheEvento = (c: Carreira) => Math.round((c.salario * (0.35 + c.torcida * 0.006)) / 10) * 10;
+
+/** Cada atividade cabe uma vez por semana. */
+export function pode(c: Carreira, a: Acao): boolean {
+  if (!livres(c) || c.semana.feitas.includes(a)) return false;
+  if (a === 'churrasco') return c.dinheiro >= custoChurrasco(c) && c.energia >= VIDA.churrasco;
+  return a === 'tecnico' || c.energia >= VIDA[a] + 10;
+}
+const gastar = (c: Carreira, a: Acao): Carreira => ({ ...c, marcas: { ...c.marcas }, semana: { ...c.semana, feitas: [...c.semana.feitas, a] } });
+
+export function churrasco(c0: Carreira): Carreira {
+  if (!pode(c0, 'churrasco')) return c0;
+  const c = gastar(c0, 'churrasco');
+  c.dinheiro -= custoChurrasco(c0); c.energia -= VIDA.churrasco; c.elenco = subir(c.elenco, 6);
+  somar(c, 'churrascos');
+  return conferir(c);
+}
+export function evento(c0: Carreira): Carreira {
+  if (!pode(c0, 'evento')) return c0;
+  const c = gastar(c0, 'evento');
+  c.dinheiro += cacheEvento(c0); c.energia -= VIDA.evento; c.torcida = subir(c.torcida, 6);
+  somar(c, 'eventos');
+  return conferir(c);
+}
+export const conversaDaSemana = (c: Carreira) => CONVERSAS[new Rng(derivar(c.seed, 6000 + c.ano * 100 + c.rodada)).inteiro(0, CONVERSAS.length - 1)]!;
+export function conversar(c0: Carreira, i: 0 | 1): Carreira {
+  if (!pode(c0, 'tecnico')) return c0;
+  const r: Resposta = conversaDaSemana(c0).respostas[i], c = gastar(c0, 'tecnico');
+  c.moral = Math.max(5, subir(c.moral, r.moral)); c.elenco = subir(c.elenco, r.elenco ?? 0); c.torcida = subir(c.torcida, r.torcida ?? 0);
+  return conferir(c);
+}
+export function tomar(c: Carreira, id: Remedio): Carreira {
+  const r = REMEDIOS[id];
+  if (c.semana.remedios.includes(id) || c.dinheiro < r.preco || c.energia >= 100) return c;
+  return { ...c, dinheiro: c.dinheiro - r.preco, energia: lim(c.energia + r.energia), semana: { ...c.semana, remedios: [...c.semana.remedios, id] } };
+}
+
+/** Compra e já usa. O que é seu continua seu: dá para voltar ao mais barato quando o dinheiro aperta. */
+export function comprarBem(c: Carreira, tipo: 'casa' | 'carro', n: number): Carreira {
+  const q = (tipo === 'casa' ? CASAS : CARROS)[n], meus = tipo === 'casa' ? c.casas : c.carros;
+  if (!q) return c;
+  const tem = meus.includes(n);
+  if (!tem && c.dinheiro < q.preco) return c;
+  const lista = tem ? meus : [...meus, n], d = c.dinheiro - (tem ? 0 : q.preco);
+  return conferir(tipo === 'casa' ? { ...c, casa: n, casas: lista, dinheiro: d } : { ...c, carro: n, carros: lista, dinheiro: d });
+}
+
+// ---------- Depois do jogo ----------
+
+/** Paga as contas e recupera o corpo. Sem dinheiro, paga o que tem e a casa não ajuda nesta semana. */
+export function virarSemana(c: Carreira, energiaFim: number): { contas: number; atrasou: boolean } {
+  const conta = custoSemana(c), contas = Math.min(conta, Math.max(0, c.dinheiro)), atrasou = contas < conta;
+  c.dinheiro -= contas;
+  c.energia = lim(energiaFim + VIDA.recupera + (atrasou ? 0 : CASAS[c.casa]!.recupera));
+  // O carinho esfria: quem para de jogar bem volta aos poucos para perto da metade.
+  c.torcida = subir(c.torcida, CARROS[c.carro]!.torcida - Math.max(0, c.torcida - 45) * 0.045);
+  c.semana = semanaNova();
+  return { contas, atrasou };
+}
+
+export function reagirTorcida(c: Carreira, j: { gols: number; assist: number; saldo: number; craque: boolean; classico: boolean }): void {
+  c.jejum = j.gols + j.assist > 0 ? 0 : c.jejum + 1;
+  const d = j.gols * 1.5 + j.assist * 0.6 + (j.craque ? 1 : 0) + Math.sign(j.saldo) * 1.2 - (c.jejum >= 3 ? 2 : 0);
+  c.torcida = subir(c.torcida, d * (j.classico ? 2 : 1));
+}
+
+const ALVO: Record<MetaPatrocinio, [number, number]> = { gols: [0.75, 1.1], assist: [0.5, 0.75], vitorias: [0.5, 0.7] };
+export const JOGOS_PATROCINIO = 6;
+/** Avança o contrato em vigor ou, sem contrato, talvez traga uma oferta. */
+export function andarPatrocinio(c: Carreira, j: { gols: number; assist: number; saldo: number }, rng: Rng): { marca: number; ok: boolean; premio: number } | null {
+  const p = c.patrocinio;
+  if (p?.ativo) {
+    const q = { ...p, feito: p.feito + (p.meta === 'gols' ? j.gols : p.meta === 'assist' ? j.assist : j.saldo > 0 ? 1 : 0), restam: p.restam - 1 };
+    c.dinheiro += q.porJogo;
+    if (q.feito < q.alvo && q.restam > 0) { c.patrocinio = q; return null; }
+    c.patrocinio = null;
+    const ok = q.feito >= q.alvo;
+    if (ok) { c.dinheiro += q.premio; c.torcida = subir(c.torcida, 3); somar(c, 'patrocinios'); }
+    return { marca: q.marca, ok, premio: ok ? q.premio : 0 };
+  }
+  // Oferta não aceita vale até o jogo seguinte.
+  c.patrocinio = null;
+  if (c.torcida < 30 || rng.next() > 0.06 + c.torcida * 0.0025) return null;
+  const meta = (['gols', 'assist', 'vitorias'] as const)[rng.inteiro(0, 2)]!, base = c.salario * (0.5 + c.torcida / 100) * (c.carro === 3 ? 1.25 : 1);
+  const dez = (v: number) => Math.round(v / 10) * 10;
+  c.patrocinio = { marca: rng.inteiro(0, MARCAS.length - 1), meta, alvo: Math.round(JOGOS_PATROCINIO * rng.entre(...ALVO[meta])), feito: 0, restam: JOGOS_PATROCINIO, porJogo: dez(base * 0.15), premio: dez(base * 2.5), ativo: false };
+  return null;
+}
+export const assinarPatrocinio = (c: Carreira): Carreira => (c.patrocinio && !c.patrocinio.ativo ? { ...c, patrocinio: { ...c.patrocinio, ativo: true } } : c);

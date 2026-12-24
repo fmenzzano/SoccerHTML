@@ -44,3 +44,10 @@
 - **Turno único com mando invertido a cada ano.** Com 38 rodadas a temporada ficaria longa demais no celular.
 - **Save antigo é convertido, não apagado:** jogador, números e dinheiro ficam, o clube vira um real da mesma divisão e o campeonato recomeça.
 - **Nova carreira só substitui a atual quando o contrato é assinado.**
+
+## Vida do atleta
+- **Espaço livre da semana vira descanso.** Quem quer só jogar não é punido, e cada atividade custa também o descanso que você deixou de ter.
+- **Conta atrasada tira o benefício, não o bem.** Ninguém perde a casa nem fica devendo.
+- **O que foi comprado continua seu.** Dá para voltar à pensão quando o dinheiro aperta.
+- **Conquista ganha não se perde**, mesmo que o dinheiro ou a relação caiam depois.
+- **Marcas de patrocínio inventadas**, as mesmas das placas do estádio.

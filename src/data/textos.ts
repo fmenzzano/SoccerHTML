@@ -13,6 +13,8 @@ const LINHAS: Record<TipoLinha, string[]> = {
   golDeles: ['Gol de {eles}. {rival} não perdoa.', 'Gol de {eles}. A zaga parou e {rival} marcou.', 'Gol de {eles}, em cobrança de falta de {rival}.', 'Gol de {eles}. {rival} de cabeça.'],
   intervalo: ['Intervalo. O técnico pede mais calma no último passe.', 'Fim do primeiro tempo. Água, conversa e volta.'],
   fim: ['Apita o árbitro. Fim de jogo!'],
+  banco: ['{eu} começa no banco hoje.', '{eu} veste o colete e senta no banco.'],
+  entrou: ['Substituição! {eu} vai para o jogo.', 'O técnico chama, e {eu} entra em campo.'],
   chance: ['A bola chega em {eu}!', '{eu} pede e recebe!', 'Sobrou para {eu}!', 'Olha {eu} com espaço!'],
   meuGol: ['GOOOL! {eu} balança a rede!', 'GOL DE {eu}! A torcida grita o nome!', 'GOL! {eu} decide de novo!'],
   minhaAssist: ['GOL! {eu} serviu e o companheiro guardou!', 'GOL! Metade é de {eu}, que passe!'],

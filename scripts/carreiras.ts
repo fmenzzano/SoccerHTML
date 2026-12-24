@@ -1,5 +1,7 @@
 /** Robôs jogam carreiras inteiras: gols por jogo, evolução, dinheiro e conversão de cada lance. */
-import { ATRIBUTOS, aceitarProposta, comecarPartida, comprar, emCampo, encerrarPartida, evoluir, media, meuClube, novaCarreira, treinar, type Carreira } from '../src/core/carreira';
+import { banco, comprarBem, energiaNoJogo, livres, churrasco, conversar, evento, assinarPatrocinio, pode, VIDA } from '../src/core/vida';
+import { CARROS, CASAS } from '../src/data/vida';
+import { ATRIBUTOS, aceitarProposta, comecarPartida, comprar, emCampo, encerrarPartida, proximoJogo, evoluir, media, meuClube, novaCarreira, treinar, type Carreira } from '../src/core/carreira';
 import { CHUTEIRAS } from '../src/data/chuteiras';
 import { janelaDrible, depoisDoDrible } from '../src/core/drible';
 import { criarRebote } from '../src/core/cenarios';
@@ -49,13 +51,23 @@ const SO = process.argv[4];
 for (const robo of (['iniciante', 'medio', 'experiente'] as const).filter((r) => !SO || r === SO)) {
   for (const k of Object.keys(conta)) delete conta[k];
   const linhas = Array.from({ length: TEMP }, () => ({ m: 0, g: 0, a: 0, j: 0, din: 0, div: 0, nota: 0, sal: 0 }));
-  let v = 0, e = 0, d = 0, tit = 0, nch = 0;
+  let v = 0, e = 0, d = 0, tit = 0, nch = 0, reservas = 0, energias = 0;
+  const fim = { conq: 0, casa: 0, carro: 0, tor: 0, patro: 0 };
   for (let i = 0; i < N; i++) {
     let c: Carreira = novaCarreira({ nome: 'Robô', pe: 'direito', estilo: 'matador', seed: 500 + i, acertos: 2 });
     const rng = new Rng(derivar(99, i));
     for (let t = 0; t < TEMP && !c.aposentado; t++) {
       while (c.ano === t + 1) {
-        if (c.energia > 75 && !c.treinou) c = treinar(c, rng.next() < 0.45);
+        // Semana: gasta um espaço enquanto sobrar perna para o jogo.
+        const fora = proximoJogo(c).mandante, folga = (custo: number) => energiaNoJogo(c, fora) - VIDA.descanso - custo > 58;
+        if (c.moral < 45 && livres(c)) c = conversar(c, 0);
+        if (c.elenco < 55 && pode(c, 'churrasco') && folga(VIDA.churrasco)) c = churrasco(c);
+        if (pode(c, 'treino') && folga(VIDA.treino)) c = treinar(c, rng.next() < 0.45);
+        if (pode(c, 'evento') && folga(VIDA.evento)) c = evento(c);
+        c = assinarPatrocinio(c);
+        for (const n of [1, 2, 3]) { if (!c.casas.includes(n) && c.dinheiro > CASAS[n]!.preco * 1.4) c = comprarBem(c, 'casa', n); if (!c.carros.includes(n) && c.dinheiro > CARROS[n]!.preco * 1.6) c = comprarBem(c, 'carro', n); }
+        if (banco(c, fora)) reservas++;
+        energias += energiaNoJogo(c, fora);
         for (;;) { const k = ATRIBUTOS.reduce((m, q) => (c.ficha[q] < c.ficha[m] ? q : m)); const n = evoluir(c, k); if (n === c) break; c = n; }
         for (const q of CHUTEIRAS) if (!c.chuteiras.includes(q.id) && c.dinheiro > q.preco * 1.5 && (q.id.startsWith('canhao'))) c = comprar(c, q.id);
         if (c.propostas.length) c = aceitarProposta(c, 0);
@@ -72,10 +84,12 @@ for (const robo of (['iniciante', 'medio', 'experiente'] as const).filter((r) =>
       l.m += media(c.ficha); l.g += h.gols / h.jogos; l.a += h.assist / h.jogos; l.j++; l.din += c.dinheiro; l.div += meuClube(c).div === 'A' ? 1 : 0; l.nota += h.media; l.sal += c.salario;
       if (h.titulo) tit++;
     }
+    fim.conq += c.conquistas.length / N; fim.casa += c.casa / N; fim.carro += c.carro / N; fim.tor += c.torcida / N; fim.patro += (c.marcas.patrocinios ?? 0) / N;
   }
   const J = v + e + d;
   console.log(`\n== ${robo}: V ${(v / J * 100).toFixed(0)}% E ${(e / J * 100).toFixed(0)}% D ${(d / J * 100).toFixed(0)}% | títulos/carreira ${(tit / N).toFixed(1)} | lances/jogo ${(nch / J).toFixed(1)}`);
   console.log(Object.entries(conta).map(([k, [a, b]]) => `${k} ${(a / b * 100).toFixed(0)}%`).join(' · '));
+  console.log(`banco ${(reservas / J * 100).toFixed(1)}% | energia no apito ${(energias / J).toFixed(0)} | no fim: ${Object.entries(fim).map(([k, x]) => `${k} ${x.toFixed(1)}`).join(', ')}`);
   console.log('temp média gols/j assist/j nota  caixa  salário  %SérieA');
   linhas.forEach((l, i) => { if (l.j && [0, 1, 2, 4, 6, 8, 10, 11].includes(i)) console.log(String(i + 1).padStart(3), (l.m / l.j).toFixed(0).padStart(5), (l.g / l.j).toFixed(2).padStart(6), (l.a / l.j).toFixed(2).padStart(7), (l.nota / l.j).toFixed(1).padStart(6), (l.din / l.j).toFixed(0).padStart(9), (l.sal / l.j).toFixed(0).padStart(7), (l.div / l.j * 100).toFixed(0).padStart(5)); });
 }
