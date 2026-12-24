@@ -28,3 +28,11 @@
 - **No passe certo o companheiro finaliza sozinho**, com o nível do time. O jogador assiste ao resultado do próprio passe.
 - **Clubes fictícios continuam.** Madureira e Ferroviária foram exemplo do autor; o pedido original proíbe nomes reais.
 - **Supabase por `fetch`, sem biblioteca.** São cinco chamadas, e o pacote pesaria no carregamento.
+
+## Etapa 1: partida justa
+- **Gols sorteados minuto a minuto, não no apito inicial.** O risco de cada lado depende do Momento, então o que o jogador faz muda o placar.
+- **Erro tira nota, mas não limita o teto.** Pedido do autor: quem decide o jogo pode tirar 10 mesmo com um passe errado.
+- **A chance é calculada antes de abrir a cena**, e o campinho usa essas mesmas posições.
+- **Rebote filtrado por distância e por lado.** O goleiro continua espalmando igual; muda quem fica com a bola.
+- **Tutorial com goleiro muito fraco.** Seguir a linha desenhada precisa dar certo, senão a lição parece errada.
+- **Ideias novas ficam só na aba Lances** até o autor aprovar, para não mudar o equilíbrio da carreira sem ele ter jogado.

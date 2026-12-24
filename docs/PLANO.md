@@ -1,6 +1,6 @@
 # Plano da carreira
 
-Direção pedida pelo autor depois de jogar a Fase 1. Substitui o GDD onde houver diferença.
+Direção pedida pelo autor depois de jogar a Fase 1. Substitui o GDD onde houver diferença. As etapas seguintes e as regras novas da partida estão em [PROXIMAS-ETAPAS.md](PROXIMAS-ETAPAS.md), que vale onde os dois discordarem.
 
 ## O que mudou
 - A partida é narrada em texto, com um campinho animado. A cena 3D só abre quando a bola chega no jogador.
@@ -12,16 +12,16 @@ Direção pedida pelo autor depois de jogar a Fase 1. Substitui o GDD onde houve
 Criar (nome, perna boa, ponto forte, tom de pele) → teste de 4 lances ou escolha entre três clubes → partida → pontos e dinheiro → evoluir, comprar chuteira, negociar → próxima rodada. São 18 rodadas por temporada, dos 16 aos 36 anos.
 
 ## Partida
-- Sete chances sorteadas (oito em jogo importante). A postura decide quantas viram lance: poupar cerca de metade, normal 80%, dar tudo todas. Dar tudo gasta mais energia.
+- As chances aparecem ao longo do jogo, de 3 a 9 por partida, conforme Momento, esforço, posição e elenco. Dar tudo gasta mais energia.
 - Tipos: chute rolando, falta, passe, lançamento, drible e pênalti.
-- Jogar bem aumenta o embalo, e o time cria mais gols sem você.
+- Cada lance empurra o Momento: jogar bem faz o time criar mais e o rival menos; perder a bola pode virar contra-ataque.
 - O goleiro acompanha a força do rival. Jogo importante, fim de jogo e fama deixam o lance mais difícil.
 
 ## Carreira
-- Nota do jogo vira de 1 a 5 pontos. Atributo alto custa mais.
+- A nota vira experiência, e experiência vira ponto. Atributo alto custa mais.
 - Salário por jogo, mais 50% por gol e 30% por assistência. Clube maior paga mais.
 - Propostas aparecem no meio e no fim da temporada; pedir para sair aumenta a chance e derruba a moral.
-- Chuteiras somam em um estilo e tiram de outro.
+- Chuteiras em quatro faixas de preço; só as baratas tiram algum atributo.
 
 ## Ligar o login (precisa da conta do autor)
 1. Criar um projeto em supabase.com e rodar `supabase/migrations/0001_saves.sql` no SQL Editor.

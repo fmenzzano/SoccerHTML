@@ -1,8 +1,8 @@
 # Camisa 10
 
-Jogo web de carreira de futebol para celular, em português do Brasil. Direção atual: `docs/PLANO.md`. Pedido original: `docs/GDD.md` (onde discordarem, vale o plano).
+Jogo web de carreira de futebol para celular, em português do Brasil. Direção atual: `docs/PROXIMAS-ETAPAS.md`, depois `docs/PLANO.md`. Pedido original: `docs/GDD.md` (onde discordarem, vale o plano).
 
-**Fase atual: 2 (carreira jogável).** Partida narrada em texto; a cena 3D só abre quando a bola chega no jogador.
+**Etapa atual: 1 concluída (partida justa); a próxima é a 2 (vida do atleta).** Partida narrada em texto; a cena 3D só abre quando a bola chega no jogador.
 
 **Prioridade em conflito:** sensação do chute > fluidez > clareza na tela > profundidade da carreira > quantidade de conteúdo.
 
@@ -23,7 +23,7 @@ Jogo web de carreira de futebol para celular, em português do Brasil. Direção
 
 `core/lance.ts` simula o lance inteiro quando o dedo solta e grava os quadros. A cena só reproduz a gravação. Isso garante replay idêntico, resultado salvo antes da animação e as mesmas regras para jogador e robôs.
 
-`core/liga.ts` (tabela), `core/partida.ts` (relógio e lances) e `core/carreira.ts` (dinheiro, evolução, propostas) são funções puras: recebem estado e devolvem estado. `ui/carreira.ts` grava a cada passo e `ui/Telas.tsx` desenha. Cuidado: o Windows não separa maiúsculas em nome de arquivo.
+`core/liga.ts` (tabela), `core/partida.ts` (relógio e lances) e `core/carreira.ts` (dinheiro, evolução, propostas) são funções puras: recebem estado e devolvem estado. `data/situacoes.ts` tem os lances da aba Lances e do tutorial. `ui/carreira.ts` grava a cada passo e `ui/Telas.tsx` desenha. Cuidado: o Windows não separa maiúsculas em nome de arquivo.
 
 Login: `src/config/nuvem.ts` vazio esconde a conta. O SQL com RLS está em `supabase/migrations/`.
 
