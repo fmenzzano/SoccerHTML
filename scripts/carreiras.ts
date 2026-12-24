@@ -2,8 +2,9 @@
 import { ATRIBUTOS, aceitarProposta, comecarPartida, comprar, emCampo, encerrarPartida, evoluir, media, meuClube, novaCarreira, treinar, type Carreira } from '../src/core/carreira';
 import { CHUTEIRAS } from '../src/data/chuteiras';
 import { janelaDrible, depoisDoDrible } from '../src/core/drible';
+import { criarRebote } from '../src/core/cenarios';
 import { simular } from '../src/core/lance';
-import { aplicarLance, avancar, situacaoDaChance } from '../src/core/partida';
+import { aplicarLance, avancar, etapasDe, situacaoDaChance } from '../src/core/partida';
 import { companheiroEm, simularPasse } from '../src/core/passe';
 import { Rng, derivar } from '../src/core/rng';
 import type { Atributos, Comando, Etapa, Situacao } from '../src/core/tipos';
@@ -35,7 +36,13 @@ export function jogarChance(s: Situacao, a: Atributos, robo: Robo, rng: Rng): Et
   }
   const g = chutarRobo(s.tipo === 'penalti' ? s : s, a, robo, rng);
   marca(s.tipo, g.gol);
-  return [{ tipo: 'chute', gol: g.gol, destaques: [], quase: false }];
+  if (g.rebote) {
+    const g2 = chutarRobo(criarRebote(s, g.rebote), a, robo, rng);
+    marca('rebote meu', g2.gol);
+    return etapasDe(g2, false);
+  }
+  if (g.continua) marca('sobra do colega', simular(g.continua.sit, g.continua.atr, g.continua.comando).gol);
+  return etapasDe(g, false);
 }
 
 const SO = process.argv[4];

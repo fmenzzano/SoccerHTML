@@ -1,5 +1,6 @@
 import { T, porAtributo } from '../config/tuning';
 import { DT, RAIO_BOLA } from './campo';
+import { criarSituacao } from './cenarios';
 import { chao, forcas, novaBola, type Bola } from './fisica';
 import { posicaoBase } from './goleiro';
 import { MAX_DEFENSORES, MAX_QUADROS, PASSO_QUADRO, bolaEm, type Gravacao } from './lance';
@@ -30,6 +31,13 @@ export function criarPasse(tipo: 'passe' | 'lancamento', seed: number, nivel: nu
   zaga({ x: a.x + (longo ? -livre : livre) * rng.entre(0.6, 2.4), z: a.z - (longo ? rng.entre(2.6, 5.2) : rng.entre(2.2, 3.6)) + aperto * 0.6 });
   const g = posicaoBase(x, z, longo ? 2 : 1.4);
   return { tipo, seed, bola: { x, z, vx: 0, vz: 0 }, goleiro: { nivel, x: g.x, z: g.z }, defensores: def, vento: 0, temAnel: false, companheiros: comp, nivelTime };
+}
+
+/** O capitão aponta: o companheiro escolhido arranca para o gol a partir de onde está. */
+export function mandarCorrer(s: Situacao, i: number, t: number): Situacao {
+  const m = s.companheiros![i]!, q = companheiroEm(m, t), d = Math.hypot(q.x, q.z), v = T.passe.velArrancada;
+  const vx = (-q.x / d) * v * 0.35, vz = -v;
+  return { ...s, companheiros: s.companheiros!.map((c, k) => (k === i ? { ...c, x: q.x - vx * t, z: q.z - vz * t, vx, vz, corre: true } : c)) };
 }
 
 export function companheiroEm(c: Companheiro, t: number): { x: number; z: number } {
@@ -90,9 +98,10 @@ export function simularPasse(s: Situacao, a: Atributos, c: Comando, grav?: Grava
   const jogs: Jog[] = [];
   s.companheiros!.forEach((m, i) => {
     const q = companheiroEm(m, c.tempoJogo);
-    jogs.push({ ...q, v: T.passe.velCompanheiro, r: 0.12, alc: T.passe.alcanceCompanheiro, vx: m.vx, vz: m.vz, nosso: true, i, k: Infinity, px: 0, pz: 0 });
+    jogs.push({ ...q, v: m.corre ? T.passe.velArrancada : T.passe.velCompanheiro, r: m.corre ? 0 : 0.12, alc: T.passe.alcanceCompanheiro, vx: m.vx, vz: m.vz, nosso: true, i, k: Infinity, px: 0, pz: 0 });
   });
-  s.defensores.forEach((d, i) => jogs.push({ x: d.x, z: d.z, v: porAtributo(T.passe.velZaga, s.goleiro.nivel), r: porAtributo(T.passe.reacaoZaga, s.goleiro.nivel) + (tipo === 'lancamento' ? T.passe.zagaNoAlto : 0), alc: T.passe.alcanceZaga, vx: 0, vz: 0, nosso: false, i, k: Infinity, px: 0, pz: 0 }));
+  const surpresa = s.companheiros!.some((m) => m.corre) ? T.passe.surpresa : 0;
+  s.defensores.forEach((d, i) => jogs.push({ x: d.x, z: d.z, v: porAtributo(T.passe.velZaga, s.goleiro.nivel), r: surpresa + porAtributo(T.passe.reacaoZaga, s.goleiro.nivel) + (tipo === 'lancamento' ? T.passe.zagaNoAlto : 0), alc: T.passe.alcanceZaga, vx: 0, vz: 0, nosso: false, i, k: Infinity, px: 0, pz: 0 }));
   for (const j of jogs) {
     for (let k = 12; k < n; k += 2) {
       // O zagueiro corta de cabeça; quem recebe precisa dominar.
@@ -107,7 +116,7 @@ export function simularPasse(s: Situacao, a: Atributos, c: Comando, grav?: Grava
     // Bola alta: ganha quem se posiciona primeiro no ponto de queda, não quem alcança mais alto.
     let kq = 30;
     while (kq < n - 1 && tr[kq * 6 + 1]! > 1.6) kq++;
-    const chega = (j: Jog) => (j.nosso ? j.r : porAtributo(T.passe.reacaoZaga, s.goleiro.nivel)) + Math.max(0, Math.hypot(tr[kq * 6]! - j.x, tr[kq * 6 + 2]! - j.z) - j.alc) / j.v;
+    const chega = (j: Jog) => (j.nosso ? j.r : surpresa + porAtributo(T.passe.reacaoZaga, s.goleiro.nivel)) + Math.max(0, Math.hypot(tr[kq * 6]! - j.x, tr[kq * 6 + 2]! - j.z) - j.alc) / j.v;
     const primeiro = jogs.reduce((m, j) => (chega(j) < chega(m) ? j : m));
     if (chega(primeiro) <= kq * DT) { dono = primeiro; dono.k = kq; dono.px = tr[kq * 6]!; dono.pz = tr[kq * 6 + 2]!; }
   }
@@ -140,6 +149,13 @@ export function simularPasse(s: Situacao, a: Atributos, c: Comando, grav?: Grava
   const duracao = kFim * DT + (ok ? 0.05 : 0.3);
   const bx = tr[kFim * 6]!, bz = Math.max(5.5, Math.min(17, tr[kFim * 6 + 2]!));
   if (!ok) return { ...VAZIO, destaques: [], desfecho: 'interceptado', causa: saiu ? 'Forte demais, saiu do campo' : 'O zagueiro chegou antes', comando: c, duracao, continua: null };
+  if (s.tabela) {
+    // Ele devolve de primeira no espaço: chute de frente, com um marcador atrasado do lado livre do corpo.
+    const x = lim(p0.x * 0.5 + bx * 0.2, -5, 5), z = lim(p0.z - 9.5, 12, 17), g = posicaoBase(x, z, 1.1);
+    const devolve: Situacao = { ...criarSituacao('rolando', derivar(s.seed, 43), s.goleiro.nivel, 'normal'), bola: { x, z, vx: (Math.sign(p0.x - bx) || 1) * 0.9, vz: -1.8 }, goleiro: { nivel: s.goleiro.nivel, x: g.x, z: g.z },
+      defensores: [{ tipo: 'marcador', x: x + (a.pe === 'esquerdo' ? -3.6 : 3.6), z: z + 2.6, altura: T.defensor.altura, pulo: 9 }] };
+    return { ...VAZIO, destaques: [], desfecho: 'recebido', causa: '', comando: c, duracao, continua: null, devolve };
+  }
   // O companheiro domina e finaliza.
   const nivel = s.nivelTime ?? 50, atr: Atributos = { finalizacao: nivel - 12, forca: nivel, efeito: nivel, mentalidade: nivel };
   const pg = posicaoBase(bx, bz, 1.0);

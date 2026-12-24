@@ -1,5 +1,6 @@
 import { T, porAtributo } from '../config/tuning';
 import { CAMPO, DT, RAIO_BOLA } from './campo';
+import { criarRebote } from './cenarios';
 import { capsula, chao, forcas, novaBola, rede, resolverCavadinha, resolverChute, traves, velocidade, type Bola } from './fisica';
 import { novoGoleiro, passoGoleiro, tocarGoleiro } from './goleiro';
 import { Rng, derivar } from './rng';
@@ -202,8 +203,11 @@ export function simular(s: Situacao, a: Atributos, c: Comando, grav?: Gravacao):
     if (v0 > 29) destaques.push('bomba');
     if (Math.abs(c.efeito) > 0.55) destaques.push('curva');
   }
-  const vivo = !dentro && !fora && !gol.segurou && s.tipo !== 'rebote' && s.tipo !== 'penalti' &&
+  const solta = !dentro && !fora && !gol.segurou && s.tipo !== 'rebote' && s.tipo !== 'penalti' &&
     b.z > 3 && b.z < 17 && Math.abs(b.x) < 8 && dist > 6;
+  const pos = { x: b.x, z: b.z, goleiroX: gol.fx, goleiroZ: gol.fz };
+  // A sobra é de quem chega: você só bate de novo se der tempo de correr até ela.
+  const minha = solta && Math.abs(b.x - p0.x * (b.z / p0.z)) <= T.sobra.lateral && Math.hypot(b.x - p0.x, b.z - p0.z) <= T.sobra.alcance + T.sobra.velocidade * Math.max(0, t - T.sobra.reacao);
   return {
     desfecho,
     gol: dentro,
@@ -212,8 +216,20 @@ export function simular(s: Situacao, a: Atributos, c: Comando, grav?: Gravacao):
     chegada,
     velocidadeKmh: Math.round(v0 * 3.6),
     comando: c,
-    rebote: vivo ? { x: b.x, z: b.z, goleiroX: gol.fx, goleiroZ: gol.fz } : null,
+    rebote: minha ? pos : null,
+    continua: solta && !minha && s.nivelTime !== undefined ? sobraDoColega(s, pos) : null,
     duracao: t,
+  };
+}
+
+/** Às vezes há um companheiro na área; senão a zaga afasta. */
+function sobraDoColega(s: Situacao, pos: { x: number; z: number; goleiroX: number; goleiroZ: number }): Resultado['continua'] {
+  const rng = new Rng(derivar(s.seed, 601)), n = s.nivelTime!;
+  if (rng.next() > T.sobra.colega) return null;
+  const sit = criarRebote(s, pos), lado = rng.next() < 0.45 ? -(Math.sign(pos.goleiroX) || 1) : Math.sign(pos.goleiroX) || 1;
+  return {
+    sit, atr: { finalizacao: n - 25, forca: n, efeito: n, mentalidade: n },
+    comando: { alvoX: lado * rng.entre(0.6, 2.8), alvoY: rng.entre(0.3, 1.7), forca: rng.entre(0.4, 0.8), efeito: 0, contato: 'bom', atrasoContato: 0, cavadinha: false, tempoJogo: 0.35 },
   };
 }
 

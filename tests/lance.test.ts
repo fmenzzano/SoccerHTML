@@ -71,7 +71,7 @@ describe('lance', () => {
 
   it('gera sobra jogável, e só uma', () => {
     let sobras = 0;
-    for (let i = 0; i < 400; i++) {
+    for (let i = 0; i < 1200; i++) {
       const s = criarSituacao('parada', i, 50);
       const r = simular(s, ATLETA_LAB, cmd({ alvoX: 1.5 }));
       if (!r.rebote) continue;
