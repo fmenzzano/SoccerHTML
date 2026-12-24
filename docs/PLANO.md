@@ -9,7 +9,7 @@ Direção pedida pelo autor depois de jogar a Fase 1. Substitui o GDD onde houve
 - O login passa a ser essencial. Até o projeto Supabase existir, a carreira vai a outro aparelho por código.
 
 ## Ciclo do jogo
-Criar (nome, perna boa, ponto forte, tom de pele) → teste de 4 lances ou escolha entre três clubes → partida → pontos e dinheiro → evoluir, comprar chuteira, negociar → semana (treino, técnico, elenco, torcida ou descanso) → próxima rodada. São 19 rodadas por temporada, dos 16 aos 36 anos.
+Criar (nome, perna boa, ponto forte, tom de pele) → teste de 4 lances ou escolha entre três clubes → partida → pontos e dinheiro → evoluir, comprar chuteira, negociar → semana (treino, técnico, elenco, torcida ou descanso) → próxima rodada. São 19 rodadas por temporada, mais até seis jogos de Copa do Brasil e dois de playoff, dos 16 aos 36 anos.
 
 ## Partida
 - As chances aparecem ao longo do jogo, de 3 a 9 por partida, conforme Momento, esforço, posição e elenco. Dar tudo gasta mais energia.
@@ -20,8 +20,8 @@ Criar (nome, perna boa, ponto forte, tom de pele) → teste de 4 lances ou escol
 ## Carreira
 - A nota vira experiência, e experiência vira ponto. Atributo alto custa mais.
 - Salário por jogo, mais 50% por gol e 30% por assistência. Clube maior paga mais.
-- Propostas aparecem no meio e no fim da temporada; pedir para sair aumenta a chance e derruba a moral.
-- Chuteiras em quatro faixas de preço; só as baratas tiram algum atributo.
+- Propostas aparecem no meio e no fim da temporada; dá para se oferecer a um clube, conforme o overall, e recusar proposta agrada a técnico e torcida.
+- Chuteiras em lista única, por preço; só as baratas tiram algum atributo.
 
 ## Ligar o login (precisa da conta do autor)
 1. Criar um projeto em supabase.com e rodar `supabase/migrations/0001_saves.sql` no SQL Editor.

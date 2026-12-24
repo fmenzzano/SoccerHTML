@@ -2,7 +2,7 @@
 
 Jogo web de carreira de futebol para celular, em português do Brasil. Direção atual: `docs/PROXIMAS-ETAPAS.md`, depois `docs/PLANO.md`. Pedido original: `docs/GDD.md` (onde discordarem, vale o plano).
 
-**Etapa atual: 2 concluída (vida do atleta); a próxima é o resto da 3 (Copa do Brasil, playoffs e vagas).** Partida narrada em texto; a cena 3D só abre quando a bola chega no jogador.
+**Etapa atual: 3 concluída (Copa do Brasil e playoffs da Série B); a próxima é a 4 (Libertadores e Mundial).** Partida narrada em texto; a cena 3D só abre quando a bola chega no jogador.
 
 **Prioridade em conflito:** sensação do chute > fluidez > clareza na tela > profundidade da carreira > quantidade de conteúdo.
 
@@ -23,7 +23,7 @@ Jogo web de carreira de futebol para celular, em português do Brasil. Direção
 
 `core/lance.ts` simula o lance inteiro quando o dedo solta e grava os quadros. A cena só reproduz a gravação. Isso garante replay idêntico, resultado salvo antes da animação e as mesmas regras para jogador e robôs.
 
-`core/liga.ts` (tabela), `core/partida.ts` (relógio e lances) e `core/carreira.ts` (dinheiro, evolução, propostas) são funções puras: recebem estado e devolvem estado. `core/vida.ts` (semana, energia, contas, patrocínio) muda a carreira entre dois jogos, `core/jornada.ts` diz os próximos passos e o que cada clube exige, e `core/conquistas.ts` só lê contadores (`marcas`). `data/situacoes.ts` tem os lances da aba Lances e do tutorial. `ui/carreira.ts` grava a cada passo e `ui/Telas.tsx`, `ui/Jornada.tsx` e `ui/Atleta.tsx` desenham. Cuidado: o Windows não separa maiúsculas em nome de arquivo.
+`core/liga.ts` (tabela), `core/copa.ts` (mata-mata), `core/partida.ts` (relógio e lances) e `core/carreira.ts` (dinheiro, evolução, propostas) são funções puras: recebem estado e devolvem estado. `core/vida.ts` (semana, energia, contas, patrocínio) muda a carreira entre dois jogos, `core/jornada.ts` diz os próximos passos e o que cada clube exige, e `core/conquistas.ts` só lê contadores (`marcas`). `data/situacoes.ts` tem os lances da aba Lances e do tutorial. `ui/carreira.ts` grava a cada passo e `ui/Telas.tsx`, `ui/Jornada.tsx` e `ui/Atleta.tsx` desenham. Cuidado: o Windows não separa maiúsculas em nome de arquivo.
 
 Login: `src/config/nuvem.ts` vazio esconde a conta. O SQL com RLS está em `supabase/migrations/`.
 

@@ -109,7 +109,7 @@ function PlacarLance() {
   if (!p || !c) return null;
   const eu = clubeBase(c.clube).sigla, el = clubeBase(proximoJogo(c).rival.id).sigla;
   const [a, ga, b, gb] = p.mandante ? [eu, p.nos, el, p.eles] : [el, p.eles, eu, p.nos];
-  return <div className="chapa lance"><span>{a}</span><b>{ga}</b><b>{gb}</b><span>{b}</span><i>{p.min}'</i></div>;
+  return <div className="chapa lance"><span>{a}</span><b>{ga}</b><b>{gb}</b><span>{b}</span><i>{p.disputa ? 'Pên.' : `${p.min}'`}</i></div>;
 }
 function MarcasTeste() {
   const { i, marcas } = C.useCarreira((s) => s.teste), fim = L.useLoja((s) => s.resultado !== null);

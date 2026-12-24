@@ -44,7 +44,7 @@ export function Perfil() {
   );
 }
 export function Historico({ h }: { h: K.Temporada[] }) {
-  return <section><h2>Temporadas</h2><ul className="historico">{[...h].reverse().map((x) => <li key={x.ano}><Escudo id={x.clube} tam={22} /><span><b>{x.pos}º na Série {x.div}</b>{x.gols} gols, {x.assist} assist., nota {x.media.toLocaleString('pt-BR', { minimumFractionDigits: 1 })}</span>{x.titulo && <Icone nome="taca" />}</li>)}</ul></section>;
+  return <section><h2>Temporadas</h2><ul className="historico">{[...h].reverse().map((x) => <li key={x.ano}><Escudo id={x.clube} tam={22} /><span><b>{x.pos}º na Série {x.div}</b>{x.gols} gols, {x.assist} assist., nota {x.media.toLocaleString('pt-BR', { minimumFractionDigits: 1 })}</span>{(x.titulo || x.copa) && <em className="tacas">{x.titulo && <Icone nome="taca" />}{x.copa && <small>Copa</small>}</em>}</li>)}</ul></section>;
 }
 
 /** O passo da vez, na tela inicial. */
@@ -96,7 +96,7 @@ function Clubes() {
           <li key={k.id} className={`${q.tipo} ${sel ? 'aberto' : ''}`}><button aria-expanded={sel} onClick={() => setAberto(sel ? '' : k.id)}><Escudo id={k.id} tam={30} /><span><b>{b.nome}</b><small>{DIZ[q.tipo]}</small></span><em>{exige(k.forca)}</em></button>
             {sel && <div>{q.tipo === 'meu' ? <p>Você já joga aqui.</p> : q.tipo === 'longe' ? <p>Faltam {q.falta} de overall para eles ouvirem você.</p> : <>
               <p>{q.tipo === 'titular' ? 'Aceitam você como titular.' : 'Podem dizer não. Se aceitarem, você começa no banco até convencer o técnico.'} O técnico de agora não vai gostar do pedido.</p>
-              <button className="secundario" disabled={!!c.candidatura || espera > 0 || tem} onClick={() => { setAberto(''); C.pedir(k.id); }}>{tem ? 'Já fez proposta' : c.candidatura ? 'Espere a resposta do outro pedido' : espera > 0 ? `Novo pedido daqui a ${espera} ${espera === 1 ? 'jogo' : 'jogos'}` : 'Pedir para jogar aqui'}</button></>}</div>}</li>
+              <button className="secundario" disabled={!!c.playoff || !!c.candidatura || espera > 0 || tem} onClick={() => { setAberto(''); C.pedir(k.id); }}>{c.playoff ? 'Só depois dos playoffs' : tem ? 'Já fez proposta' : c.candidatura ? 'Espere a resposta do outro pedido' : espera > 0 ? `Novo pedido daqui a ${espera} ${espera === 1 ? 'jogo' : 'jogos'}` : 'Pedir para jogar aqui'}</button></>}</div>}</li>
         );
       })}</ul>
     </>

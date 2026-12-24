@@ -53,9 +53,9 @@ const gastar = (c: Carreira, a: Acao): Carreira => ({ ...c, marcas: { ...c.marca
 
 export type Encontro = keyof typeof PERGUNTAS;
 export interface Questao { pergunta: Pergunta; /** Índices de `opcoes` na ordem da tela. */ ordem: number[] }
-/** Sempre a mesma na mesma semana; só repete depois de passar pela lista toda. */
+/** Sempre a mesma entre um jogo e outro; só repete depois de passar pela lista toda. */
 export function questaoDaSemana(c: Carreira, a: Encontro): Questao {
-  const l = PERGUNTAS[a], n = c.ano * 19 + c.rodada, rng = new Rng(derivar(c.seed, 6000 + n * 3 + Object.keys(PERGUNTAS).indexOf(a)));
+  const l = PERGUNTAS[a], n = c.marcas.jogos ?? 0, rng = new Rng(derivar(c.seed, 6000 + n * 3 + Object.keys(PERGUNTAS).indexOf(a)));
   return { pergunta: l[(c.seed + n) % l.length]!, ordem: [0, 1, 2].map((i) => [rng.next(), i] as const).sort((x, y) => x[0] - y[0]).map(([, i]) => i) };
 }
 const BARRA = { tecnico: 'moral', churrasco: 'elenco', evento: 'torcida' } as const;
