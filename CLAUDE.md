@@ -2,7 +2,7 @@
 
 Jogo web de carreira de futebol para celular, em português do Brasil. Direção atual: `docs/PROXIMAS-ETAPAS.md`, depois `docs/PLANO.md`. Pedido original: `docs/GDD.md` (onde discordarem, vale o plano).
 
-**Etapa atual: 3 concluída (Copa do Brasil e playoffs da Série B); a próxima é a 4 (Libertadores e Mundial).** Partida narrada em texto; a cena 3D só abre quando a bola chega no jogador.
+**Etapa atual: 4 concluída (Libertadores e Mundial); a próxima é a 5 (ver `docs/PROXIMAS-ETAPAS.md`).** Partida narrada em texto; a cena 3D só abre quando a bola chega no jogador.
 
 **Prioridade em conflito:** sensação do chute > fluidez > clareza na tela > profundidade da carreira > quantidade de conteúdo.
 
@@ -23,7 +23,7 @@ Jogo web de carreira de futebol para celular, em português do Brasil. Direção
 
 `core/lance.ts` simula o lance inteiro quando o dedo solta e grava os quadros. A cena só reproduz a gravação. Isso garante replay idêntico, resultado salvo antes da animação e as mesmas regras para jogador e robôs.
 
-`core/liga.ts` (tabela), `core/copa.ts` (mata-mata), `core/partida.ts` (relógio e lances) e `core/carreira.ts` (dinheiro, evolução, propostas) são funções puras: recebem estado e devolvem estado. `core/vida.ts` (semana, energia, contas, patrocínio) muda a carreira entre dois jogos, `core/jornada.ts` diz os próximos passos e o que cada clube exige, e `core/conquistas.ts` só lê contadores (`marcas`). `data/situacoes.ts` tem os lances da aba Lances e do tutorial. `ui/carreira.ts` grava a cada passo e `ui/Telas.tsx`, `ui/Jornada.tsx` e `ui/Atleta.tsx` desenham. Cuidado: o Windows não separa maiúsculas em nome de arquivo.
+`core/liga.ts` (tabela), `core/copa.ts` (mata-mata), `core/liberta.ts` (grupos, Libertadores e Mundial), `core/partida.ts` (relógio e lances) e `core/carreira.ts` (dinheiro, evolução, propostas) são funções puras: recebem estado e devolvem estado. `core/vida.ts` (semana, energia, contas, patrocínio) muda a carreira entre dois jogos, `core/jornada.ts` diz os próximos passos e o que cada clube exige, e `core/conquistas.ts` só lê contadores (`marcas`). `data/situacoes.ts` tem os lances da aba Lances e do tutorial. `ui/carreira.ts` grava a cada passo e `ui/Telas.tsx`, `ui/Jornada.tsx` e `ui/Atleta.tsx` desenham. Cuidado: o Windows não separa maiúsculas em nome de arquivo.
 
 Login: `src/config/nuvem.ts` vazio esconde a conta. O SQL com RLS está em `supabase/migrations/`.
 
@@ -35,5 +35,5 @@ Coordenadas: metros, origem no centro do gol sobre a linha, x para a direita de 
 - Mudou `tuning.ts` ou `core/`? Rode `npm run sim` e mantenha as metas.
 - Mudou algo visual? Rode o e2e e olhe as capturas antes de dizer que está pronto.
 - Nada de tela vazia, botão sem função ou texto provisório. Não antecipe fases.
-- Clubes com nome e cores reais, escudos desenhados por nós e pessoas fictícias. Nomes só em `src/data/clubes.ts`. Assets só com licença registrada em `CREDITS.md`.
+- Clubes com nome e cores reais, escudos desenhados por nós e pessoas fictícias. Nomes só em `src/data/clubes.ts`, `src/data/mundo.ts` e `src/data/craques.ts`. Assets só com licença registrada em `CREDITS.md`.
 - Decisão relevante vai para `docs/DECISOES.md`.

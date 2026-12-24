@@ -2,6 +2,8 @@
  * Clubes do Campeonato Brasileiro de 2027. Só nome, cidade e cores: os escudos são desenhos nossos e os jogadores são fictícios (craques em `craques.ts`).
  * Trocar todos os nomes é mexer só neste arquivo; as regras usam a sigla.
  */
+import { estrangeiro } from './mundo';
+
 export type Arte = 'listras' | 'cintos' | 'faixa' | 'peito' | 'metade' | 'liso';
 export interface ClubeBase { id: string; nome: string; sigla: string; cidade: string; c1: string; c2: string; arte: Arte; forca: number }
 type L = [string, string, string, string, string, Arte, number];
@@ -79,9 +81,9 @@ const S: Record<'A' | 'B' | 'C', L[]> = {
 };
 export const CLUBES: ClubeBase[] = (['A', 'B', 'C'] as const).flatMap((d) => S[d].map(([nome, sigla, cidade, c1, c2, arte, forca]) => ({ id: sigla, nome, sigla, cidade, c1, c2, arte, forca })));
 export const DIVISAO_INICIAL: Record<string, 'A' | 'B' | 'C'> = Object.fromEntries((['A', 'B', 'C'] as const).flatMap((d) => S[d].map((l) => [l[1], d])));
-export const clubeBase = (id: string): ClubeBase => CLUBES.find((c) => c.id === id)!;
+export const clubeBase = (id: string): ClubeBase => CLUBES.find((c) => c.id === id) ?? estrangeiro(id)!;
 
-const NO_FEMININO = new Set(['Chapecoense', 'Ferroviária', 'Ponte Preta', 'Inter de Limeira']);
+const NO_FEMININO = new Set(['Chapecoense', 'Ferroviária', 'Ponte Preta', 'Inter de Limeira', 'Universidad de Chile', 'Inter de Milão']);
 export const artigo = (nome: string): 'o' | 'a' => (NO_FEMININO.has(nome) ? 'a' : 'o');
 
 /** Clubes inventados das primeiras versões e o clube real que herda a carreira. */
