@@ -47,6 +47,7 @@ export function TopoPratica() {
   const modo = L.useLoja((s) => s.modo), p = P.usePratica();
   return modo === 'tutorial'
     ? <div className="chapa"><b>{p.passo + 1}/{TUTORIAL.length}</b><span>{TUTORIAL[p.passo]!.titulo}</span></div>
+    : p.id === 'disputa' ? <div className="chapa"><b>3ª</b><span>Disputa de pênaltis</span></div>
     : <div className="chapa"><b>{p.certos}/{p.tentativas}</b><span>{pratica(p.id).nome}</span></div>;
 }
 

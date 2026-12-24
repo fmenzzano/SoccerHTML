@@ -1,5 +1,6 @@
 import type { Partida, Posicao } from '../core/partida';
 import type { Situacao } from '../core/tipos';
+import type { FimCobranca } from '../data/textos';
 
 /**
  * A jogada que se vê no campinho. É só encenação: quem decide é `core/partida`, a cada minuto.
@@ -23,6 +24,14 @@ const MEU_X: Record<Posicao, number> = { recuado: 32, meio: 46, avancado: 60 };
 export const noMapa = (q: { x: number; z: number }): [number, number] => [98 - q.z * 0.914, 32 + q.x * 0.88];
 const lim = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
+/** Cobrança da disputa vista de cima, em segundos: caminhada até a bola, respiro, corrida e voo. */
+export const PENAL = { anda: 1.7, respira: 2.45, bate: 2.95, chega: 3.4, fim: 4.7 };
+interface Cobranca { lado: Lado; i: number; fim: FimCobranca; t: number; canto: -1 | 1; pula: -1 | 1; de: [number, number]; bateu: boolean; foi: boolean }
+/** Quem bate, na ordem. No nosso time o terceiro é você. */
+const ORDEM: [number[], number[]] = [[9, 8, EU, 10, 7, 5, 4, 3, 2, 1], [9, 10, 8, 7, 5, 6, 4, 3, 2, 1]];
+export const batedor = (lado: Lado, n: number): number => ORDEM[lado][n % 10]!;
+const MARCA_X = 87.95;
+
 export class Jogada {
   times: [Jogador[], Jogador[]];
   bola = { x: 50, y: 32, z: 0 };
@@ -36,6 +45,9 @@ export class Jogada {
   private espera = 0.4;
   private roteiro: { lado: Lado; fim: Desfecho; i: number; etapa: number; t: number; y: number } | null = null;
   private t = 0;
+  private cobranca: Cobranca | null = null;
+  /** Goleiro que está no gol agora. */
+  private defende: Lado = 1;
   /** Segundos desde o apito final. */
   apito = -1;
   private acabou = false;
@@ -65,6 +77,44 @@ export class Jogada {
     if (vai < 0) { const fora = n % 2, a = (n / 22) * Math.PI * 2; return [70 + Math.cos(a) * (fora ? 11 : 6), 44 + Math.sin(a) * (fora ? 9.5 : 5)]; }
     return [TUNEL.x + (n % 2 ? 1.9 : -1.9), TUNEL.y + 6];
   }
+  /** Mostra uma cobrança já decidida em `core/partida`. */
+  cobrar(lado: Lado, n: number, fim: FimCobranca): void {
+    const i = batedor(lado, n), q = this.times[lado][i]!, canto = this.acaso() < 0.5 ? -1 : 1;
+    this.voo = null; this.dono = null; this.roteiro = null; this.festa = null; this.rede = 0; this.defende = lado ? 0 : 1;
+    this.cobranca = { lado, i, fim, t: 0, canto, pula: fim === 'defesa' || this.acaso() < 0.3 ? canto : (-canto as -1 | 1), de: [q.x, q.y], bateu: false, foi: false };
+  }
+  private passoCobranca(c: Cobranca, dt: number): void {
+    c.t += dt;
+    const b = this.bola, q = this.times[c.lado][c.i]!, g = this.times[c.lado ? 0 : 1][0]!, liso = (k: number) => k * k * (3 - 2 * k);
+    const por = (j: Jogador, x: number, y: number, giro: number) => { j.vx = (x - j.x) / dt; j.vy = (y - j.y) / dt; j.x = x; j.y = y; j.passo += Math.hypot(j.vx, j.vy) * dt * 1.15; j.giro = giro; };
+    const px = MARCA_X - 6, py = 32 - c.canto * 1.6;
+    if (c.t < PENAL.respira) { const k = liso(Math.min(1, c.t / PENAL.anda)); por(q, c.de[0] + (px - c.de[0]) * k, c.de[1] + (py - c.de[1]) * k, k < 1 ? Math.atan2(py - c.de[1], px - c.de[0]) : Math.atan2(32 - py, MARCA_X - px)); b.x = MARCA_X; b.y = 32; b.z = 0; }
+    else if (c.t < PENAL.bate) { const k = ((c.t - PENAL.respira) / (PENAL.bate - PENAL.respira)) ** 1.4; por(q, px + (MARCA_X - 1.5 - px) * k, py + (32 - py) * k, Math.atan2(32 - py, MARCA_X - px)); }
+    else {
+      const voa = PENAL.chega - PENAL.bate, k = Math.min(1, (c.t - PENAL.bate) / voa), depois = Math.max(0, c.t - PENAL.chega);
+      const [x1, y1] = c.fim === 'gol' ? [100, 32 + c.canto * 2.9] : c.fim === 'defesa' ? [96.4, 32 + c.canto * 2.6] : c.fim === 'trave' ? [97.6, 32 + c.canto * 4.1] : [105, 32 + c.canto * 2.4];
+      c.bateu = true;
+      if (k < 1) { b.x = MARCA_X + (x1 - MARCA_X) * k; b.y = 32 + (y1 - 32) * k; b.z = c.fim === 'cima' ? k * 5 : Math.sin(k * Math.PI) * 0.8; }
+      else if (c.fim === 'cima') { b.x = x1 + depois * 14; b.y = y1; b.z = 5 + depois * 3; }
+      // Espalmada e trave: a bola volta para o campo e morre.
+      else if (c.fim !== 'gol') { const e = 1 - Math.exp(-depois * 2.6); b.x = x1 - e * (c.fim === 'trave' ? 13 : 7); b.y = y1 + c.canto * e * (c.fim === 'trave' ? 5 : 8); b.z = Math.abs(Math.sin(depois * 7)) * 1.2 * (1 - e); }
+      else { b.x = x1; b.y = y1; b.z = 0; }
+      if (k >= 1 && !c.foi) { c.foi = true; if (c.fim === 'gol') { this.rede = 1; this.ladoRede = 0; } }
+      // Quem marca corre para a lateral; quem perde fica parado olhando.
+      const e = c.fim === 'gol' ? 1 - Math.exp(-depois * 1.6) : 0; por(q, MARCA_X - 1.5 + Math.min(1, k * 2) * 0.9 - e * 8, 32 - e * c.canto * 11, e > 0 && c.t < PENAL.fim - 0.2 ? Math.atan2(-c.canto * 11, -8) : 0);
+    }
+    const p = Math.max(0, Math.min(1, (c.t - PENAL.bate - 0.05) / 0.36)), pulo = 1 - (1 - p) ** 2;
+    // Antes do chute o goleiro dança na linha; o pulo deixa o corpo deitado para o canto.
+    por(g, 97.2 - pulo * (c.fim === 'defesa' ? 0.5 : 0), 32 + (p > 0 ? c.pula * pulo * 2.7 : Math.sin(this.t * 4.2) * 0.8), Math.PI - c.pula * pulo * 1.1);
+    if (c.t >= PENAL.fim) this.cobranca = null;
+  }
+  /** Os times abraçados no meio-campo, o outro goleiro fora da área. */
+  private naDisputa(lado: Lado, i: number): [number, number] {
+    if (i === 0) return lado === this.defende ? [97.2, 32 + Math.sin(this.t * 2) * 0.6] : [80, 55];
+    const n = Math.floor((i - 1) / 2) * 3.4 + 3;
+    return [50.5 + (i % 2) * 3, lado ? 32 + n : 32 - n];
+  }
+
   finalizar(lado: Lado, fim: Desfecho): void {
     if (this.cena.sit || this.apito >= 0) return;
     this.festa = null;
@@ -76,6 +126,7 @@ export class Jogada {
   private lugar(lado: Lado, i: number): [number, number] {
     if (this.apito >= 0) return this.saida(lado, i);
     const { p, sit } = this.cena, s = lado ? -1 : 1;
+    if (p.disputa) { if (sit && !lado && i === EU) return [MARCA_X - 6, 30.6]; return this.naDisputa(lado, i); }
     if (sit) {
       if (!lado && i === EU) { const [x, y] = noMapa(sit.bola); return [x - 2.6, y]; }
       const k = lado ? (i === 0 ? sit.goleiro : sit.defensores[i - 1]) : i >= 8 ? sit.companheiros?.[i - 8] : undefined;
@@ -119,8 +170,12 @@ export class Jogada {
   passo(dt: number): void {
     this.t += dt; if (this.apito >= 0) this.apito += dt;
     // Um gol no último minuto termina de ser visto antes.
-    else if (this.acabou && !this.roteiro && !(this.festa && this.festa.t < 1.4)) this.apitar();
-    const { sit } = this.cena, b = this.bola, r = this.roteiro;
+    else if (this.acabou && !this.roteiro && !this.cobranca && !(this.festa && this.festa.t < 1.4)) this.apitar();
+    const { sit, p } = this.cena, b = this.bola, r = this.roteiro, penal = !!p.disputa && this.apito < 0;
+    if (sit && penal) this.defende = 1;
+    if (this.cobranca) this.passoCobranca(this.cobranca, dt);
+    else if (penal) { this.voo = null; this.dono = null; this.festa = null; this.roteiro = null; const k = 1 - Math.exp(-dt * 6); b.x += (MARCA_X - b.x) * k; b.y += (32 - b.y) * k; b.z *= 1 - k; }
+    const cobra = this.cobranca;
     if (this.rede > 0) this.rede = Math.max(0, this.rede - dt * 0.9);
     if (this.festa) { this.festa.t += dt; if (this.festa.t > 2.6) { this.festa = null; b.x = 50; b.y = 32; this.dono = { lado: 0, i: 9 }; this.espera = 0.5; } }
     if (r) {
@@ -135,7 +190,7 @@ export class Jogada {
         this.roteiro = null; this.espera = 0.9;
       }
     }
-    if (sit) {
+    if (sit && !penal) {
       const [x, y] = noMapa(sit.bola);
       if (!this.voo && Math.hypot(b.x - x, b.y - y) > 0.4) this.voo = { x0: b.x, y0: b.y, x1: x, y1: y, t: 0, dura: 0.55, alto: 2, lado: 0, i: EU };
     }
@@ -153,9 +208,10 @@ export class Jogada {
     }
     // Quem está mais perto aperta quem tem a bola.
     const perto = (lado: Lado) => { let m = 1, d = 1e9; this.times[lado].forEach((q, i) => { const e = Math.hypot(q.x - b.x, q.y - b.y); if (i && e < d) { d = e; m = i; } }); return m; };
-    const cacador: [number, number] = this.festa || sit || r || this.apito >= 0 ? [-1, -1] : [perto(0), perto(1)];
+    const cacador: [number, number] = this.festa || sit || r || penal || this.apito >= 0 ? [-1, -1] : [perto(0), perto(1)];
     this.times.forEach((time, l) => time.forEach((q, i) => {
       const lado = l as Lado;
+      if (cobra && ((cobra.lado === lado && cobra.i === i) || (cobra.lado !== lado && i === 0))) return;
       let [x, y] = this.lugar(lado, i);
       if (r && r.lado === lado && r.i === i) [x, y] = this.naArea(r);
       else if (r && r.lado !== lado && i === 0 && r.etapa === 1) y = r.fim === 'defesa' ? v?.y1 ?? y : 32 - ((v?.y1 ?? 32) - 32);
@@ -172,7 +228,7 @@ export class Jogada {
       const quer = vel > 1.5 ? Math.atan2(q.vy, q.vx) : Math.atan2(b.y - q.y, b.x - q.x), dif = Math.atan2(Math.sin(quer - q.giro), Math.cos(quer - q.giro));
       q.giro += dif * (1 - Math.exp(-dt * 9));
     }));
-    const k = 1 - Math.exp(-dt * 4.5), alvo: [number, number, number] = this.apito >= 0 ? [72, 47, 1.35] : sit ? [...noMapa(sit.bola), 1.55] : r ? [r.lado ? 14 : 86, 32, 1.22] : [50, 32, 1];
+    const k = 1 - Math.exp(-dt * 4.5), alvo: [number, number, number] = this.apito >= 0 ? [72, 47, 1.35] : penal ? (cobra ? (cobra.t < PENAL.anda * 0.6 ? [76, 32, 1.5] : [88, 32, 2.3]) : sit ? [86, 32, 2] : [76, 32, 1.45]) : sit ? [...noMapa(sit.bola), 1.55] : r ? [r.lado ? 14 : 86, 32, 1.22] : [50, 32, 1];
     this.zoom += (alvo[2] - this.zoom) * k; this.foco[0] += (alvo[0] - this.foco[0]) * k; this.foco[1] += (alvo[1] - this.foco[1]) * k;
     this.rastro.push({ x: b.x, y: b.y - b.z }); if (this.rastro.length > 12) this.rastro.shift();
   }

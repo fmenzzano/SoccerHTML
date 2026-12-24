@@ -38,7 +38,7 @@ const LINHAS: Record<TipoLinha, string[]> = {
   golContra: ['Gol de {eles}. Bola perdida, contra-ataque, {rival} não perdoa.', 'Gol de {eles}! Pegou a defesa aberta depois do erro.'],
   penaltis: ['Empate no tempo normal. A vaga vai para os pênaltis!'],
   penNosso: ['{nome} bate firme. Gol!', '{nome} desloca o goleiro e marca.', 'No canto! {nome} converte.'],
-  penNossoNao: ['{nome} para no goleiro!', '{nome} manda por cima. Que pena!', 'Na trave de {nome}!'],
+  penNossoNao: ['{nome} para no goleiro!', '{nome} manda por cima. Que pena!', '{nome} acerta a trave!'],
   penDeles: ['{nome} converte para {eles}.', '{nome} bate no meio e marca.'],
   penDelesNao: ['Defendeu! {nome} para no nosso goleiro!', '{nome} isola! A torcida explode!'],
   penMinha: ['Agora é você, {eu}. Só o goleiro na frente.'],
@@ -46,6 +46,10 @@ const LINHAS: Record<TipoLinha, string[]> = {
   penMeuNao: ['{eu} perde a cobrança.', 'O goleiro pega o pênalti de {eu}.'],
   grito: ['{eu} junta o time e pede raça! A torcida vem junto.'],
 };
+export type FimCobranca = 'gol' | 'defesa' | 'cima' | 'trave';
+/** Como a cobrança perdida acaba no campinho: igual ao que a frase conta. */
+export const fimCobranca = (tipo: TipoLinha, n: number): FimCobranca =>
+  tipo === 'penNossoNao' ? (['defesa', 'cima', 'trave'] as const)[n % 3]! : tipo === 'penDelesNao' ? (['defesa', 'cima'] as const)[n % 2]! : tipo === 'penMeuNao' ? 'defesa' : 'gol';
 export function textoLinha(tipo: TipoLinha, n: number, v: Record<string, string>): string {
   const l = LINHAS[tipo];
   return l[n % l.length]!

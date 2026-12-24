@@ -63,7 +63,7 @@ const dist = (a: string, b: string) => { const x = rgb(a), y = rgb(b); return Ma
 const vestir = (c: ClubeBase, reserva = false): Uniforme => (reserva ? { camisa: c.c2, calcao: c.c1, meiao: c.c2, numero: c.c1 } : { camisa: c.c1, calcao: c.c2, meiao: c.c1, numero: c.c2 });
 /** Cores do rival, trocadas quando confundem com as nossas. */
 export const coresRival = (nos: ClubeBase, eles: ClubeBase): [string, string] => { const e = figurino(nos, eles, 0, 'surrada').eles; return [e.camisa, e.calcao]; };
-function figurino(nos: ClubeBase, eles: ClubeBase, pele: number, calcada: string, clima?: Figurino['clima'], numero = 10, aparencia?: Aparencia): Figurino {
+export function figurino(nos: ClubeBase, eles: ClubeBase, pele: number, calcada: string, clima?: Figurino['clima'], numero = 10, aparencia?: Aparencia): Figurino {
   let e = vestir(eles);
   if (dist(nos.c1, eles.c1) < 130) e = dist(nos.c1, eles.c2) > 130 ? vestir(eles, true) : { camisa: '#e9e9ee', calcao: '#23262f', meiao: '#e9e9ee', numero: '#23262f' };
   return { nos: vestir(nos), eles: e, pele, numero, chuteira: chuteira(calcada).cor, ...(clima ? { clima } : {}), ...(aparencia ? { aparencia } : {}) };
@@ -221,8 +221,7 @@ export function minuto(): void {
   const a = c.partida, p = avancar(a);
   const u = p.linhas.length > a.linhas.length ? p.linhas[p.linhas.length - 1]! : null;
   if (u?.tipo === 'perigo') som.uuh();
-  else if (u?.tipo === 'penNosso' || u?.tipo === 'penDelesNao') som.ponto(4); else if (u?.tipo === 'penDeles' || u?.tipo === 'penNossoNao') som.uuh();
-  else if (u?.tipo === 'penaltis' || u?.tipo === 'intervalo' || u?.tipo === 'fim') som.apito(); else if (u?.tipo === 'chance' || u?.tipo === 'penMinha') som.ponto(4);
+  else if (u?.tipo === 'penaltis' || u?.tipo === 'intervalo' || (u?.tipo === 'fim' && !a.disputa)) som.apito(); else if (u?.tipo === 'chance' || u?.tipo === 'penMinha') som.ponto(4);
   // O minuto não decide nada que o sorteio não refaça: grava aos poucos, sem travar a tela.
   if (p.fim || p.aberta !== null) gravar({ ...c, partida: p }); else L.salvarDepois({ carreira: { ...c, partida: p } });
 }

@@ -11,7 +11,7 @@ import { PAISES, divisao, paisDe } from '../data/europa';
 import { DATAS_LIB, FASES_LIB, GRUPOS, VAGAS_LIB, campeaoLib, grupoDe, hojeNaLiberta, tabelaGrupo, vivoNaLib } from '../core/liberta';
 import { estrangeiro } from '../data/mundo';
 import { FASES, campanha, datasCopa, campeao, chaveDe, soma, type Confronto } from '../core/copa';
-import { type Disputa, energiaNoFim, minutosPorLance, situacaoDaChance, type Posicao, type Postura } from '../core/partida';
+import { energiaNoFim, minutosPorLance, situacaoDaChance, type Posicao, type Postura } from '../core/partida';
 import { Escudo } from './Escudo';
 import { Icone } from './Icone';
 import { Situacoes } from './Situacoes';
@@ -24,6 +24,7 @@ import { Barra, Conta, Cresce, Falta, Folego } from './Barras';
 import { CartaoPasso, Historico, Jornada, Perfil } from './Jornada';
 import { Paises } from './Paises';
 import { Campinho } from './Campinho';
+import { TelaDisputa } from './Disputa';
 import { ATE_A_REDE } from './jogada';
 import { CORES_CABELO } from '../data/aparencia';
 import { Compra } from './Compra';
@@ -295,12 +296,6 @@ function Momento({ v }: { v: number }) {
   return <div className="momento" role="meter" aria-label="Momento" aria-valuenow={Math.round(v)} aria-valuemin={-100} aria-valuemax={100}><span>Momento</span><i><b className={v < 0 ? 'baixo' : ''} style={v < 0 ? { right: '50%', width: `${-v / 2}%` } : { left: '50%', width: `${v / 2}%` }} /></i><em>{n}</em></div>;
 }
 
-/** Marcador das cobranças, como na TV. */
-function Penaltis({ d, nos, eles }: { d: Disputa; nos: string; eles: string }) {
-  const n = Math.max(5, d.nos.length, d.eles.length);
-  return <div className="penaltis" role="status">{([[nos, d.nos], [eles, d.eles]] as const).map(([s, l], k) => <p key={s} aria-label={`${s}: ${l.filter(Boolean).length} convertidos`}><b>{s}</b>{Array.from({ length: n }, (_, i) => <i key={i} className={`${l[i] === undefined ? '' : l[i] ? 'foi' : 'perdeu'} ${k === 0 && i === 2 ? 'minha' : ''}`} />)}<strong>{l.filter(Boolean).length}</strong></p>)}</div>;
-}
-
 const POSICOES: [Posicao, string, string][] = [['recuado', 'Recuado', 'mais passe'], ['meio', 'Meio', 'equilíbrio'], ['avancado', 'Avançado', 'mais chute']];
 const POSTURAS: [Postura, string, string][] = [['poupar', 'Poupar', 'menos lances'], ['normal', 'Normal', 'equilíbrio'], ['tudo', 'Dar tudo', 'mais lances']];
 /** Fim de jogo: o botão se enche em 3,5 s e segue sozinho. Tocar vai na hora. */
@@ -320,10 +315,28 @@ function GolNaTv({ lados, de, nosso, quem }: { lados: readonly (readonly [ClubeB
 }
 
 export function Partida() {
+  const c = useMinha(), p = c?.partida, [disputa, setDisputa] = useState(!!p?.disputa);
+  if (!c || !p) return null;
+  return disputa && p.disputa ? <DisputaDaCarreira c={c} /> : <Jogo90 naDisputa={() => setDisputa(true)} />;
+}
+function DisputaDaCarreira({ c }: { c: K.Carreira }) {
+  const p = c.partida!, rapido = C.useCarreira((s) => s.rapido), calmo = L.useLoja((s) => s.salvo.opcoes.reduzir), { rival } = K.proximoJogo(c), eu = clubeBase(c.clube), el = clubeBase(rival.id);
+  return <><TelaDisputa p={p} nos={{ base: eu, craque: nomeCraque(K.meuClube(c).craque) }} eles={{ base: el, craque: nomeCraque(rival.craque) }} eu={c.nome} cores={C.coresRival(eu, el)} pele={c.pele} cabelo={CORES_CABELO[c.aparencia.cor]![1]} vel={K.emCampo(c, p.energia).velocidade}
+    rapido={rapido} calmo={calmo} titulo={`${nomeDoJogo(c)}. Empate em ${p.nos} x ${p.eles}.`} velocidade={C.velocidade} minuto={C.minuto} abrir={C.abrirChance} fim={<Contagem />} /><Aviso /></>;
+}
+/** A mesma disputa, fora da carreira, na aba Lances. */
+export function DisputaDeExemplo() {
+  const { disputa: p, clubes } = P.usePratica(), c = useMinha(), rapido = C.useCarreira((s) => s.rapido), calmo = L.useLoja((s) => s.salvo.opcoes.reduzir), [eu, el] = [clubeBase(clubes[0]), clubeBase(clubes[1])];
+  if (!p) return null;
+  return <TelaDisputa key={p.seed} p={p} nos={{ base: eu, craque: c ? nomeCraque(K.meuClube(c).craque) : 'Juninho' }} eles={{ base: el, craque: 'Tião' }} eu={c?.nome ?? 'Camisa 7'} cores={C.coresRival(eu, el)} pele={c?.pele ?? 2} cabelo={CORES_CABELO[c?.aparencia.cor ?? 0]![1]} vel={60}
+    rapido={rapido} calmo={calmo} titulo="Exemplo: nada aqui conta para a carreira." velocidade={C.velocidade} minuto={P.cobrancaDaDisputa} abrir={P.baterNaDisputa} sair={P.sairDaPratica}
+    fim={<><button className="principal" onClick={P.denovoDisputa}>De novo</button><button className="texto" onClick={P.sairDaPratica}>Outras situações</button></>} />;
+}
+function Jogo90({ naDisputa }: { naDisputa: () => void }) {
   const chegou = useRef(C.atual()?.partida?.min ?? 0);
   const c = useMinha(), rapido = C.useCarreira((s) => s.rapido), calmo = L.useLoja((s) => s.salvo.opcoes.reduzir), p = c?.partida;
   const aberta = p?.aberta ?? null, min = p?.min ?? 0, fim = p?.fim ?? true, ultima = p?.linhas[p.linhas.length - 1];
-  const gol = p?.linhas.slice(-2).find((l) => l.min === min && (l.tipo === 'golNosso' || l.tipo === 'golEmbalo' || l.tipo === 'golDeles' || l.tipo === 'golContra')), frase = ultima?.min === min, d = p?.disputa, batidos = d ? d.nos.length + d.eles.length : -1;
+  const gol = p?.linhas.slice(-2).find((l) => l.min === min && (l.tipo === 'golNosso' || l.tipo === 'golEmbalo' || l.tipo === 'golDeles' || l.tipo === 'golContra')), frase = ultima?.min === min, emDisputa = !!p?.disputa;
   const [abertura, setAbertura] = useState(min === 0), ritmo = rapido ? 1.9 : 1;
   // O placar e a narração esperam a bola bater na rede. Quem volta para a tela já viu esse minuto.
   const [viu, setViu] = useState(min), suspense = !!gol && viu !== min, festa = !!gol && !suspense && viu > 0 && chegou.current !== min;
@@ -334,10 +347,12 @@ export function Partida() {
   }, [abertura]);
   useEffect(() => {
     if (fim || abertura) return;
+    // O empate no último minuto é visto até o fim antes da tela dos pênaltis.
+    if (emDisputa) { const t = setTimeout(naDisputa, (gol ? ATE_A_REDE + 3000 : 1900) / ritmo); return () => clearTimeout(t); }
     // Para em cada frase o tempo de ler; corre quando nada acontece.
-    const t = setTimeout(aberta !== null ? C.abrirChance : C.minuto, aberta !== null ? 1500 : batidos >= 0 ? 1300 / (rapido ? 2.6 : 1) : gol ? (ATE_A_REDE + 3000) / ritmo : (frase ? 1350 : 260) / (rapido ? 2.6 : 1));
+    const t = setTimeout(aberta !== null ? C.abrirChance : C.minuto, aberta !== null ? 1500 : gol ? (ATE_A_REDE + 3000) / ritmo : (frase ? 1350 : 260) / (rapido ? 2.6 : 1));
     return () => clearTimeout(t);
-  }, [min, aberta, fim, rapido, ritmo, gol, frase, abertura, batidos]);
+  }, [min, aberta, fim, rapido, ritmo, gol, frase, abertura, emDisputa, naDisputa]);
   useEffect(() => {
     if (!gol || viu === min) return;
     const t = setTimeout(() => { setViu(min); C.somDoGol(gol.quem === 'nos'); }, ATE_A_REDE / ritmo);
@@ -353,16 +368,16 @@ export function Partida() {
   return (
     <div className="partida">
       {abertura && <button className="abertura" onClick={() => setAbertura(false)} aria-label="Começar o jogo">{lados.map(([k], i) => <span key={k.id} style={{ background: k.c1, borderColor: k.c2 }} className={i ? 'dir' : 'esq'}><Escudo id={k.id} tam={104} /><b>{k.nome}</b></span>)}<i>x</i><em>{nomeDoJogo(c)}</em></button>}
-      <header><div className="placar-tv"><Escudo id={lados[0][0].id} tam={34} /><b>{lados[0][0].sigla}</b><strong key={`a${lados[0][1]}`} className={virou === lados[0][0] ? 'vira' : ''}>{lados[0][1]}</strong><i>{acabou ? 'Fim' : d ? 'Pên.' : `${p.min}'`}</i><strong key={`b${lados[1][1]}`} className={virou === lados[1][0] ? 'vira' : ''}>{lados[1][1]}</strong><b>{lados[1][0].sigla}</b><Escudo id={lados[1][0].id} tam={34} /></div>{d ? <Penaltis d={d} nos={eu.sigla} eles={el.sigla} /> : <Momento v={p.momento} />}</header>
+      <header><div className="placar-tv"><Escudo id={lados[0][0].id} tam={34} /><b>{lados[0][0].sigla}</b><strong key={`a${lados[0][1]}`} className={virou === lados[0][0] ? 'vira' : ''}>{lados[0][1]}</strong><i>{acabou ? 'Fim' : `${p.min}'`}</i><strong key={`b${lados[1][1]}`} className={virou === lados[1][0] ? 'vira' : ''}>{lados[1][1]}</strong><b>{lados[1][0].sigla}</b><Escudo id={lados[1][0].id} tam={34} /></div><Momento v={p.momento} /></header>
       <div className="campo"><Campinho p={p} sit={sit} c1={eu.c1} r1={eu.c2} c2={c2} r2={r2} pele={c.pele} cabelo={CORES_CABELO[c.aparencia.cor]![1]} rapido={rapido} calmo={calmo} />
         {virou && <GolNaTv lados={lados} de={virou} nosso={virou === eu} quem={virou === eu ? v.colega : v.rival} />}{aberta !== null && <div className="sua-vez" role="status">É com você!</div>}
         {!acabou && <div className="velocidade" role="group" aria-label="Velocidade do jogo">{[false, true].map((r) => <button key={String(r)} aria-pressed={rapido === r} onClick={() => C.velocidade(r)}>{r ? '2x' : '1x'}</button>)}</div>}</div>
       <ol className="narracao" aria-live="polite">{linhas.slice(-14).reverse().map((l, i) => (
-        <li key={linhas.length - i} className={`${l.quem} ${l.gol ? 'gol-linha' : ''}`}><i>{l.tipo.startsWith('pen') ? '●' : `${l.min}'`}</i>{textoLinha(l.tipo, l.texto, { ...v, time: l.quem === 'nos' ? eu.nome : el.nome, nome: l.quem === 'nos' ? v.colega : v.rival })}</li>))}</ol>
+        <li key={linhas.length - i} className={`${l.quem} ${l.gol ? 'gol-linha' : ''}`}><i>{l.min}'</i>{textoLinha(l.tipo, l.texto, { ...v, time: l.quem === 'nos' ? eu.nome : el.nome, nome: l.quem === 'nos' ? v.colega : v.rival })}</li>))}</ol>
       <Aviso />
       <footer>
         {p.min < p.entra ? <p className="no-banco">No banco. Você entra aos {p.entra} minutos.</p> : <Folego v={p.energia} fim={energiaNoFim(p)} ritmo={p.postura === 'poupar' ? 1 : p.postura === 'normal' ? 2 : 3} cada={minutosPorLance(p)} />}
-        {acabou ? <Contagem /> : d ? <p className="no-banco">Cinco cobranças para cada lado. A terceira é sua.</p> : <>
+        {acabou ? <Contagem /> : emDisputa ? <p className="no-banco">Cinco cobranças para cada lado. A terceira é sua.</p> : <>
           <div className="grupo tres" role="group" aria-label="Posição em campo">{POSICOES.map(([q, n, d]) => <button key={q} aria-pressed={p.posicao === q} onClick={() => C.posicao(q)}><b>{n}</b><small>{d}</small></button>)}</div>
           <div className="grupo tres" role="group" aria-label="Esforço">{POSTURAS.map(([q, n, d]) => <button key={q} aria-pressed={p.postura === q} onClick={() => C.postura(q)}><b>{n}</b><small>{d}</small></button>)}</div>
           {p.capitao && <button className="secundario grito" disabled={p.gritou || aberta !== null || p.min < p.entra} onClick={C.levantar}><b>{p.gritou ? 'Time ligado' : 'Levantar o time'}</b></button>}</>}
