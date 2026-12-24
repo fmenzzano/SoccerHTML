@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { criarDribleMeio } from '../src/core/drible';
 import { aplicarLance, avancar, novaPartida, type Entrada, type Partida } from '../src/core/partida';
 import { criarPasseMeio, impedido, simularPasse } from '../src/core/passe';
-import { ATE_A_REDE, Jogada } from '../src/ui/jogada';
+import { ATE_A_REDE, Jogada, TUNEL } from '../src/ui/jogada';
 
 const ENTRADA: Entrada = { seed: 1, mandante: true, forcaNossa: 60, forcaDeles: 60, peso: 'comum', energia: 100, marcacao: 0, elenco: 60, dez: false, capitao: false, posicao: 'meio', torcida: 50, entra: 0 };
 const ate = (p: Partida, f: (p: Partida) => boolean) => { while (!p.fim && !f(p)) p = p.aberta !== null ? aplicarLance(p, [{ tipo: 'chute', gol: false, destaques: [], quase: true }]) : avancar(p); return p; };
@@ -53,5 +53,25 @@ describe('encenação no campinho', () => {
       expect(j.festa?.lado).toBe(lado); expect(lado ? j.bola.x < 0 : j.bola.x > 100).toBe(true); expect(Math.abs(j.bola.y - 32)).toBeLessThan(4);
       for (let i = 0; i < 240; i++) j.passo(1 / 60); expect(j.festa).toBeNull();
     }
+  });
+});
+
+describe('apito final', () => {
+  const partida = novaPartida(ENTRADA), rodar = (j: Jogada, s: number) => { for (let t = 0; t < s; t += 1 / 60) j.passo(1 / 60); };
+  it('para a bola e leva todo mundo ao túnel antes de o resultado abrir', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const j = new Jogada({ p: { ...partida, seed }, sit: null });
+      rodar(j, 4 + seed * 0.7); j.encerrar(); rodar(j, 0.1);
+      const bola = { ...j.bola }; rodar(j, 3.3);
+      expect(j.bola.x).toBeCloseTo(bola.x, 1); expect(j.bola.y).toBeCloseTo(bola.y, 1);
+      const dentro = j.times.flat().filter((q) => q.y > TUNEL.y - 1 && Math.abs(q.x - TUNEL.x) < 7).length;
+      expect(dentro).toBeGreaterThanOrEqual(18);
+    }
+  });
+  it('espera o gol do último minuto terminar', () => {
+    const j = new Jogada({ p: partida, sit: null });
+    rodar(j, 1); j.finalizar(0, 'gol'); j.encerrar(); rodar(j, 0.5);
+    expect(j.apito).toBeLessThan(0);
+    rodar(j, 6); expect(j.apito).toBeGreaterThan(0);
   });
 });

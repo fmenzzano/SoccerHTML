@@ -47,7 +47,12 @@ export const PRATICAS: Pratica[] = [
     return { ...p, companheiros: cs.map((m) => ({ ...m, vz: m.vz * 1.9 })), defensores: [{ ...p.defensores[1]!, x, z }] };
   } },
 ];
-export const pratica = (id: string): Pratica => PRATICAS.find((p) => p.id === id)!;
+/** Lances da amostra do boneco novo. Ficam fora da lista comum até ele valer para o jogo todo. */
+export const AMOSTRAS: Pratica[] = [
+  { id: 'amostraChute', nome: 'Chute', grupo: 'Finalização', texto: 'Repare na passada, no apoio e na perna depois da batida.', criar: (s, n) => criarSituacao('parada', s, n) },
+  { id: 'amostraDrible', nome: 'Drible e chute', grupo: 'Criação', texto: 'Repare na condução, no bote do marcador e no corpo indo para o lado.', criar: criarDrible },
+];
+export const pratica = (id: string): Pratica => [...PRATICAS, ...AMOSTRAS].find((p) => p.id === id)!;
 
 /** Só o último zagueiro, com folga para ninguém começar perto do impedimento. */
 const umZagueiro = (s: Situacao) => s.defensores.slice(2).map((d) => ({ ...d, z: Math.min(d.z, ...s.companheiros!.map((m) => m.z - 2.5)) }));

@@ -122,3 +122,11 @@
 - **Passe e drible no meio-campo não terminam em chute:** o acerto solta um ataque do time no minuto seguinte, o erro abre contra-ataque.
 - **O fim de jogo segue sozinho em 3,5 s**, com o botão se enchendo; tocar vai na hora.
 - **O pedido de aumento é decidido e gravado antes da cena**: fechar a janela não muda a resposta.
+
+## Boneco novo (amostra)
+- **Entra primeiro como amostra na aba Lances.** O autor testa no celular antes de o corpo novo valer para o jogo todo; carreira e lances comuns seguem com o boneco de sempre.
+- **Uma malha só, que dobra, com movimento captado de gente real.** O boneco antigo é montado de peças e as poses são contas: por mais que se ajuste, junta aparece e o chute não tem peso.
+- **Corpo e movimentos gerados fora do jogo** por `scripts/atleta.ts` e gravados em `public/atleta.bin` (cerca de 0,4 MB baixados), só quando alguém abre a amostra.
+- **O chute da amostra mostra 0,32 s de passada antes do contato** (0,14 s no atual). A física não muda: a bola sai no contato.
+- **"Mesmo lance com o boneco atual"** repete a jogada com a mesma semente, para comparar lado a lado.
+- **No apito final o campinho para:** todos se juntam e saem em fila pelo túnel, dentro dos 3,5 s do botão. Gol no último minuto termina de ser visto antes.

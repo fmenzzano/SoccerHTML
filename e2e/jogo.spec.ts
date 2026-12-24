@@ -100,3 +100,38 @@ test('desafio completo, com página fechada no meio', async ({ page, context }, 
   expect(await J(page, 's.bateuRecorde')).toBe((await J(page, 's.salvo.recorde')) > 0);
   expect(erros).toEqual([]);
 });
+
+test('amostra do boneco novo: baixa, joga os dois lances e troca de corpo no mesmo lance', async ({ page, context }, info) => {
+  const cdp = await context.newCDPSession(page), pedidos: string[] = [];
+  page.on('request', (r) => { if (r.url().includes('atleta.bin')) pedidos.push(r.url()); });
+  const erros = await abrir(page);
+  await fase(page, 'mira');
+  await page.evaluate('window.__jogo.loja.salvar({ tutorial: true })');
+  await page.evaluate("window.__jogo.pratica.abrirSituacoes('menu')");
+  // Quem não abre a amostra não paga o download.
+  expect(pedidos).toEqual([]);
+  await page.locator('.amostra').getByRole('button', { name: /^Chute/ }).click();
+  await fase(page, 'mira');
+  expect(pedidos).toHaveLength(1);
+  expect(await J(page, 'palco.modelo !== null')).toBe(true);
+  await page.screenshot({ path: `.shots/${info.project.name}-amostra.png`, scale: 'css' });
+  await arrastar(page, cdp, { x: 0.62, y: 0.36 }, 180);
+  await fase(page, 'festa', 'fim');
+  await page.evaluate('window.__jogo.palco.encerrar()');
+  const bola = await J(page, 's.sit.bola');
+  await page.getByRole('button', { name: 'Mesmo lance com o boneco atual' }).click();
+  await fase(page, 'mira');
+  expect(await J(page, 'palco.modelo')).toBeNull();
+  expect(await J(page, 's.sit.bola')).toEqual(bola);
+  await page.evaluate("window.__jogo.pratica.abrirSituacoes('menu')");
+  await page.locator('.amostra').getByRole('button', { name: /^Drible/ }).click();
+  await page.waitForFunction('window.__jogo.palco.emBote', null, { timeout: 45_000 });
+  await page.evaluate('(() => { const q = window.__jogo.palco; q.fintar(-q.sit.bote.lado); })()');
+  await fase(page, 'mira');
+  expect(await J(page, 'palco.modelo !== null')).toBe(true);
+  // Fora da amostra vale o boneco de sempre.
+  await page.evaluate("window.__jogo.pratica.praticar('falta')");
+  await fase(page, 'mira');
+  expect(await J(page, 'palco.modelo')).toBeNull();
+  expect(erros).toEqual([]);
+});

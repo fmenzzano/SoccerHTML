@@ -13,7 +13,11 @@ export interface Pose {
   peE: THREE.Vector3; peD: THREE.Vector3;
   /** Para onde o corpo olha, no mundo. */
   frente: THREE.Vector3;
+  /** O que o corpo está fazendo. O atleta novo toca o movimento gravado em vez de ligar os pontos. */
+  gesto: Gesto | null;
 }
+/** `t`: segundos; no chute, 0 é o contato com a bola. `y`: altura do salto. */
+export interface Gesto { tipo: 'parado' | 'corrida' | 'chute' | 'corte' | 'comemora' | 'lamento'; x: number; z: number; giro: number; t: number; y?: number; canhoto?: boolean; lado?: number; inclina?: number; olha?: { x: number; y: number; z: number } }
 export interface Visual {
   camisa: string; calcao: string; meiao: string; pele: string; cabelo: string; chuteira: string; luva?: string;
   /** 0 baixo, 1 black, 2 moicano, -1 sem cabelo ou com corte especial. */
@@ -22,7 +26,7 @@ export interface Visual {
 
 export function novaPose(): Pose {
   const v = () => new THREE.Vector3();
-  return { pelve: v(), peito: v(), cabeca: v(), maoE: v(), maoD: v(), peE: v(), peD: v(), frente: new THREE.Vector3(0, 0, -1) };
+  return { pelve: v(), peito: v(), cabeca: v(), maoE: v(), maoD: v(), peE: v(), peD: v(), frente: new THREE.Vector3(0, 0, -1), gesto: null };
 }
 
 const COXA = 0.46, CANELA = 0.45, BRACO = 0.29, ANTE = 0.28;
@@ -304,6 +308,7 @@ export function poseParado(p: Pose, x: number, z: number, giro: number, t: numbe
     p.pelve.y = 0.95; p.cabeca.z = -0.1;
   }
   mundo(p, x, y, z, giro);
+  p.gesto = { tipo: 'parado', x, z, giro, t, y };
 }
 
 export function poseCorrida(p: Pose, x: number, z: number, giro: number, fase: number, vigor: number): void {
@@ -321,6 +326,7 @@ export function poseCorrida(p: Pose, x: number, z: number, giro: number, fase: n
   mundo(p, x, 0, z, giro);
   // O tronco torce contra as pernas.
   p.frente.set(-Math.sin(giro + gira), 0, -Math.cos(giro + gira));
+  p.gesto = { tipo: 'corrida', x, z, giro, t: fase };
 }
 
 /** Passa de uma pose para outra sem salto: `k` de 0 (a de antes) a 1 (a de agora). */
@@ -356,6 +362,7 @@ export function poseChute(p: Pose, bx: number, bz: number, giro: number, k: numb
     p[canhoto ? ESPELHO[j] : j].set(s * (u[0] + (v[0] - u[0]) * f), u[1] + (v[1] - u[1]) * f, u[2] + (v[2] - u[2]) * f);
   }
   mundo(p, bx, 0, bz, giro);
+  p.gesto = { tipo: 'chute', x: bx, z: bz, giro, t: (k - 0.5) * 0.7, canhoto };
 }
 
 export function poseComemora(p: Pose, x: number, z: number, giro: number, t: number): void {
@@ -364,6 +371,7 @@ export function poseComemora(p: Pose, x: number, z: number, giro: number, t: num
   p.maoE.set(-0.62, 1.82 + b, -0.1); p.maoD.set(0.62, 1.82 - b, -0.1);
   p.peito.z = 0.0; p.cabeca.set(0, 1.74, 0.02);
   mundo(p, x, 0, z, giro);
+  p.gesto = { tipo: 'comemora', x, z, giro, t };
 }
 
 export function poseLamento(p: Pose, x: number, z: number, giro: number, t: number): void {
@@ -371,6 +379,18 @@ export function poseLamento(p: Pose, x: number, z: number, giro: number, t: numb
   p.peito.set(0, 1.38, -0.08); p.cabeca.set(0, 1.68, -0.18);
   p.maoE.set(-0.17, 1.78, -0.16); p.maoD.set(0.17, 1.78, -0.16);
   mundo(p, x, 0, z, giro);
+  p.gesto = { tipo: 'lamento', x, z, giro, t };
+}
+
+/** Marcador à espera: baixo, braços abertos, pés trocando. `k` de 0 a 1 é o bote para o lado `l` (do mundo). */
+export function poseMarcador(p: Pose, x: number, z: number, giro: number, t: number, k: number, l: number): void {
+  const e = liso(k), s = Math.sin(t * 9) * (1 - e), q = Math.abs(Math.cos(t * 9)) * 0.03 * (1 - e), g = l * Math.sign(Math.cos(giro) || 1);
+  const m = (a: number, b: number) => a + (b - a) * e;
+  p.pelve.set(g * m(0, 0.12), m(0.76, 0.56) + q, m(0.06, 0.1)); p.peito.set(g * m(0, 0.3), m(1.2, 0.98) + q, m(-0.14, -0.1)); p.cabeca.set(g * m(0, 0.38), m(1.52, 1.3) + q, m(-0.24, -0.22));
+  const pe = (d: number): [number, number, number] => [d * 0.27 + g * (d === g ? 0.62 : -0.3) * e, 0.09 + Math.max(0, d * s) * 0.07 + (d === g ? 0.05 * e : 0), m(d * 0.05, d === g ? -0.34 : 0.3)];
+  p.peE.set(...pe(-1)); p.peD.set(...pe(1));
+  p.maoE.set(-0.52 - 0.1 * e, m(1.02, 0.9) + s * 0.03, m(-0.26, 0.02)); p.maoD.set(0.52 + 0.1 * e, m(1.02, 0.9) - s * 0.03, m(-0.26, 0.02));
+  mundo(p, x, 0, z, giro); p.gesto = null;
 }
 
 /** Pés, peito e mãos vêm da física; aqui só se veste o corpo em volta deles. */
@@ -379,7 +399,7 @@ export function poseGoleiro(p: Pose, f: THREE.Vector3, t: THREE.Vector3, m: THRE
   const deitado = Math.min(1, Math.abs(ux) * 1.3);
   const agacha = (1 - deitado) * 0.12;
   const pulo = (1 - deitado) * Math.max(0, Math.sin(relogio * 5)) * 0.02;
-  p.frente.set(0, 0, 1);
+  p.frente.set(0, 0, 1); p.gesto = null;
   p.pelve.set(f.x + ux * 0.93, f.y + uy * (0.93 - agacha) + pulo, f.z - (1 - deitado) * 0.12);
   p.peito.set(t.x, t.y - agacha + pulo, t.z + (1 - deitado) * 0.06);
   p.cabeca.set(t.x + ux * 0.34, p.peito.y + uy * 0.34, t.z + (1 - deitado) * 0.14);
