@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { Aparencia } from '../data/aparencia';
 import { CHUTEIRAS } from '../data/chuteiras';
 import { PELES } from '../scene/palco';
 import * as K from '../core/carreira';
@@ -15,7 +16,7 @@ interface Estado { id: string; nivel: number; /** Atributos do seu jogador ou um
 export const usePratica = create<Estado>(() => ({ id: 'rolando', nivel: 45, meus: true, tentativas: 0, certos: 0, passo: 0, tentativa: 0, acertou: false, volta: 'menu' }));
 const { getState: ver, setState: mudar } = usePratica;
 
-const FIG = (pele: number): Figurino => ({ nos: { camisa: '#ffc91f', calcao: '#123c8c', meiao: '#ffffff', numero: '#123c8c' }, eles: { camisa: '#6a35b8', calcao: '#6a35b8', meiao: '#ffffff', numero: '#ffffff' }, pele: pele % PELES.length, numero: 10, chuteira: CHUTEIRAS[0]!.cor, clima: 'tarde' });
+const FIG = (pele: number, aparencia?: Aparencia): Figurino => ({ ...(aparencia ? { aparencia } : {}), nos: { camisa: '#ffc91f', calcao: '#123c8c', meiao: '#ffffff', numero: '#123c8c' }, eles: { camisa: '#6a35b8', calcao: '#6a35b8', meiao: '#ffffff', numero: '#ffffff' }, pele: pele % PELES.length, numero: 10, chuteira: CHUTEIRAS[0]!.cor, clima: 'tarde' });
 
 // ---------- Situações de jogo ----------
 
@@ -25,7 +26,7 @@ export function praticar(id: string): void { mudar({ id, tentativas: 0, certos: 
 function lance(): void {
   const { id, nivel, meus } = ver(), c = C.atual();
   const a: Atributos = meus && c ? K.emCampo(c, 100) : { ...ATLETA_LAB, passe: 60, drible: 60, velocidade: 60 };
-  L.montarPara(donoSituacao, 'situacao', pratica(id).criar(L.novaSeed(), nivel), a, FIG(c?.pele ?? 2));
+  L.montarPara(donoSituacao, 'situacao', pratica(id).criar(L.novaSeed(), nivel), a, FIG(c?.pele ?? 2, c?.aparencia));
 }
 const contar = (ok: boolean) => mudar({ tentativas: ver().tentativas + 1, certos: ver().certos + (ok ? 1 : 0) });
 const donoSituacao: L.Dono = {

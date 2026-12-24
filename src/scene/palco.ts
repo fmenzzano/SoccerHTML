@@ -10,6 +10,7 @@ import { companheiroEm, impedido, lancarPasse, linhaImpedimento, mandarCorrer, s
 import { depoisDoDrible, janelaDrible } from '../core/drible';
 import type { Atributos, Comando, Evento, Resultado, Situacao } from '../core/tipos';
 import { som, vibrar } from '../audio/som';
+import { CORES_CABELO, type Aparencia } from '../data/aparencia';
 import { Elenco, novaPose, poseChute, poseComemora, poseCorrida, poseGoleiro, poseLamento, poseParado, type Visual } from './bonecos';
 import { Anel, Confete, Previa, Rastro, criarBola } from './efeitos';
 import { enquadrar, enquadrarPasse, type Quadro } from './enquadrar';
@@ -34,13 +35,15 @@ export interface Escuta {
 }
 
 export interface Uniforme { camisa: string; calcao: string; meiao: string; numero: string }
-export interface Figurino { nos: Uniforme; eles: Uniforme; pele: number; numero: number; chuteira: string; clima?: Clima }
+export interface Figurino { nos: Uniforme; eles: Uniforme; pele: number; numero: number; chuteira: string; clima?: Clima; aparencia?: Aparencia }
 
 const UNIFORMES: { camisa: string; calcao: string; meiao: string; numero: string }[] = [
   { camisa: '#e8482a', calcao: '#ffffff', meiao: '#e8482a', numero: '#ffffff' },
   { camisa: '#f7f4ea', calcao: '#1c2a4a', meiao: '#f7f4ea', numero: '#1c2a4a' },
   { camisa: '#6a35b8', calcao: '#6a35b8', meiao: '#ffffff', numero: '#ffffff' },
 ];
+const INSTANCIADO: Partial<Record<Aparencia['corte'], number>> = { baixo: 0, black: 1, moicano: 2 };
+const doVisual = (a?: Aparencia): Partial<Visual> => (a ? { cabelo: CORES_CABELO[a.cor]![1], corte: INSTANCIADO[a.corte] ?? -1 } : {});
 export const PELES = ['#f0c39c', '#d59a6c', '#a86b42', '#7a4a2c', '#52301d'];
 const CABELOS = ['#1b1512', '#3a2417', '#1b1512', '#8a5a2b', '#d8b25a'];
 const ATLETA: Visual = { camisa: '#ffc91f', calcao: '#123c8c', meiao: '#ffffff', pele: '#8f5a38', cabelo: '#17110e', chuteira: '#ff5a36', corte: 1 };
@@ -186,12 +189,12 @@ export class Palco {
     const nosso: Uniforme = fig?.nos ?? { camisa: ATLETA.camisa, calcao: ATLETA.calcao, meiao: ATLETA.meiao, numero: '#123c8c' };
     this.uniNosso = nosso;
     this.estadio.cores(nosso.camisa, uni.camisa, s.seed);
-    this.elenco.vestir(0, { ...ATLETA, ...nosso, ...(fig ? { pele: PELES[fig.pele] ?? ATLETA.pele, chuteira: fig.chuteira } : {}) }, fig?.numero ?? 10, nosso.numero);
+    this.elenco.vestir(0, { ...ATLETA, ...nosso, ...(fig ? { pele: PELES[fig.pele] ?? ATLETA.pele, chuteira: fig.chuteira, ...doVisual(fig.aparencia) } : {}) }, fig?.numero ?? 10, nosso.numero, fig?.aparencia ?? null);
     const colegas = s.companheiros?.length ?? 0;
-    this.elenco.vestir(1, { camisa: '#12c2ae', calcao: '#0b3d4a', meiao: '#12c2ae', pele: rng.escolher(PELES), cabelo: rng.escolher(CABELOS), chuteira: '#ffffff', luva: '#ffffff', corte: rng.inteiro(0, 2) as 0 | 1 | 2 }, 1, '#0b3d4a');
+    this.elenco.vestir(1, { camisa: '#12c2ae', calcao: '#0b3d4a', meiao: '#12c2ae', pele: rng.escolher(PELES), cabelo: rng.escolher(CABELOS), chuteira: '#ffffff', luva: '#ffffff', corte: rng.inteiro(0, 2) }, 1, '#0b3d4a');
     for (let i = 0; i < 6; i++) {
       const u = i < colegas ? nosso : uni;
-      this.elenco.vestir(2 + i, { ...u, pele: rng.escolher(PELES), cabelo: rng.escolher(CABELOS), chuteira: '#1a1a22', corte: rng.inteiro(0, 2) as 0 | 1 | 2 }, i < colegas ? s.companheiros![i]!.numero : 2 + ((i * 3 + rng.inteiro(0, 1)) % 9), u.numero);
+      this.elenco.vestir(2 + i, { ...u, pele: rng.escolher(PELES), cabelo: rng.escolher(CABELOS), chuteira: '#1a1a22', corte: rng.inteiro(0, 2) }, i < colegas ? s.companheiros![i]!.numero : 2 + ((i * 3 + rng.inteiro(0, 1)) % 9), u.numero);
     }
     this.ladoReplay = rng.sinal();
     this.preparar(s, false);

@@ -25,6 +25,8 @@ import { Barra, Conta, Cresce, Falta, Folego } from './Barras';
 import { CartaoPasso, Historico, Jornada, Perfil } from './Jornada';
 import { Paises } from './Paises';
 import { Compra } from './Compra';
+import { Visual } from './Visual';
+import { Luxos } from './Atleta';
 import * as C from './carreira';
 import * as P from './pratica';
 import * as L from './loja';
@@ -109,7 +111,7 @@ export function Casa() {
         <strong className="caixa">{dinheiro(c.dinheiro)}</strong>
         <button className="redondo" onClick={L.irParaMenu} aria-label="Menu"><Icone nome="ajuste" /></button>
       </header>
-      <main key={aba} className={aba === 'inicio' ? 'com-bola' : ''}>{aba === 'inicio' ? <Inicio /> : aba === 'proximo' ? <Proximo /> : aba === 'perfil' ? <Perfil /> : aba === 'tabela' ? <Tabela /> : aba === 'semana' ? <Semana /> : aba === 'treinos' ? <Treinos /> : aba === 'atividade' ? <Atividade /> : aba === 'trofeus' ? <Trofeus /> : aba === 'loja' ? <Loja /> : aba === 'situacoes' ? <Situacoes /> : <Jornada />}</main>
+      <main key={aba} className={aba === 'inicio' ? 'com-bola' : ''}>{aba === 'inicio' ? <Inicio /> : aba === 'proximo' ? <Proximo /> : aba === 'perfil' ? <Perfil /> : aba === 'tabela' ? <Tabela /> : aba === 'semana' ? <Semana /> : aba === 'treinos' ? <Treinos /> : aba === 'atividade' ? <Atividade /> : aba === 'trofeus' ? <Trofeus /> : aba === 'visual' ? <Visual /> : aba === 'loja' ? <Loja /> : aba === 'situacoes' ? <Situacoes /> : <Jornada />}</main>
       {aba === 'inicio' && <div className="gramado"><button onClick={() => C.irAba('proximo')}><span>Próximo jogo</span><Bola /></button></div>}
       <nav>{ABAS.map(([k, n, i]) => (
         <button key={k} aria-current={aba === k ? 'page' : undefined} onClick={() => (k === 'situacoes' ? P.abrirSituacoes('casa') : C.irAba(k))}><Icone nome={i} />{n}
@@ -263,10 +265,10 @@ function Playoffs() {
   return <><h2>Playoffs de acesso</h2><ul className="chaves">{c.playoff!.chaves.map((k) => { const [m, p] = soma(k); return <Duelo key={k.melhor} a={k.melhor} b={k.pior} meio={k.jogos.length ? `${m} x ${p}` : 'x'} eu={c.clube} />; })}</ul></>;
 }
 
-const SECOES = [['chuteiras', 'Chuteiras'], ['casa', 'Moradia'], ['carro', 'Carro']] as const;
+const SECOES = [['chuteiras', 'Chuteiras'], ['casa', 'Moradia'], ['carro', 'Carro'], ['luxo', 'Luxo']] as const;
 function Loja() {
   const [s, setS] = useState<(typeof SECOES)[number][0]>('chuteiras');
-  return <><div className="grupo tres">{SECOES.map(([k, n]) => <button key={k} aria-pressed={s === k} onClick={() => setS(k)}><b>{n}</b></button>)}</div>{s === 'chuteiras' ? <Chuteiras /> : <Bens tipo={s} />}</>;
+  return <><div className="grupo quatro">{SECOES.map(([k, n]) => <button key={k} aria-pressed={s === k} onClick={() => setS(k)}><b>{n}</b></button>)}</div>{s === 'chuteiras' ? <Chuteiras /> : s === 'luxo' ? <Luxos /> : <Bens tipo={s} />}</>;
 }
 /** Uma lista só, da mais simples à mais cara. */
 const RANQUE = [...CHUTEIRAS].sort((a, b) => a.preco - b.preco);

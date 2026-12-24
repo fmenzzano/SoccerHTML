@@ -54,6 +54,7 @@ escada('clube', 'oceanos', (c) => Math.min(c.marcas.libertas ?? 0, c.marcas.orel
 escada('clube', 'mundial', m('mundiais'), () => 'Ganhe o Mundial', [[1, 'Topo do mundo', 'lenda']]);
 escada('vida', 'morar', (c) => Math.max(...c.casas), (n) => ['', 'Compre uma casa simples', 'Compre um apartamento', 'Compre uma cobertura'][Number(n)]!, [[1, 'Chave na mão', 'bronze'], [2, 'Subiu na vida', 'prata'], [3, 'No topo', 'ouro']]);
 escada('vida', 'dirigir', (c) => Math.max(...c.carros), (n) => ['', 'Compre o primeiro carro', 'Compre um sedã', 'Compre um esportivo'][Number(n)]!, [[1, 'Adeus, baldeação', 'bronze'], [2, 'Ar gelado', 'prata'], [3, 'Foto no portão', 'ouro']]);
+escada('vida', 'luxo', (c) => c.luxos.length, (n) => (n === '1' ? 'Compre um item de luxo' : n === '6' ? 'Compre todos os itens de luxo' : `Compre ${n} itens de luxo`), [[1, 'Mimo merecido', 'bronze'], [3, 'Ostentação', 'prata'], [6, 'Vida de astro', 'ouro']]);
 escada('vida', 'caixa', (c) => c.dinheiro, (n) => `Junte R$ ${n} na conta`, [[10000, 'Primeiro pé-de-meia', 'bronze'], [100000, 'Vida resolvida', 'prata'], [1000000, 'Milionário', 'ouro']]);
 escada('vida', 'patro', m('patrocinios'), (n) => (n === '1' ? 'Cumpra a meta de um patrocinador' : `Cumpra a meta de ${n} patrocinadores`), [[1, 'Garoto-propaganda', 'bronze'], [10, 'Rosto da marca', 'prata']]);
 escada('vida', 'treino', m('treinos'), (n) => `Faça ${n} treinos extras`, [[10, 'Primeiro a chegar', 'bronze'], [60, 'Último a sair', 'prata']]);

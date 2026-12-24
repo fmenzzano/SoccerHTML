@@ -1,6 +1,7 @@
 import { chuteira } from '../data/chuteiras';
 import { artigo, clubeBase, type ClubeBase } from '../data/clubes';
 import type { Pais } from '../data/europa';
+import type { Aparencia } from '../data/aparencia';
 import * as K from '../core/carreira';
 import * as V from '../core/vida';
 import * as Tr from '../core/treino';
@@ -18,7 +19,7 @@ import { create } from 'zustand';
 import * as L from './loja';
 
 export interface Rascunho { nome: string; pe: 'direito' | 'esquerdo'; estilo: K.Estilo; pele: number; pais: Pais }
-export type Aba = 'inicio' | 'proximo' | 'semana' | 'treinos' | 'atividade' | 'trofeus' | 'perfil' | 'tabela' | 'loja' | 'jornada' | 'situacoes';
+export type Aba = 'inicio' | 'proximo' | 'semana' | 'treinos' | 'atividade' | 'trofeus' | 'visual' | 'perfil' | 'tabela' | 'loja' | 'jornada' | 'situacoes';
 export const TESTES = 4;
 
 export interface Medidas { energia: number; moral: number; elenco: number; torcida: number }
@@ -60,10 +61,10 @@ const dist = (a: string, b: string) => { const x = rgb(a), y = rgb(b); return Ma
 const vestir = (c: ClubeBase, reserva = false): Uniforme => (reserva ? { camisa: c.c2, calcao: c.c1, meiao: c.c2, numero: c.c1 } : { camisa: c.c1, calcao: c.c2, meiao: c.c1, numero: c.c2 });
 /** Cores do rival, trocadas quando confundem com as nossas. */
 export const coresRival = (nos: ClubeBase, eles: ClubeBase): [string, string] => { const e = figurino(nos, eles, 0, 'surrada').eles; return [e.camisa, e.calcao]; };
-function figurino(nos: ClubeBase, eles: ClubeBase, pele: number, calcada: string, clima?: Figurino['clima'], numero = 10): Figurino {
+function figurino(nos: ClubeBase, eles: ClubeBase, pele: number, calcada: string, clima?: Figurino['clima'], numero = 10, aparencia?: Aparencia): Figurino {
   let e = vestir(eles);
   if (dist(nos.c1, eles.c1) < 130) e = dist(nos.c1, eles.c2) > 130 ? vestir(eles, true) : { camisa: '#e9e9ee', calcao: '#23262f', meiao: '#e9e9ee', numero: '#23262f' };
-  return { nos: vestir(nos), eles: e, pele, numero, chuteira: chuteira(calcada).cor, ...(clima ? { clima } : {}) };
+  return { nos: vestir(nos), eles: e, pele, numero, chuteira: chuteira(calcada).cor, ...(clima ? { clima } : {}), ...(aparencia ? { aparencia } : {}) };
 }
 
 // ---------- Criação e teste ----------
@@ -175,7 +176,7 @@ export function treinar(k: K.Atributo): void {
   };
   const lance = () => {
     mudar({ treino: { k, i, marcas: [...marcas] } });
-    L.montarPara(dono, 'treinoClube', Tr.lanceTreino(c, k, i), K.emCampo(c), figurino(eu, { ...eu, c1: '#ff8a3c', c2: '#23262f' }, c.pele, c.calcada, 'tarde', numero(c)));
+    L.montarPara(dono, 'treinoClube', Tr.lanceTreino(c, k, i), K.emCampo(c), figurino(eu, { ...eu, c1: '#ff8a3c', c2: '#23262f' }, c.pele, c.calcada, 'tarde', numero(c), c.aparencia));
   };
   const dono: L.Dono = {
     driblou: (ok) => { if (k === 'drible') marcar(ok); },
@@ -224,7 +225,7 @@ export function abrirChance(): void {
   mudar({ antes: p, etapas: [], avisadas: garantidas(c) });
   const { rival } = K.proximoJogo(c);
   const clima = (['dia', 'tarde', 'noite'] as const)[(c.rodada + c.ano) % 3]!;
-  L.montarPara(donoPartida, 'partida', situacaoDaChance(p, a.velocidade), a, figurino(clubeBase(c.clube), clubeBase(rival.id), c.pele, c.calcada, clima, numero(c)));
+  L.montarPara(donoPartida, 'partida', situacaoDaChance(p, a.velocidade), a, figurino(clubeBase(c.clube), clubeBase(rival.id), c.pele, c.calcada, clima, numero(c), c.aparencia));
 }
 
 /** Grava já com o resultado: fechar a página não dá segunda chance. */
