@@ -1,0 +1,74 @@
+/** Robôs jogam carreiras inteiras: gols por jogo, evolução, dinheiro e conversão de cada lance. */
+import { ATRIBUTOS, aceitarProposta, comecarPartida, comprar, emCampo, encerrarPartida, evoluir, media, meuClube, novaCarreira, treinar, type Carreira } from '../src/core/carreira';
+import { CHUTEIRAS } from '../src/data/chuteiras';
+import { janelaDrible, depoisDoDrible } from '../src/core/drible';
+import { simular } from '../src/core/lance';
+import { aplicarLance, avancar, situacaoDaChance } from '../src/core/partida';
+import { companheiroEm, simularPasse } from '../src/core/passe';
+import { Rng, derivar } from '../src/core/rng';
+import type { Atributos, Comando, Etapa, Situacao } from '../src/core/tipos';
+import { ROBOS, chutarRobo, type Robo } from './robos';
+
+const N = Number(process.argv[2] ?? 24), TEMP = Number(process.argv[3] ?? 12);
+const conta: Record<string, [number, number]> = {};
+const marca = (k: string, ok: boolean) => { const c = (conta[k] ??= [0, 0]); c[1]++; if (ok) c[0]++; };
+
+export function jogarChance(s: Situacao, a: Atributos, robo: Robo, rng: Rng): Etapa[] {
+  const r = ROBOS[robo];
+  if (s.tipo === 'drible') {
+    const reacao = 0.42 + rng.gauss() * 0.11 + (robo === 'iniciante' ? 0.22 : robo === 'medio' ? 0.1 : 0);
+    const ok = reacao < janelaDrible(a, s.goleiro.nivel) && rng.next() > (robo === 'iniciante' ? 0.15 : 0.05);
+    marca('drible', ok);
+    if (!ok) return [{ tipo: 'drible', ok }];
+    return [{ tipo: 'drible', ok }, ...jogarChance(depoisDoDrible(s, rng.sinal()), a, robo, rng)];
+  }
+  if (s.tipo === 'passe' || s.tipo === 'lancamento') {
+    const m = s.companheiros![rng.next() < (robo === 'iniciante' ? 0.65 : 0.88) ? 0 : 1]!;
+    const q = companheiroEm(m, s.tipo === 'passe' ? 1.1 : 1.6);
+    const c: Comando = { alvoX: q.x + rng.gauss() * r.erro * 1.6, alvoY: q.z + rng.gauss() * r.erro * 2.2, forca: rng.entre(0.2, 0.7), efeito: 0, contato: 'bom', atrasoContato: 0, cavadinha: false, tempoJogo: 0.3 };
+    const p = simularPasse(s, a, c), ok = p.desfecho === 'recebido';
+    marca(s.tipo, ok);
+    if (!ok || !p.continua) return [{ tipo: 'passe', ok }];
+    const g = simular(p.continua.sit, p.continua.atr, p.continua.comando).gol;
+    marca('companheiro finaliza', g);
+    return [{ tipo: 'passe', ok }, { tipo: 'companheiro', gol: g }];
+  }
+  const g = chutarRobo(s.tipo === 'penalti' ? s : s, a, robo, rng);
+  marca(s.tipo, g.gol);
+  return [{ tipo: 'chute', gol: g.gol, destaques: [], quase: false }];
+}
+
+const SO = process.argv[4];
+for (const robo of (['iniciante', 'medio', 'experiente'] as const).filter((r) => !SO || r === SO)) {
+  for (const k of Object.keys(conta)) delete conta[k];
+  const linhas = Array.from({ length: TEMP }, () => ({ m: 0, g: 0, a: 0, j: 0, din: 0, div: 0, nota: 0, sal: 0 }));
+  let v = 0, e = 0, d = 0, tit = 0, nch = 0;
+  for (let i = 0; i < N; i++) {
+    let c: Carreira = novaCarreira({ nome: 'Robô', pe: 'direito', estilo: 'matador', seed: 500 + i, acertos: 2 });
+    const rng = new Rng(derivar(99, i));
+    for (let t = 0; t < TEMP && !c.aposentado; t++) {
+      while (c.ano === t + 1) {
+        if (c.energia > 75 && !c.treinou) c = treinar(c, rng.next() < 0.45);
+        for (;;) { const k = ATRIBUTOS.reduce((m, q) => (c.ficha[q] < c.ficha[m] ? q : m)); const n = evoluir(c, k); if (n === c) break; c = n; }
+        for (const q of CHUTEIRAS) if (!c.chuteiras.includes(q.id) && c.dinheiro > q.preco * 1.5 && (q.id.startsWith('canhao'))) c = comprar(c, q.id);
+        if (c.propostas.length) c = aceitarProposta(c, 0);
+        c = comecarPartida(c);
+        let p = c.partida!;
+        while (!p.fim) {
+          p = avancar(p);
+          if (p.aberta !== null) { nch++; const a = emCampo(c, p.energia); p = aplicarLance(p, jogarChance(situacaoDaChance(p, a.velocidade), a, robo, rng)); }
+        }
+        if (p.nos > p.eles) v++; else if (p.nos === p.eles) e++; else d++;
+        c = encerrarPartida({ ...c, partida: p });
+      }
+      const h = c.historico[t]!, l = linhas[t]!;
+      l.m += media(c.ficha); l.g += h.gols / h.jogos; l.a += h.assist / h.jogos; l.j++; l.din += c.dinheiro; l.div += meuClube(c).div === 'A' ? 1 : 0; l.nota += h.media; l.sal += c.salario;
+      if (h.titulo) tit++;
+    }
+  }
+  const J = v + e + d;
+  console.log(`\n== ${robo}: V ${(v / J * 100).toFixed(0)}% E ${(e / J * 100).toFixed(0)}% D ${(d / J * 100).toFixed(0)}% | títulos/carreira ${(tit / N).toFixed(1)} | lances/jogo ${(nch / J).toFixed(1)}`);
+  console.log(Object.entries(conta).map(([k, [a, b]]) => `${k} ${(a / b * 100).toFixed(0)}%`).join(' · '));
+  console.log('temp média gols/j assist/j nota  caixa  salário  %SérieA');
+  linhas.forEach((l, i) => { if (l.j && [0, 1, 2, 4, 6, 8, 10, 11].includes(i)) console.log(String(i + 1).padStart(3), (l.m / l.j).toFixed(0).padStart(5), (l.g / l.j).toFixed(2).padStart(6), (l.a / l.j).toFixed(2).padStart(7), (l.nota / l.j).toFixed(1).padStart(6), (l.din / l.j).toFixed(0).padStart(9), (l.sal / l.j).toFixed(0).padStart(7), (l.div / l.j * 100).toFixed(0).padStart(5)); });
+}

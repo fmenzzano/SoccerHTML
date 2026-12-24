@@ -6,20 +6,24 @@ import { chao, forcas, novaBola } from '../core/fisica';
 import { lerGesto, type Gesto, type Ponto } from '../core/gesto';
 import { PASSO_QUADRO, avaliarContato, bolaEm, defensorEm, lancar, novaGravacao, simular } from '../core/lance';
 import { Rng } from '../core/rng';
+import { companheiroEm, lancarPasse, simularPasse } from '../core/passe';
+import { depoisDoDrible, janelaDrible } from '../core/drible';
 import type { Atributos, Comando, Evento, Resultado, Situacao } from '../core/tipos';
 import { som, vibrar } from '../audio/som';
 import { Elenco, novaPose, poseChute, poseComemora, poseCorrida, poseGoleiro, poseLamento, poseParado, type Visual } from './bonecos';
 import { Anel, Confete, Previa, Rastro, criarBola } from './efeitos';
-import { enquadrar, type Quadro } from './enquadrar';
+import { enquadrar, enquadrarPasse, type Quadro } from './enquadrar';
 import { Estadio, type Clima } from './estadio';
 
-export type Fase = 'vazio' | 'entrada' | 'mira' | 'golpe' | 'voo' | 'festa' | 'replay' | 'fim';
+export type Fase = 'vazio' | 'entrada' | 'mira' | 'finta' | 'golpe' | 'voo' | 'festa' | 'replay' | 'fim';
 
 export interface Escuta {
   /** O resultado já existe, antes de a bola sair do pé. Hora de salvar. */
   decidiu(r: Resultado): void;
   /** O resultado apareceu na tela. */
   mostrou(r: Resultado): void;
+  /** Drible decidido. Se deu certo, a cena emenda no chute. */
+  driblou(ok: boolean): void;
   /** Cena encerrada; pode vir o próximo. */
   acabou(r: Resultado): void;
   fase(f: Fase): void;
@@ -29,12 +33,15 @@ export interface Escuta {
   contexto(perdido: boolean): void;
 }
 
+export interface Uniforme { camisa: string; calcao: string; meiao: string; numero: string }
+export interface Figurino { nos: Uniforme; eles: Uniforme; pele: number; numero: number; chuteira: string; clima?: Clima }
+
 const UNIFORMES: { camisa: string; calcao: string; meiao: string; numero: string }[] = [
   { camisa: '#e8482a', calcao: '#ffffff', meiao: '#e8482a', numero: '#ffffff' },
   { camisa: '#f7f4ea', calcao: '#1c2a4a', meiao: '#f7f4ea', numero: '#1c2a4a' },
   { camisa: '#6a35b8', calcao: '#6a35b8', meiao: '#ffffff', numero: '#ffffff' },
 ];
-const PELES = ['#f0c39c', '#d59a6c', '#a86b42', '#7a4a2c', '#52301d'];
+export const PELES = ['#f0c39c', '#d59a6c', '#a86b42', '#7a4a2c', '#52301d'];
 const CABELOS = ['#1b1512', '#3a2417', '#1b1512', '#8a5a2b', '#d8b25a'];
 const ATLETA: Visual = { camisa: '#ffc91f', calcao: '#123c8c', meiao: '#ffffff', pele: '#8f5a38', cabelo: '#17110e', chuteira: '#ff5a36', corte: 1 };
 const DPRS = [2, 1.5, 1.2, 1];
@@ -54,6 +61,16 @@ export class Palco {
   private linhaDebug: THREE.Line;
   private grav = novaGravacao();
   private pose = novaPose();
+
+  private marcos: THREE.Mesh[] = [];
+  /** Quem está com a bola é o companheiro que recebeu o passe. */
+  vezDoColega = false;
+  private suave = false;
+  private boteEm = -1;
+  private fugiu: 1 | -1 = 1;
+  private rastroPes = Array.from({ length: 6 }, () => ({ x: 0, z: 0, fase: 0, giro: 0, v: 0 }));
+  /** Tela cheia por cima: não gasta bateria desenhando. */
+  dormindo = false;
 
   private sit: Situacao | null = null;
   private atr!: Atributos;
@@ -111,6 +128,11 @@ export class Palco {
     this.linhaDebug = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#ff2bd6', depthTest: false }));
     this.linhaDebug.frustumCulled = false; this.linhaDebug.visible = false; this.linhaDebug.renderOrder = 10;
     this.cena.add(this.elenco.grupo, this.bola, this.rastro.malha, this.confete.pontos, this.anel.grupo, this.previa.malha, this.linhaDebug);
+    for (let i = 0; i < 3; i++) {
+      const m = new THREE.Mesh(new THREE.RingGeometry(i < 2 ? 0.62 : 0.3, i < 2 ? 0.8 : 0.5, 28), new THREE.MeshBasicMaterial({ color: i < 2 ? '#ffc91f' : '#ffffff', transparent: true, opacity: 0.9, depthWrite: false }));
+      m.rotation.x = -Math.PI / 2; m.visible = false; m.renderOrder = 2;
+      this.marcos.push(m); this.cena.add(m);
+    }
 
     this.obs = new ResizeObserver(() => this.medir());
     this.obs.observe(canvas);
@@ -142,17 +164,21 @@ export class Palco {
 
   // ---------- Montagem ----------
 
-  montar(s: Situacao, a: Atributos): void {
+  montar(s: Situacao, a: Atributos, fig: Figurino | null = null): void {
     this.atr = a;
+    this.vezDoColega = false;
     const rng = new Rng(s.seed ^ 0xabc);
-    const clima: Clima = s.tipo === 'falta' ? 'noite' : s.tipo === 'rolando' ? 'tarde' : 'dia';
+    const clima: Clima = fig?.clima ?? (s.tipo === 'falta' ? 'noite' : s.tipo === 'rolando' ? 'tarde' : 'dia');
     this.estadio.clima(clima);
-    const uni = rng.escolher(UNIFORMES);
-    this.estadio.cores('#ffc91f', uni.camisa, s.seed);
-    this.elenco.vestir(0, ATLETA, 10, '#123c8c');
+    const uni = fig?.eles ?? rng.escolher(UNIFORMES);
+    const nosso: Uniforme = fig?.nos ?? { camisa: ATLETA.camisa, calcao: ATLETA.calcao, meiao: ATLETA.meiao, numero: '#123c8c' };
+    this.estadio.cores(nosso.camisa, uni.camisa, s.seed);
+    this.elenco.vestir(0, { ...ATLETA, ...nosso, ...(fig ? { pele: PELES[fig.pele] ?? ATLETA.pele, chuteira: fig.chuteira } : {}) }, fig?.numero ?? 10, nosso.numero);
+    const colegas = s.companheiros?.length ?? 0;
     this.elenco.vestir(1, { camisa: '#12c2ae', calcao: '#0b3d4a', meiao: '#12c2ae', pele: rng.escolher(PELES), cabelo: rng.escolher(CABELOS), chuteira: '#ffffff', luva: '#ffffff', corte: rng.inteiro(0, 2) as 0 | 1 | 2 }, 1, '#0b3d4a');
     for (let i = 0; i < 6; i++) {
-      this.elenco.vestir(2 + i, { ...uni, pele: rng.escolher(PELES), cabelo: rng.escolher(CABELOS), chuteira: '#1a1a22', corte: rng.inteiro(0, 2) as 0 | 1 | 2 }, 2 + ((i * 3 + rng.inteiro(0, 1)) % 9), uni.numero);
+      const u = i < colegas ? nosso : uni;
+      this.elenco.vestir(2 + i, { ...u, pele: rng.escolher(PELES), cabelo: rng.escolher(CABELOS), chuteira: '#1a1a22', corte: rng.inteiro(0, 2) as 0 | 1 | 2 }, i < colegas ? s.companheiros![i]!.numero : 2 + ((i * 3 + rng.inteiro(0, 1)) % 9), u.numero);
     }
     this.ladoReplay = rng.sinal();
     this.preparar(s, false);
@@ -162,7 +188,11 @@ export class Palco {
     this.sit = s;
     this.res = null;
     this.mostrado = false;
-    this.tempoJogo = s.bola.vx || s.bola.vz ? -0.7 : -0.3;
+    this.suave = emenda;
+    this.boteEm = -1;
+    this.tempoJogo = s.tipo === 'drible' ? -0.5 : s.companheiros ? -0.8 : s.bola.vx || s.bola.vz ? -0.7 : -0.3;
+    this.marcos.forEach((m) => { m.visible = false; });
+    this.gente(s).forEach((g, i) => { const r = this.rastroPes[i]!; r.x = g.x; r.z = g.z; r.v = 0; r.giro = 0; });
     this.tAnel = 0;
     this.escala = 1;
     this.estica = 0;
@@ -175,12 +205,14 @@ export class Palco {
     this.linhaDebug.visible = false;
     this.estadio.animo = 0.22;
     som.perigo(0.25);
-    for (let i = 0; i < 6; i++) if (!s.defensores[i]) this.elenco.esconder(2 + i);
+    for (let i = 0; i < 6; i++) if (i >= s.defensores.length + (s.companheiros?.length ?? 0)) this.elenco.esconder(2 + i);
     if (s.tipo === 'falta') som.apito();
     if (!emenda) this.cortarCamera();
     this.mudar(emenda ? 'mira' : 'entrada');
     if (emenda) this.tempoJogo = 0;
   }
+
+  private gente(s: Situacao): { x: number; z: number }[] { return [...(s.companheiros ?? []), ...s.defensores]; }
 
   private mudar(f: Fase): void {
     this.fase = f; this.tFase = 0;
@@ -217,6 +249,8 @@ export class Palco {
     if (this.fase === 'festa' || this.fase === 'replay') { this.encerrar(); return; }
     if ((this.fase !== 'mira' && this.fase !== 'entrada') || this.dedo !== null) return;
     const p = this.local(e), b = this.bolaNaTela();
+    if (this.vezDoColega) return;
+    if (this.sit!.tipo === 'drible') { this.dedo = e.pointerId; this.canvas.setPointerCapture(e.pointerId); this.pontos.length = 0; this.pontos.push(p); return; }
     if (Math.hypot(p.x - b.x, p.y - b.y) > T.gesto.raioToquePx) { this.escuta.dica('Comece com o dedo na bola'); return; }
     this.dedo = e.pointerId;
     this.canvas.setPointerCapture(e.pointerId);
@@ -229,6 +263,11 @@ export class Palco {
 
   private aoMover = (e: PointerEvent): void => {
     if (e.pointerId !== this.dedo) return;
+    if (this.sit!.tipo === 'drible') {
+      const dx = this.local(e).x - this.pontos[0]!.x;
+      if (Math.abs(dx) > 34 && this.fase === 'mira') { this.dedo = null; this.fintar(dx > 0 ? 1 : -1); }
+      return;
+    }
     const juntos = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [];
     // O anel marca o começo do movimento, não o instante em que o dedo encosta.
     const antes = this.pontos.length;
@@ -245,6 +284,7 @@ export class Palco {
 
   private aoSoltar = (e: PointerEvent): void => {
     if (e.pointerId !== this.dedo) return;
+    if (this.sit!.tipo === 'drible') { this.dedo = null; this.escuta.dica('Arraste para o lado'); return; }
     const f = this.local(e), u = this.pontos[this.pontos.length - 1];
     if (u && Math.hypot(f.x - u.x, f.y - u.y) >= 1.5) this.pontos.push(f);
     this.dedo = null;
@@ -254,7 +294,7 @@ export class Palco {
     this.ultimoTraco = this.pontos.slice();
     this.ultimoGesto = g;
     if (this.fase !== 'mira' && this.fase !== 'entrada') return;
-    if (g.cancelado) { if (this.pontos.length > 1) this.escuta.dica('Arraste da bola até o gol'); return; }
+    if (g.cancelado) { if (this.pontos.length > 1) this.escuta.dica(this.sit!.companheiros ? 'Arraste da bola até o companheiro' : 'Arraste da bola até o gol'); return; }
     this.chutar(this.comando(g));
   };
 
@@ -266,6 +306,10 @@ export class Palco {
 
   private comando(g: Gesto): Comando {
     const s = this.sit!;
+    if (s.companheiros) {
+      this.noChao(g.fimX, g.fimY);
+      return { alvoX: alvo.x, alvoY: alvo.y, forca: g.forca, efeito: 0, contato: 'bom', atrasoContato: 0, cavadinha: false, tempoJogo: Math.max(0, this.tempoJogo) };
+    }
     const cavadinha = g.comprimento < T.gesto.cavadinhaCompMax && g.velocidade < T.gesto.cavadinhaVelMax && s.goleiro.z > T.gesto.cavadinhaGoleiroZ;
     this.projetar(g.fimX, g.fimY);
     const atraso = s.temAnel ? this.inicioArraste - this.duracaoAnel() : 0;
@@ -279,6 +323,26 @@ export class Palco {
       cavadinha,
       tempoJogo: Math.max(0, this.tempoJogo),
     };
+  }
+
+  /** Ponto da tela → gramado; `alvo` recebe x e z. */
+  private noChao(px: number, py: number): void {
+    V.set((px / this.canvas.clientWidth) * 2 - 1, 1 - (py / this.canvas.clientHeight) * 2, 0.5).unproject(this.cam).sub(this.cam.position);
+    const o = this.cam.position, k = V.y < -1e-3 ? -o.y / V.y : 60;
+    alvo.x = Math.max(-30, Math.min(30, o.x + V.x * k)); alvo.y = Math.max(1, Math.min(50, o.z + V.z * k));
+  }
+
+  // ---------- Drible ----------
+
+  private fintar(lado: 1 | -1): void {
+    const s = this.sit!, b = s.bote!;
+    if (this.boteEm < 0) { this.desarme('Cedo demais: espere o bote'); return; }
+    if (lado === b.lado) { this.desarme('Foi para cima do marcador'); return; }
+    this.fugiu = lado;
+    this.escuta.driblou(true);
+    vibrar(18); som.quique(0.8);
+    this.estadio.animo = 0.6;
+    this.mudar('finta');
   }
 
   /** Ponto da tela → alvo no plano do gol. Abaixo da linha, prolonga a direção pelo chão. */
@@ -303,6 +367,20 @@ export class Palco {
     const g = lerGesto(this.pontos, this.canvas.clientHeight);
     if (g.cancelado) { this.previa.malha.visible = false; return; }
     const c = this.comando(g);
+    if (this.sit!.companheiros) {
+      const m = this.marcos[2]!;
+      m.position.set(c.alvoX, 0.03, c.alvoY); m.visible = true;
+      Object.assign(tmp, novaBola(this.bola.position.x, RAIO_BOLA, this.bola.position.z));
+      lancarPasse(tmp, this.sit!.tipo as 'passe' | 'lancamento', c.alvoX, c.alvoY, c.forca);
+      const x0 = tmp.x, z0 = tmp.z, d = Math.hypot(c.alvoX - x0, c.alvoY - z0);
+      let k = 0;
+      while (k < 500 && Math.hypot(tmp.x - x0, tmp.z - z0) < d) {
+        this.ptsPrevia[k * 3] = tmp.x; this.ptsPrevia[k * 3 + 1] = tmp.y + 0.05; this.ptsPrevia[k * 3 + 2] = tmp.z; k++;
+        forcas(tmp, DT); tmp.x += tmp.vx * DT; tmp.y += tmp.vy * DT; tmp.z += tmp.vz * DT; chao(tmp, DT);
+      }
+      this.previa.mostrar(this.ptsPrevia, k);
+      return;
+    }
     tmp.x = this.bola.position.x; tmp.y = RAIO_BOLA; tmp.z = this.bola.position.z;
     lancar(tmp, this.atr, c, c.alvoX, c.alvoY);
     let n = 0;
@@ -320,8 +398,9 @@ export class Palco {
   /** Também usado pelos testes de navegador. */
   chutar(c: Comando): void {
     const s = this.sit!;
-    this.res = simular(s, this.atr, c, this.grav);
-    this.escuta.decidiu(this.res);
+    this.res = s.companheiros ? simularPasse(s, this.atr, c, this.grav) : simular(s, this.atr, c, this.grav);
+    if (!this.vezDoColega) this.escuta.decidiu(this.res);
+    this.marcos.forEach((m) => { m.visible = false; });
     this.anel.grupo.visible = false;
     this.previa.malha.visible = false;
     this.tVoo = 0; this.proxEvento = 0; this.escala = 1;
@@ -341,11 +420,12 @@ export class Palco {
     this.linhaDebug.visible = true;
   }
 
-  private desarme(): void {
+  private desarme(causa = 'Demorou demais'): void {
     const c: Comando = { alvoX: 0, alvoY: 0, forca: 0, efeito: 0, contato: 'ruim', atrasoContato: 9, cavadinha: false, tempoJogo: this.tempoJogo };
     this.dedo = null; this.previa.malha.visible = false; this.anel.grupo.visible = false;
-    this.res = { desfecho: 'desarme', gol: false, destaques: [], causa: 'Demorou demais', chegada: null, velocidadeKmh: 0, comando: c, rebote: null, duracao: 0 };
-    this.escuta.decidiu(this.res);
+    this.res = { desfecho: 'desarme', gol: false, destaques: [], causa, chegada: null, velocidadeKmh: 0, comando: c, rebote: null, duracao: 0 };
+    if (this.sit!.tipo === 'drible') this.escuta.driblou(false); else this.escuta.decidiu(this.res);
+    this.marcos.forEach((m) => { m.visible = false; });
     som.corpo(); som.uuh();
     this.grav.n = 0;
     this.mostrar();
@@ -392,7 +472,7 @@ export class Palco {
     this.raf = requestAnimationFrame(this.laco);
     const bruto = (agora - this.antes) / 1000;
     this.antes = agora;
-    if (this.pausado || !this.sit) return;
+    if (this.pausado || this.dormindo || !this.sit) return;
     const ini = performance.now();
     this.passo(Math.min(0.05, Math.max(0, bruto)));
     this.r.render(this.cena, this.cam);
@@ -412,19 +492,41 @@ export class Palco {
         if (this.tempoJogo >= 0) this.mudar('mira');
         break;
       case 'mira': {
-        const alvoEsc = s.temAnel ? T.tempo.camaraLenta : 0;
+        if (s.tipo === 'drible') {
+          this.tempoJogo += dt; this.tAnel += dt;
+          if (this.boteEm < 0 && this.tAnel >= s.bote!.quando) { this.boteEm = this.tAnel; som.quique(0.5); }
+          else if (this.boteEm >= 0 && this.tAnel - this.boteEm > janelaDrible(this.atr, s.goleiro.nivel) * this.folgaTempo) this.desarme('O marcador chegou primeiro');
+          som.perigo(0.5);
+          break;
+        }
+        if (this.vezDoColega) {
+          this.tempoJogo += dt;
+          const q = this.colega!.comando;
+          if (this.tempoJogo >= q.tempoJogo) { this.tempoJogo = q.tempoJogo; this.chutar(q); }
+          break;
+        }
+        const corre = s.temAnel || !!s.companheiros;
+        const alvoEsc = corre ? T.tempo.camaraLenta : 0;
         const passo = dt / T.tempo.transicao;
         this.escala = Math.max(alvoEsc, this.escala - passo * (1 - alvoEsc));
-        this.tempoJogo += s.temAnel ? dt * this.escala : 0;
+        this.tempoJogo += corre ? dt * this.escala : 0;
         this.tAnel += dt;
         dtMundo = dt * Math.max(this.escala, 0.25);
         if (s.temAnel) {
           const limite = (s.tipo === 'rebote' ? T.anel.limite * 0.7 : T.anel.limite) * this.folgaTempo + (this.dedo !== null ? 0.5 : 0);
           if (this.tAnel > limite) { this.desarme(); break; }
         }
+        if (s.companheiros && this.tAnel > T.passe.limite * this.folgaTempo + (this.dedo !== null ? 0.8 : 0)) { this.desarme(); break; }
         som.perigo(Math.min(0.7, 0.3 + this.tAnel * 0.18));
         break;
       }
+      case 'finta':
+        if (this.tFase >= T.drible.finta) {
+          const p = depoisDoDrible({ ...s, bola: { ...s.bola, x: this.bola.position.x - this.fugiu * 1.7, z: this.bola.position.z + 4.2 } }, this.fugiu);
+          // A corrida já deixou a bola onde o chute começa.
+          this.preparar(p, true);
+        }
+        break;
       case 'golpe':
         if (this.tFase >= T.tempo.atrasoChute) {
           const f = this.res!.comando.forca;
@@ -472,16 +574,28 @@ export class Palco {
     this.estadio.atualizar(dt, this.bola.position.x, this.bola.position.y, this.bola.position.z, this.estica);
   }
 
-  private mostrarSeFinal(): void { if (!this.res!.rebote) this.mostrar(); }
+  private mostrarSeFinal(): void { if ((!this.res!.rebote || this.vezDoColega) && !this.res!.continua) this.mostrar(); }
 
   private dispararEventos(replay: boolean): void {
     const ev = this.grav.eventos;
     while (this.proxEvento < ev.length && ev[this.proxEvento]!.t <= this.tVoo) this.evento(ev[this.proxEvento++]!, replay);
   }
 
+  private colega: { sit: Situacao; atr: Atributos; comando: Comando } | null = null;
+
   private depoisDoVoo(): void {
     const r = this.res!;
-    if (r.rebote) {
+    if (r.continua) {
+      this.colega = r.continua;
+      this.atr = r.continua.atr;
+      this.vezDoColega = true;
+      this.escuta.dica('Passe certo! Ele vai finalizar…');
+      this.elenco.trocar(0, 2);
+      this.preparar(r.continua.sit, true);
+      this.cortarCamera();
+      return;
+    }
+    if (r.rebote && !this.vezDoColega) {
       this.escuta.dica('Sobrou! Bate de novo!');
       this.preparar(criarRebote(this.sit!, r.rebote), true);
       return;
@@ -496,7 +610,8 @@ export class Palco {
     const s = this.sit!, f = this.fase, p = this.pose, e = this.elenco, b = this.bola.position;
     const voando = f === 'voo' || f === 'replay' || ((f === 'festa' || f === 'fim') && this.grav.n > 0);
     const t = this.tempoJogo;
-    const antes = f === 'entrada' || f === 'mira';
+    const antes = f === 'entrada' || f === 'mira', canhoto = this.atr.pe === 'esquerdo' && !this.vezDoColega, pe = canhoto ? -1 : 1;
+    const fk = f === 'finta' ? Math.min(1, this.tFase / T.drible.finta) : 0;
 
     // Bola
     if (voando) this.lerQuadro(this.tVoo);
@@ -504,6 +619,7 @@ export class Palco {
       const q = bolaEm(s, t);
       const anda = Math.hypot(q.x - b.x, q.z - b.z);
       if (antes && anda > 0 && anda < 1) { V.set(q.z - b.z, 0, -(q.x - b.x)).normalize(); this.bola.rotateOnWorldAxis(V, anda / RAIO_BOLA); }
+      if (f === 'finta') { const l = 1 - (1 - fk) * (1 - fk); q.x = s.bola.x + this.fugiu * 1.7 * l; q.z = bolaEm(s, t).z - 3.4 * fk; }
       b.set(q.x, RAIO_BOLA, q.z);
       this.estica = 0;
     }
@@ -518,23 +634,24 @@ export class Palco {
 
     // Atleta
     const c = f === 'entrada' || f === 'mira' ? t : this.res ? this.res.comando.tempoJogo : t;
-    const o = bolaEm(s, c);
+    const o = f === 'finta' ? { x: b.x, z: b.z } : bolaEm(s, c);
     const giro = Math.atan2(o.x, o.z);
     const gol = this.res?.gol;
-    if (antes) {
+    if (f === 'finta' || (antes && s.tipo === 'drible')) poseCorrida(p, o.x - pe * 0.42 - this.fugiu * 0.25 * fk, o.z + 0.75, giro - this.fugiu * Math.sin(fk * Math.PI) * 0.7, this.relogio * (f === 'finta' ? 13 : 8), f === 'finta' ? 1 : 0.6);
+    else if (antes) {
       const cs = Math.cos(giro), sn = Math.sin(giro);
-      if (s.temAnel && s.tipo !== 'rebote') poseCorrida(p, o.x - 0.72 * cs + 1.0 * sn, o.z + 0.72 * sn + 1.0 * cs, giro, c * 9, 0.9);
-      else poseParado(p, o.x - 0.78 * cs + 1.15 * sn, o.z + 0.78 * sn + 1.15 * cs, giro, this.relogio);
-    } else if (f === 'golpe') poseChute(p, o.x, o.z, giro, (this.tFase / T.tempo.atrasoChute) * 0.5);
-    else if (f === 'voo') poseChute(p, o.x, o.z, giro, 0.5 + this.tFase * 1.6 > 1 ? 1 : 0.5 + this.tFase * 1.6);
-    else if (f === 'replay') poseChute(p, o.x, o.z, giro, Math.min(1, 0.5 + this.tVoo * 1.6));
+      if (s.temAnel && s.tipo !== 'rebote') poseCorrida(p, o.x - pe * 0.72 * cs + 1.0 * sn, o.z + pe * 0.72 * sn + 1.0 * cs, giro, c * 9, 0.9);
+      else poseParado(p, o.x - pe * 0.78 * cs + 1.15 * sn, o.z + pe * 0.78 * sn + 1.15 * cs, giro, this.relogio);
+    } else if (f === 'golpe') poseChute(p, o.x, o.z, giro, (this.tFase / T.tempo.atrasoChute) * 0.5, canhoto);
+    else if (f === 'voo') poseChute(p, o.x, o.z, giro, 0.5 + this.tFase * 1.6 > 1 ? 1 : 0.5 + this.tFase * 1.6, canhoto);
+    else if (f === 'replay') poseChute(p, o.x, o.z, giro, Math.min(1, 0.5 + this.tVoo * 1.6), canhoto);
     else if (gol) {
       const k = f === 'festa' ? this.tFase : 1.5 + this.tFase;
       const a = Math.min(k, 3) * 0.85;
       poseComemora(p, o.x + Math.sin(giro) * a, o.z + Math.cos(giro) * a, giro + Math.PI, this.relogio);
     } else poseLamento(p, o.x - 0.2 * Math.cos(giro), o.z - 0.3, giro + 0.25, this.relogio);
     // Depois do contato o corpo sairia na frente da bola: a câmera "passa" por ele.
-    if (f === 'voo' && this.tFase > 0.1 && !this.reduzirMovimento) e.esconder(0); else e.desenhar(0, p, true);
+    if (f === 'voo' && !s.companheiros && this.tFase > 0.1 && !this.reduzirMovimento) e.esconder(0); else e.desenhar(0, p, true);
 
     // Goleiro
     if (voando) {
@@ -550,7 +667,8 @@ export class Palco {
     e.desenhar(1, p, false);
 
     // Defensores
-    s.defensores.forEach((d, i) => {
+    if (s.companheiros || s.tipo === 'drible') this.desenharGente(s, voando, dt, o);
+    else s.defensores.forEach((d, i) => {
       if (voando) {
         const k = 16 + i * 3;
         V.set(q6[k]!, q6[k + 1]!, q6[k + 2]!);
@@ -560,10 +678,39 @@ export class Palco {
       if (d.tipo === 'marcador' && !voando && Math.hypot(gx, gz) > 1) poseCorrida(p, V.x, V.z, g, (t + i) * 10, 1);
       else poseParado(p, V.x, V.z, g, this.relogio + i, d.tipo === 'barreira', V.y);
       // Quem ficou colado na lente some durante o voo.
-      if (voando && f !== 'replay' && V.distanceTo(this.cam.position) < 5.2) e.esconder(2 + i); else e.desenhar(2 + i, p, false);
+      if (voando && f !== 'replay' && V.distanceTo(this.cam.position) < 8) e.esconder(2 + i); else e.desenhar(2 + i, p, false);
     });
 
     this.anel.grupo.visible = f === 'mira' && s.temAnel && this.dedo === null;
+  }
+
+  /** Passe e drible: cada um corre para onde está indo, sem pose fixa. */
+  private desenharGente(s: Situacao, voando: boolean, dt: number, o: { x: number; z: number }): void {
+    const nc = s.companheiros?.length ?? 0, t = Math.max(0, this.tempoJogo);
+    this.gente(s).forEach((g, i) => {
+      let x = g.x, z = g.z;
+      if (voando) { x = q6[16 + i * 3]!; z = q6[18 + i * 3]!; }
+      else if (i < nc) { const q = companheiroEm(s.companheiros![i]!, t); x = q.x; z = q.z; }
+      else if (s.tipo === 'drible') {
+        const q = bolaEm(s, this.tempoJogo), k = this.boteEm < 0 ? 0 : Math.min(1, (this.fase === 'finta' ? 1 : (this.tAnel - this.boteEm) / 0.28));
+        const l = k * k * (3 - 2 * k);
+        x = q.x + (g.x - s.bola.x) + s.bote!.lado * 1.25 * l + (1 - l) * Math.sin(this.relogio * 5) * 0.12;
+        z = q.z + (g.z - s.bola.z) + 1.5 * l;
+      }
+      const r = this.rastroPes[i]!, dx = x - r.x, dz = z - r.z, v = dt > 0 ? Math.hypot(dx, dz) / dt : r.v;
+      r.x = x; r.z = z; r.v += (Math.min(9, v) - r.v) * 0.25; r.fase += Math.min(0.3, Math.hypot(dx, dz)) * 1.9;
+      const quer = r.v > 1.2 && s.tipo !== 'drible' ? Math.atan2(-dx, -dz) : Math.atan2(x - o.x, z - o.z);
+      const dif = Math.atan2(Math.sin(quer - r.giro), Math.cos(quer - r.giro));
+      r.giro += dif * Math.min(1, dt * 12);
+      if (r.v > 0.5) poseCorrida(this.pose, x, z, r.giro, r.fase, Math.min(1, 0.35 + r.v / 9)); else poseParado(this.pose, x, z, r.giro, this.relogio + i);
+      this.elenco.desenhar(2 + i, this.pose, i < nc);
+      if (i < 2) {
+        const m = this.marcos[i]!;
+        m.visible = i < nc && (this.fase === 'mira' || this.fase === 'entrada');
+        m.position.set(x, 0.025, z);
+      }
+    });
+    if (this.dedo === null) this.marcos[2]!.visible = false;
   }
 
   /** Interpola a gravação em q6. */
@@ -580,7 +727,7 @@ export class Palco {
 
   private cortarCamera(): void {
     const b = bolaEm(this.sit!, 0);
-    enquadrar(b.x, b.z, this.cam.aspect, this.quadro);
+    if (this.sit!.companheiros) enquadrarPasse(this.sit!, this.cam.aspect, this.quadro); else enquadrar(b.x, b.z, this.cam.aspect, this.quadro);
     this.aplicarQuadro(1);
   }
 
@@ -593,11 +740,21 @@ export class Palco {
 
   private posicionarCamera(dt: number): void {
     const f = this.fase, b = this.bola.position;
-    if (f === 'entrada' || f === 'mira' || f === 'golpe') {
+    if (this.sit!.companheiros) {
+      // A visão aberta acompanha a bola de leve; nada de correr atrás dela.
+      if (f === 'voo') {
+        const s = this.sit!.bola;
+        this.alvoOlhar.set(this.quadro.ox + (b.x - s.x) * 0.25, 0, this.quadro.oz + (b.z - s.z) * 0.18);
+        this.olhar.lerp(this.alvoOlhar, 1 - Math.exp(-dt * 3));
+      }
+    } else if (f === 'finta') {
+      enquadrar(b.x, b.z, this.cam.aspect, this.quadro);
+      this.aplicarQuadro(1 - Math.exp(-dt * 7));
+    } else if (f === 'entrada' || f === 'mira' || f === 'golpe') {
       const t = f === 'entrada' ? 0 : f === 'mira' ? this.tempoJogo : this.res!.comando.tempoJogo;
       const o = bolaEm(this.sit!, t);
       enquadrar(o.x, o.z, this.cam.aspect, this.quadro);
-      this.aplicarQuadro(this.sit!.tipo === 'rebote' ? 1 - Math.exp(-dt * 11) : 1);
+      this.aplicarQuadro(this.suave ? 1 - Math.exp(-dt * 11) : 1);
     } else if (f === 'replay') {
       const l = this.ladoReplay;
       this.cam.position.set(l * 7.6, 2.7, 9.2);

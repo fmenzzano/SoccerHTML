@@ -1,0 +1,104 @@
+import { expect, test, type Page } from '@playwright/test';
+import { LEVE, arrastar, fase } from './apoio';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const J = (p: Page, f: string) => p.evaluate(`(() => { const { palco, loja, carreira } = window.__jogo; const s = loja.useLoja.getState(); const c = s.salvo.carreira; return ${f}; })()`) as Promise<any>;
+const vigiar = (page: Page) => { const e: string[] = []; page.on('pageerror', (x) => e.push(x.message)); page.on('console', (m) => { if (m.type() === 'error') e.push(m.text()); }); return e; };
+const criar = async (page: Page) => {
+  await page.goto(`./?teste=1${LEVE}`);
+  await fase(page, 'mira');
+  await page.evaluate('window.__jogo.carreira.abrirCriacao()');
+  await expect(page.getByRole('button', { name: 'Fazer o teste no clube' })).toBeDisabled();
+  await page.getByLabel('Nome na camisa').fill('Tião');
+};
+
+test('cria o jogador, escolhe clube e joga uma partida inteira', async ({ page, context }, info) => {
+  test.setTimeout(150_000);
+  const erros = vigiar(page), cdp = await context.newCDPSession(page), vp = page.viewportSize()!;
+  await criar(page);
+  await page.getByRole('button', { name: 'Escolher um clube' }).click();
+  await expect(page.locator('.linha-clube')).toHaveCount(3);
+  await page.locator('.linha-clube').first().click();
+  await page.getByRole('button', { name: 'Assinar contrato' }).click();
+  await page.getByRole('button', { name: 'Jogar', exact: true }).click();
+
+  for (let lances = 0; ; lances++) {
+    // Adianta o relógio sem esperar a narração.
+    await page.evaluate(`(() => { const { loja, carreira } = window.__jogo; for (;;) { const p = loja.useLoja.getState().salvo.carreira.partida; if (p.fim || p.aberta !== null) return; carreira.minuto(); } })()`);
+    if (await J(page, 'c.partida.fim')) { expect(lances).toBeGreaterThan(2); break; }
+    await page.waitForFunction(`window.__jogo.loja.useLoja.getState().tela === 'jogo'`);
+    await fase(page, 'mira');
+    const tipo = await J(page, 's.sit.tipo');
+    if (tipo === 'drible') await page.evaluate(`window.__jogo.palco.fintar(1)`);
+    else {
+      const q = await J(page, tipo === 'passe' || tipo === 'lancamento' ? 'palco.telaDe(s.sit.companheiros[0].x, 0, s.sit.companheiros[0].z)' : 'palco.telaDe(2.4, 0.8, 0)');
+      await arrastar(page, cdp, { x: q.x / vp.width, y: q.y / vp.height }, 200);
+    }
+    expect(await J(page, 'c.partida.aberta')).toBeNull();
+    if (lances === 1) {
+      // Fecha no meio da animação: o lance já conta e não volta.
+      const antes = await J(page, 'JSON.stringify(c.partida.eu)');
+      await page.waitForTimeout(150);
+      await page.reload();
+      await page.getByRole('button', { name: /Continuar com Tião/ }).click();
+      expect(await J(page, 'JSON.stringify(c.partida.eu)')).toBe(antes);
+      continue;
+    }
+    await expect.poll(async () => { await page.evaluate(`(() => { const { palco, loja } = window.__jogo; const s = loja.useLoja.getState(); if (['festa', 'replay'].includes(palco.faseAtual)) palco.encerrar(); else if (palco.faseAtual === 'mira' && s.sit.tipo === 'rebote') palco.desarme(); else if (palco.faseAtual === 'fim' && s.tela === 'jogo') loja.proximo(); })()`); return J(page, 's.tela'); }, { timeout: 40_000 }).toBe('partida');
+  }
+  await page.getByRole('button', { name: 'Ver resultado' }).click();
+  await page.screenshot({ path: `.shots/${info.project.name}-8-posjogo.png`, scale: 'css' });
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(page.getByText('rodada 2 de 18')).toBeVisible();
+  const pontos = await J(page, 'c.pontos');
+  await page.getByRole('button', { name: /Evoluir/ }).click();
+  await page.getByRole('button', { name: /Subir Curva/ }).click();
+  expect(await J(page, 'c.pontos')).toBe(pontos - 1);
+  for (const a of ['Tabela', 'Chuteiras', 'Carreira', 'Início']) {
+    await page.locator('nav').getByRole('button', { name: a }).click();
+    // Nada pode vazar para os lados.
+    expect(await page.evaluate(`document.querySelector('.casa main').scrollWidth - document.querySelector('.casa main').clientWidth`)).toBe(0);
+  }
+  expect(erros).toEqual([]);
+});
+
+test('login por código guarda e recupera a carreira', async ({ page }) => {
+  const erros = vigiar(page);
+  // Servidor de mentira com o contrato do Supabase; a conta real depende do projeto do autor.
+  let salvo: any = null;
+  await page.addInitScript(() => { (window as any).__nuvem = { url: 'https://nuvem.test', chave: 'publica' }; });
+  await page.route('https://nuvem.test/**', async (r) => {
+    const u = r.request().url(), cab = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cab });
+    const json = (x: unknown) => r.fulfill({ status: 200, headers: cab, contentType: 'application/json', body: JSON.stringify(x) });
+    if (u.includes('/otp')) return json({});
+    if (u.includes('/verify')) return json({ access_token: 't', refresh_token: 'r', expires_in: 3600, user: { id: 'u1' } });
+    if (r.request().method() === 'GET') return json(salvo ? [salvo] : []);
+    salvo = r.request().postDataJSON();
+    return r.fulfill({ status: 201, headers: cab });
+  });
+  const entrar = async () => {
+    await page.evaluate('window.__jogo.loja.irParaMenu()');
+    await page.getByRole('button', { name: 'Opções' }).click();
+    await page.getByRole('button', { name: /Guardar a carreira/ }).click();
+    await page.getByLabel('E-mail').fill('teste@exemplo.test');
+    await page.getByRole('button', { name: 'Receber código' }).click();
+    await page.getByLabel(/Código de 6 dígitos/).fill('123456');
+    await page.getByRole('button', { name: 'Entrar' }).click();
+    await expect(page.getByText(/acompanha a sua conta/)).toBeVisible();
+  };
+  await criar(page);
+  await page.getByRole('button', { name: 'Escolher um clube' }).click();
+  await page.locator('.linha-clube').first().click();
+  await entrar();
+  expect(salvo.carreira.nome).toBe('Tião');
+  // Aparelho novo: sem nada local, a carreira volta da conta.
+  await page.evaluate(`(async () => { localStorage.clear(); window.__jogo.loja.salvar({ carreira: null }); })()`);
+  await page.waitForTimeout(200);
+  await page.reload();
+  await fase(page, 'mira');
+  expect(await J(page, 'c')).toBeNull();
+  await entrar();
+  expect((await J(page, 'c')).nome).toBe('Tião');
+  expect(erros).toEqual([]);
+});

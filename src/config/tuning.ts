@@ -51,6 +51,30 @@ export const PADRAO = {
     elevacaoMaxGraus: 30,
     elevacaoCavadinhaGraus: 52,
     previa: [0.25, 0.6] as Par,
+    /** Quanto do efeito sai com o lado de fora do pé. */
+    trivela: 0.6,
+  },
+  passe: {
+    /** Erro angular do passe rasteiro, em graus. */
+    erroRasteiro: [4.2, 0.9] as Par,
+    /** Erro do lançamento no ponto de queda, em metros. */
+    erroLancamento: [2.4, 0.5] as Par,
+    elevacao: 40,
+    velCompanheiro: 6.4,
+    velZaga: [4.6, 6.0] as Par,
+    reacaoZaga: [0.55, 0.26] as Par,
+    /** Na bola alta o zagueiro demora mais para achar o ponto de queda. */
+    zagaNoAlto: 0.62,
+    alcanceCompanheiro: 1.0,
+    alcanceZaga: 0.8,
+    limite: 6,
+  },
+  drible: {
+    /** Tempo para reagir ao bote, em segundos reais. */
+    janela: [0.62, 1.15] as Par,
+    /** Marcador bom encurta a janela até esta fração. */
+    marcadorForte: 0.72,
+    finta: 0.6,
   },
   fisica: {
     gravidade: 9.81,
@@ -88,11 +112,15 @@ export const PADRAO = {
   },
   camera: {
     /** Largura do gol ÷ largura da tela. */
-    golLargura: 0.7,
+    golLargura: 0.54,
     /** Alturas na tela: 0 embaixo, 1 no topo. */
-    bolaAltura: 0.19,
-    golAltura: 0.64,
-    altura: 1.75,
+    bolaAltura: 0.2,
+    golAltura: 0.63,
+    altura: 4.7,
+    /** Visão aberta do passe. */
+    passeRecuo: 12,
+    passeAltura: 11,
+    passeAbertura: 60,
   },
   impacto: {
     congelarGol: 0.08,

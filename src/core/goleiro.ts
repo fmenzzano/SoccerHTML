@@ -22,6 +22,7 @@ export interface Goleiro {
   frango: boolean;
   segurou: boolean;
   semToqueAte: number;
+  palpite: { x: number; y: number } | null;
 }
 
 const ALT_PEITO = 1.42;
@@ -48,6 +49,7 @@ export function novoGoleiro(nivel: number, x: number, z: number, rng: Rng): Gole
     frango: rng.next() < porAtributo(g.frango, nivel),
     segurou: false,
     semToqueAte: -1,
+    palpite: null,
   };
 }
 
@@ -68,7 +70,11 @@ function ler(g: Goleiro, b: Bola, vento: number, t: number): void {
 export function passoGoleiro(g: Goleiro, b: Bola, t: number, dt: number, vento: number): void {
   const c = T.goleiro;
   if (g.segurou) { cair(g, dt); return; }
-  if (t >= g.reage && t >= g.proxLeitura && g.fase !== 'caido') {
+  // Se acertou o lado, ainda corrige a mão no meio do voo.
+  if (g.palpite && (t < g.reage || g.palpite.x * b.vx <= 0)) {
+    // Pênalti: sai junto com o chute, para o canto que escolheu.
+    g.alvoX = g.palpite.x; g.alvoY = g.palpite.y; g.alvoT = Math.max(0.42, t + 0.02); g.lendo = true;
+  } else if (t >= g.reage && t >= g.proxLeitura && g.fase !== 'caido') {
     ler(g, b, vento, t);
     g.proxLeitura = t + 0.1;
   }

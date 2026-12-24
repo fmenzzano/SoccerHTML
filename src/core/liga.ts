@@ -1,0 +1,74 @@
+import { CLUBES, DIVISAO_INICIAL } from '../data/clubes';
+import type { Rng } from './rng';
+
+export type Divisao = 'A' | 'B' | 'C';
+export const DIVISOES: readonly Divisao[] = ['A', 'B', 'C'];
+export const RODADAS = 18;
+
+export interface Clube {
+  id: string; div: Divisao; forca: number;
+  j: number; v: number; e: number; d: number; gp: number; gc: number;
+  /** Goleador do clube e gols na temporada. */
+  craque: number; gols: number;
+}
+
+export function novoMundo(rng: Rng): Clube[] {
+  return CLUBES.map((c) => ({ id: c.id, div: DIVISAO_INICIAL[c.id]!, forca: c.forca, ...zero(), craque: rng.inteiro(0, 29) }));
+}
+const zero = () => ({ j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0, gols: 0 });
+
+export const pontos = (c: Clube) => c.v * 3 + c.e;
+/** Pontos, vitórias, saldo, gols pró e, por fim, a sigla. */
+export function classificar(cs: readonly Clube[], div: Divisao): Clube[] {
+  return cs.filter((c) => c.div === div).sort((a, b) => pontos(b) - pontos(a) || b.v - a.v || (b.gp - b.gc) - (a.gp - a.gc) || b.gp - a.gp || a.id.localeCompare(b.id));
+}
+
+/** Turno e returno pelo método do círculo. Rodada de 0 a 17: pares [mandante, visitante]. */
+export function rodada(ids: readonly string[], r: number): [string, string][] {
+  const o = [...ids].sort(), n = o.length, volta = r >= n - 1, k = r % (n - 1);
+  const giro = [o[0]!, ...o.slice(1).map((_, i) => o[1 + ((i + k) % (n - 1))]!)];
+  return Array.from({ length: n / 2 }, (_, i) => {
+    const a = giro[i]!, b = giro[n - 1 - i]!;
+    const casa = (i === 0 ? k % 2 === 0 : i % 2 === 0) !== volta;
+    return casa ? [a, b] : [b, a];
+  });
+}
+
+export function lambda(ataque: number, defesa: number, mandante: boolean): number {
+  return Math.min(4.5, Math.max(0.2, 1.25 * Math.exp(0.035 * (ataque - defesa)) + (mandante ? 0.2 : 0)));
+}
+export function poisson(l: number, rng: Rng): number {
+  const lim = Math.exp(-l);
+  let k = 0, p = rng.next();
+  while (p > lim) { k++; p *= rng.next(); }
+  return k;
+}
+
+export function lancarPlacar(a: Clube, b: Clube, ga: number, gb: number): void {
+  a.j++; b.j++; a.gp += ga; a.gc += gb; b.gp += gb; b.gc += ga;
+  if (ga > gb) { a.v++; b.d++; } else if (ga < gb) { b.v++; a.d++; } else { a.e++; b.e++; }
+}
+
+export function simularJogo(a: Clube, b: Clube, rng: Rng): [number, number] {
+  const ga = poisson(lambda(a.forca, b.forca, true), rng), gb = poisson(lambda(b.forca, a.forca, false), rng);
+  lancarPlacar(a, b, ga, gb);
+  for (let i = 0; i < ga; i++) if (rng.next() < 0.45) a.gols++;
+  for (let i = 0; i < gb; i++) if (rng.next() < 0.45) b.gols++;
+  return [ga, gb];
+}
+
+/** Sobem dois, caem dois; forças oscilam e a tabela zera. */
+export function virarTemporada(cs: Clube[], rng: Rng): { sobem: string[]; caem: string[]; campeoes: Record<Divisao, string> } {
+  const t = { A: classificar(cs, 'A'), B: classificar(cs, 'B'), C: classificar(cs, 'C') };
+  const sobem = [...t.B.slice(0, 2), ...t.C.slice(0, 2)], caem = [...t.A.slice(-2), ...t.B.slice(-2)];
+  const campeoes = { A: t.A[0]!.id, B: t.B[0]!.id, C: t.C[0]!.id };
+  for (const c of sobem) { c.div = c.div === 'B' ? 'A' : 'B'; c.forca += 5; }
+  for (const c of caem) { c.div = c.div === 'A' ? 'B' : 'C'; c.forca -= 3; }
+  const meio = { A: 74, B: 54, C: 42 };
+  for (const c of cs) {
+    c.forca = Math.round(Math.max(34, Math.min(90, c.forca + (meio[c.div] - c.forca) * 0.08 + rng.entre(-2.5, 2.5))));
+    Object.assign(c, zero());
+    if (rng.next() < 0.3) c.craque = rng.inteiro(0, 29);
+  }
+  return { sobem: sobem.map((c) => c.id), caem: caem.map((c) => c.id), campeoes };
+}

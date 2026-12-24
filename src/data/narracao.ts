@@ -1,4 +1,4 @@
-import type { Resultado, Situacao } from '../core/tipos';
+import type { Resultado, Situacao, TipoCenario } from '../core/tipos';
 import { Rng } from '../core/rng';
 
 const GOL = ['GOOOL!', 'TÁ LÁ!', 'É REDE!', 'GUARDOU!'];
@@ -24,6 +24,8 @@ export function narrar(r: Resultado, s: Situacao): { titulo: string; sub: string
     case 'trave': return { titulo: 'NA TRAVE!', sub: r.causa };
     case 'fora': return { titulo: 'PRA FORA!', sub: r.causa };
     case 'bloqueio': return { titulo: 'TRAVADO!', sub: r.causa };
+    case 'recebido': return { titulo: 'BOM PASSE!', sub: 'Chegou no pé.' };
+    case 'interceptado': return { titulo: 'INTERCEPTADO!', sub: r.causa };
     case 'desarme': return { titulo: 'PERDEU A BOLA!', sub: r.causa };
     case 'espalmada': return { titulo: 'ESPALMOU!', sub: r.causa };
     default: return { titulo: rng.escolher(DEFESA), sub: r.causa };
@@ -35,7 +37,11 @@ export const CENARIOS = {
   rolando: { nome: 'Bola rolando', como: 'Arraste quando o anel encostar na bola' },
   falta: { nome: 'Falta', como: 'Por cima da barreira ou em curva' },
   rebote: { nome: 'Rebote', como: 'Bate rápido!' },
-} as const;
+  penalti: { nome: 'Pênalti', como: 'Escolha o canto. O goleiro já escolheu o dele' },
+  passe: { nome: 'Passe', como: 'Arraste da bola até um companheiro com o anel amarelo' },
+  lancamento: { nome: 'Lançamento', como: 'Mire à frente do companheiro, longe do zagueiro' },
+  drible: { nome: 'Drible', como: 'Espere o bote e arraste para o outro lado' },
+} as const satisfies Record<TipoCenario, { nome: string; como: string }>;
 
 export function avaliarDesafio(gols: number): string {
   if (gols >= 9) return 'Camisa 10 de verdade. Pode pedir música.';
