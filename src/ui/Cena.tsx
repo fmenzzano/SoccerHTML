@@ -1,9 +1,9 @@
-import type { Encontro } from '../core/vida';
+import type { Acao } from '../core/vida';
 
 const T = { stroke: '#101a2b', strokeWidth: 3, strokeLinejoin: 'round', strokeLinecap: 'round' } as const;
 const Gente = ({ x, y, cor, pele, n = 0 }: { x: number; y: number; cor: string; pele: string; n?: number }) => <g transform={`translate(${x} ${y})`}><g className="pula" style={{ animationDelay: `${n * -0.31}s` }}><path d="M-15 46V26q0-10 15-10t15 10v20z" fill={cor} {...T} /><circle r="12" cy="4" fill={pele} {...T} /></g></g>;
 /** Cenário animado de cada atividade da semana. */
-export function Cena({ tipo }: { tipo: Encontro }) {
+export function Cena({ tipo }: { tipo: Acao }) {
   return (
     <svg className="cena" viewBox="0 0 320 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       {tipo === 'tecnico' && <><rect width="320" height="150" fill="#24478a" /><path d="M0 128h320v22H0z" fill="#14315a" />

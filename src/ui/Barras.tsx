@@ -4,6 +4,15 @@ const pc = (v: number, max = 100) => `${Math.max(0, Math.min(100, (v / max) * 10
 export function Barra({ v, rotulo, baixo = 35 }: { v: number; rotulo: string; baixo?: number }) {
   return <div className="barra" role="meter" aria-label={rotulo} aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={100}><span>{rotulo}</span><i><b className={v < baixo ? 'baixo' : ''} style={{ width: `${v}%` }} /></i><em>{Math.round(v)}%</em></div>;
 }
+/** Energia no jogo: a parte listrada é o que este ritmo ainda vai gastar até o apito. */
+export function Folego({ v, fim, ritmo }: { v: number; fim: number; ritmo: 1 | 2 | 3 }) {
+  const cansado = v < 55;
+  return (
+    <div className={`folego ${cansado ? 'cansado' : ''}`}><p><span>Energia</span><em>{Math.round(v)}%</em></p>
+      <i role="meter" aria-label="Energia" aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={100}><s style={{ width: pc(v) }} /><b style={{ width: pc(fim) }} /></i>
+      <small className={`r${ritmo}`}><b aria-hidden="true">{'▼'.repeat(ritmo)}</b>{['Gastando pouco', 'Gasto normal', 'Gastando muito'][ritmo - 1]}, termina com {Math.round(fim)}%{cansado ? '. Cansado erra mais' : ''}</small></div>
+  );
+}
 /** Barra que anda de onde estava até onde chegou. Sem números: a direção e o tamanho contam a história. `ordem` atrasa cada uma. */
 export function Cresce({ rotulo, de, para, ordem = 0 }: { rotulo: string; de: number; para: number; ordem?: number }) {
   const d = Math.round(para) - Math.round(de), cai = para < de;

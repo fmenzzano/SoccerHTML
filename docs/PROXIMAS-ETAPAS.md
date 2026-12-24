@@ -201,7 +201,7 @@ A Etapa 1 vem primeiro porque o resto depende de o resultado parecer justo. Os c
 
 ## 10. Etapa 1: o que o autor mudou e como ficou
 
-- **Evolução lenta.** Cada partida dá experiência conforme a nota, e 52 de experiência viram 1 ponto. Treino dá pouco.
+- **Evolução lenta.** Cada partida dá experiência conforme a nota, e 80 de experiência viram 1 ponto livre. Treino e ações em campo sobem o atributo que usam (ver `docs/DECISOES.md`).
 - **Elenco.** Cresce com vitórias, assistências e tempo de clube; cai com derrota e passe errado. Em clube novo recomeça em 60. No máximo, você recebe a bola mais perto do gol e mais vezes.
 - **Camisa 10 e faixa são conquistadas.** A 10 pede 6 jogos, elenco 68 e técnico 62. A faixa pede 20 jogos, elenco 82 e técnico 72.
 - **Capitão** toca em um companheiro para ele arrancar e, uma vez por jogo, levanta o time.
@@ -253,7 +253,7 @@ Um atleta sem dinheiro, exausto e brigado com todos volta a ser titular em até 
 
 Pós-jogo em dois passos curtos, com barras animadas; Perfil com overall e anel de evolução; Jornada com passos, clubes e contrato; pedido para jogar em outro clube e recusa de proposta; chuteiras em lista única; uma tela com pergunta para cada atividade da semana; abertura do jogo e transições entre telas.
 
-**Jogadores reais viraram craques com apelido inventado** (`src/data/craques.ts`), porque nome e imagem de atleta têm dono e o jogo é público.
+**Jogadores reais viraram paródias que apontam para eles** (`src/data/craques.ts`), a pedido do autor. O jogo é público: se alguém reclamar, sai do ar.
 
 ## 13. Etapa 3: Copa do Brasil e playoffs, como ficou
 

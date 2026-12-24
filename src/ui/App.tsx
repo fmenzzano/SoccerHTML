@@ -15,6 +15,8 @@ import * as P from './pratica';
 import { TUTORIAL, pratica } from '../data/situacoes';
 import { clubeBase } from '../data/clubes';
 import { proximoJogo } from '../core/carreira';
+import { TREINO } from '../core/treino';
+import { NOME_ATRIBUTO } from '../data/textos';
 
 const PARAMS = new URLSearchParams(location.search);
 const DEBUG = PARAMS.get('debug') === '1';
@@ -79,7 +81,7 @@ function Jogo() {
       <header className="topo">
         {modo === 'desafio' ? <Tabela /> : modo === 'treino' && sit ? (
           <div className="chapa"><b>{s.gols}/{s.tentativas}</b><span>{CENARIOS[s.treino].nome}</span></div>
-        ) : modo === 'partida' ? <PlacarLance /> : modo === 'teste' ? <MarcasTeste /> : modo === 'treinoClube' ? <div className="chapa"><span>Treino do clube</span></div> : modo === 'situacao' || modo === 'tutorial' ? <TopoPratica /> : <div className="marca">{APP.nome}</div>}
+        ) : modo === 'partida' ? <PlacarLance /> : modo === 'teste' ? <MarcasTeste /> : modo === 'treinoClube' ? <MarcasTreino /> : modo === 'situacao' || modo === 'tutorial' ? <TopoPratica /> : <div className="marca">{APP.nome}</div>}
         <div className="botoes">
           <Mudo />
           {modo === 'tutorial' && <button className="pular" onClick={P.sairDaPratica}>Pular</button>}
@@ -109,7 +111,14 @@ function PlacarLance() {
   if (!p || !c) return null;
   const eu = clubeBase(c.clube).sigla, el = clubeBase(proximoJogo(c).rival.id).sigla;
   const [a, ga, b, gb] = p.mandante ? [eu, p.nos, el, p.eles] : [el, p.eles, eu, p.nos];
-  return <div className="chapa lance"><span>{a}</span><b>{ga}</b><b>{gb}</b><span>{b}</span><i>{p.disputa ? 'Pên.' : `${p.min}'`}</i></div>;
+  return <div className="chapa lance"><span>{a}</span><b>{ga}</b><b>{gb}</b><span>{b}</span><i>{p.disputa ? 'Pên.' : `${p.min}'`}</i>{!p.disputa && <u className={p.energia < 55 ? 'cansado' : ''} role="img" aria-label={`Energia: ${Math.round(p.energia)}%`}><s style={{ width: `${p.energia}%` }} /></u>}</div>;
+}
+function MarcasTreino() {
+  const { k, i, marcas } = C.useCarreira((s) => s.treino), fim = L.useLoja((s) => s.resultado !== null);
+  return <div className="tabela"><div className="chapa"><span>Treino: {NOME_ATRIBUTO[k]}</span></div><ol>{Array.from({ length: TREINO.tentativas }, (_, n) => {
+    const m = n < i || fim ? marcas[n] : undefined;
+    return <li key={n} className={m === undefined ? (n === i ? 'vez' : '') : m ? 'gol' : 'nao'}>{m === undefined ? n + 1 : <Icone nome={m ? 'bola' : 'x'} />}</li>;
+  })}</ol></div>;
 }
 function MarcasTeste() {
   const { i, marcas } = C.useCarreira((s) => s.teste), fim = L.useLoja((s) => s.resultado !== null);
@@ -155,7 +164,7 @@ function Depois() {
   const { modo, marcas, pontos, resultado } = L.useLoja();
   const acabou = modo === 'desafio' && marcas.length >= CHUTES;
   const tut = P.usePratica();
-  const texto = modo === 'tutorial' ? (!tut.acertou ? 'Tentar de novo' : tut.passo + 1 < TUTORIAL.length ? `Próximo: ${TUTORIAL[tut.passo + 1]!.titulo}` : 'Pronto, vamos jogar') : modo === 'situacao' ? 'De novo' : modo === 'partida' ? 'Voltar ao jogo' : modo === 'treinoClube' ? 'Voltar ao clube' : modo === 'teste' ? (C.useCarreira.getState().teste.i + 1 < C.TESTES ? 'Próximo lance' : 'Ouvir o técnico') : modo === 'primeiro' ? (resultado!.gol ? 'Começar a carreira' : 'Chutar de novo') : acabou ? 'Ver resultado' : 'Próximo chute';
+  const texto = modo === 'tutorial' ? (!tut.acertou ? 'Tentar de novo' : tut.passo + 1 < TUTORIAL.length ? `Próximo: ${TUTORIAL[tut.passo + 1]!.titulo}` : 'Pronto, vamos jogar') : modo === 'situacao' ? 'De novo' : modo === 'partida' ? 'Voltar ao jogo' : modo === 'treinoClube' ? (C.useCarreira.getState().treino.i + 1 < TREINO.tentativas ? 'Próxima tentativa' : 'Ver o que rendeu') : modo === 'teste' ? (C.useCarreira.getState().teste.i + 1 < C.TESTES ? 'Próximo lance' : 'Ouvir o técnico') : modo === 'primeiro' ? (resultado!.gol ? 'Começar a carreira' : 'Chutar de novo') : acabou ? 'Ver resultado' : 'Próximo chute';
   return (
     <div className="depois" onClick={L.proximo}>
       {pontos && pontos.itens.length > 0 && (
