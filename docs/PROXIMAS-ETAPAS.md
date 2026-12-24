@@ -209,6 +209,8 @@ A Etapa 1 vem primeiro porque o resto depende de o resultado parecer justo. Os c
 - **Chuteiras:** 18, em quatro faixas. As baratas trocam um atributo por outro, as do meio não tiram nada, e a mais cara soma em tudo.
 - **Situações de jogo** (aba Lances): 13 lances para testar sem mexer na carreira.
 
+- **Impedimento** (pedido depois de testar): vale a posição de quem recebe na hora do toque. A linha aparece no gramado e o anel de quem passou dela fica vermelho. Não vale no escanteio nem atrás da bola. Custa menos que perder a bola e não abre contra-ataque.
+
 ### Ideias novas esperando aprovação
 Cara a cara, cruzamento rasteiro, escanteio, tabela e contra-ataque. Só existem na aba Lances até o autor dizer quais entram nas partidas.
 

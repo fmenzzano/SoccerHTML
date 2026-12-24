@@ -88,7 +88,7 @@ function Jogo() {
       {mirando && sit && (
         <div className="contexto">
           {modo !== 'primeiro' && modo !== 'tutorial' && <strong>{modo === 'situacao' ? pratica(P.usePratica.getState().id).nome : CENARIOS[sit.tipo].nome}</strong>}
-          <span>{modo === 'primeiro' ? 'Põe o dedo na bola e arrasta até o gol' : modo === 'tutorial' ? TUTORIAL[P.usePratica.getState().passo]!.texto : sit.capitao && sit.companheiros ? 'Capitão: toque em um companheiro para ele correr, depois passe' : CENARIOS[L.obterPalco()?.tipoAtual ?? sit.tipo].como}</span>
+          <span>{modo === 'primeiro' ? 'Põe o dedo na bola e arrasta até o gol' : modo === 'tutorial' ? TUTORIAL[P.usePratica.getState().passo]!.texto : sit.capitao && sit.companheiros ? 'Capitão: toque em um companheiro para ele correr, depois passe' : sit.escanteio ? 'Mire em quem ataca a área. Aqui não há impedimento' : CENARIOS[L.obterPalco()?.tipoAtual ?? sit.tipo].como}</span>
           {sit.vento !== 0 && <span className="vento"><i style={{ transform: sit.vento < 0 ? 'scaleX(-1)' : undefined }}><Icone nome="seta" /></i>Vento para a {sit.vento < 0 ? 'esquerda' : 'direita'}, {Math.abs(sit.vento) > 0.55 ? 'forte' : 'fraco'}</span>}
         </div>
       )}

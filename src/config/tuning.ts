@@ -69,6 +69,8 @@ export const PADRAO = {
     alcanceZaga: 0.8,
     limite: 6,
     /** Corrida pedida pelo capitão: arrancada e atraso do zagueiro surpreendido. */
+    /** Folga na linha de impedimento, em metros: na dúvida, segue o jogo. */
+    folgaImpedimento: 0.2,
     velArrancada: 7.6,
     surpresa: 0.3,
   },

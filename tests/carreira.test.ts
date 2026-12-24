@@ -6,8 +6,8 @@ import { aplicarLance, avancar, craque, etapasDe, gritar, nota, riscos, situacao
 import { criarSituacao } from '../src/core/cenarios';
 import { simular } from '../src/core/lance';
 import { CHUTEIRAS } from '../src/data/chuteiras';
-import { PRATICAS } from '../src/data/situacoes';
-import { companheiroEm, criarPasse, mandarCorrer, simularPasse } from '../src/core/passe';
+import { PRATICAS, TUTORIAL } from '../src/data/situacoes';
+import { companheiroEm, criarPasse, impedido, linhaImpedimento, mandarCorrer, simularPasse } from '../src/core/passe';
 import type { Comando } from '../src/core/tipos';
 import { gerarCodigo, lerCodigo } from '../src/save/codigo';
 
@@ -151,6 +151,28 @@ describe('sobra, capitão e chuteiras', () => {
       if (simularPasse(c, a, cmd(k.x, k.z)).desfecho === 'recebido') corre++;
     }
     expect(corre).toBeGreaterThan(sem + 15);
+  });
+  it('impedimento vale na hora do toque, e só para quem recebe', () => {
+    const a = { ...K.emCampo(nova()), passe: 95 };
+    const s = { ...criarPasse('passe', 3, 45, 50), defensores: [{ tipo: 'zaga' as const, x: 12, z: 14, altura: 1.84, pulo: 9 }], bola: { x: 0, z: 25, vx: 0, vz: 0 },
+      companheiros: [{ x: -3, z: 15, vx: 0, vz: -2, numero: 9 }, { x: 5, z: 18, vx: 0, vz: 0, numero: 7 }] };
+    expect(linhaImpedimento(s)).toBe(14);
+    const toca = (x: number, z: number, tempoJogo: number) => simularPasse(s, a, { ...cmd(x, z), tempoJogo }).desfecho;
+    expect(toca(-3, 12.5, 0)).toBe('recebido');
+    expect(toca(-3, 10, 1.5)).toBe('impedido');
+    expect(toca(5, 18, 1.5)).toBe('recebido');
+    // Atrás da bola não há impedimento, nem na cobrança de escanteio.
+    expect(impedido({ ...s, bola: { ...s.bola, z: 11 } }, 0, 1.5)).toBe(false);
+    expect(linhaImpedimento({ ...s, escanteio: true })).toBeNull();
+  });
+  it('todo passe começa em posição legal e dá tempo de pensar', () => {
+    const tipos = [...PRATICAS.filter((p) => p.criar(1, 60).companheiros).map((p) => p.criar), ...TUTORIAL.filter((p) => p.criar(1).companheiros).map((p) => p.criar)];
+    // 0,3 s de jogo são 1,2 s de relógio, em câmera lenta.
+    for (const criar of tipos) for (let i = 0; i < 200; i++) { const s = criar(i, 60); s.companheiros!.forEach((_, k) => expect(impedido(s, k, 0.3)).toBe(false)); }
+  });
+  it('impedimento custa menos que perder a bola e não abre contra-ataque', () => {
+    const p = K.comecarPartida(nova()).partida!, i = aplicarLance(p, [{ tipo: 'passe', ok: false, impedido: true }]), e = aplicarLance(p, [{ tipo: 'passe', ok: false }]);
+    expect(i.contra).toBeFalsy(); expect(i.momento).toBeGreaterThan(e.momento); expect(nota(i)).toBeLessThan(nota(p) + 0.01);
   });
   it('chuteira neutra, de elite e lenda não tiram nada; a lenda soma em tudo', () => {
     for (const q of CHUTEIRAS) if (q.faixa !== 'troca') expect(Object.values(q.bonus).every((v) => v > 0)).toBe(true);

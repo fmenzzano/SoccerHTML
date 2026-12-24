@@ -6,7 +6,7 @@ import { chao, forcas, novaBola } from '../core/fisica';
 import { lerGesto, type Gesto, type Ponto } from '../core/gesto';
 import { PASSO_QUADRO, avaliarContato, bolaEm, defensorEm, lancar, novaGravacao, simular } from '../core/lance';
 import { Rng } from '../core/rng';
-import { companheiroEm, lancarPasse, mandarCorrer, simularPasse } from '../core/passe';
+import { companheiroEm, impedido, lancarPasse, linhaImpedimento, mandarCorrer, simularPasse } from '../core/passe';
 import { depoisDoDrible, janelaDrible } from '../core/drible';
 import type { Atributos, Comando, Evento, Resultado, Situacao } from '../core/tipos';
 import { som, vibrar } from '../audio/som';
@@ -62,7 +62,9 @@ export class Palco {
   private grav = novaGravacao();
   private pose = novaPose();
 
-  private marcos: THREE.Mesh[] = [];
+  private marcos: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>[] = [];
+  /** Linha de impedimento no gramado. */
+  private linha = new THREE.Mesh(new THREE.PlaneGeometry(68, 0.26), new THREE.MeshBasicMaterial({ color: '#8fe3ff', transparent: true, opacity: 0.95, depthWrite: false }));
   /** Quem está com a bola é o companheiro que recebeu o passe. */
   vezDoColega = false;
   /** O companheiro bate porque a bola sobrou, não por passe. */
@@ -139,6 +141,8 @@ export class Palco {
       m.rotation.x = -Math.PI / 2; m.visible = false; m.renderOrder = 2;
       this.marcos.push(m); this.cena.add(m);
     }
+
+    this.linha.rotation.x = -Math.PI / 2; this.linha.visible = false; this.linha.renderOrder = 1; this.cena.add(this.linha);
 
     this.obs = new ResizeObserver(() => this.medir());
     this.obs.observe(canvas);
@@ -470,6 +474,7 @@ export class Palco {
   private mostrar(): void {
     if (this.mostrado || !this.res) return;
     this.mostrado = true;
+    if (this.res.desfecho === 'impedido') som.apito();
     this.escuta.mostrou(this.res);
   }
 
@@ -761,9 +766,14 @@ export class Palco {
         m.visible = i < nc && (this.fase === 'mira' || this.fase === 'entrada');
         if (i < nc && s.capitao) m.scale.setScalar(this.corredor === i ? 1.5 : this.corredor < 0 ? 1.15 + Math.sin(this.relogio * 6) * 0.15 : 0.8); else m.scale.setScalar(1);
         m.position.set(x, 0.025, z);
+        m.material.color.set(i < nc && impedido(s, i, t) ? '#ff3b1f' : '#ffc91f');
       }
     });
     if (this.dedo === null) this.marcos[2]!.visible = false;
+    const l = linhaImpedimento(s);
+    // Fica durante o voo: ajuda a entender a marcação.
+    this.linha.visible = l !== null && (this.res?.desfecho === 'impedido' || (this.fase !== 'festa' && this.fase !== 'fim'));
+    if (l !== null) this.linha.position.set(0, 0.022, l);
   }
 
   /** Interpola a gravação em q6. */
@@ -795,7 +805,7 @@ export class Palco {
     const f = this.fase, b = this.bola.position;
     if (this.sit!.companheiros) {
       // A visão aberta acompanha a bola de leve; nada de correr atrás dela.
-      if (f === 'voo') {
+      if (f === 'voo' && !this.sit!.escanteio) {
         const s = this.sit!.bola;
         this.alvoOlhar.set(this.quadro.ox + (b.x - s.x) * 0.25, 0, this.quadro.oz + (b.z - s.z) * 0.18);
         this.olhar.lerp(this.alvoOlhar, 1 - Math.exp(-dt * 3));

@@ -26,6 +26,7 @@ export function narrar(r: Resultado, s: Situacao): { titulo: string; sub: string
     case 'bloqueio': return { titulo: 'TRAVADO!', sub: r.causa };
     case 'recebido': return { titulo: 'BOM PASSE!', sub: 'Chegou no pé.' };
     case 'interceptado': return { titulo: 'INTERCEPTADO!', sub: r.causa };
+    case 'impedido': return { titulo: 'IMPEDIDO!', sub: r.causa };
     case 'desarme': return { titulo: 'PERDEU A BOLA!', sub: r.causa };
     case 'espalmada': return { titulo: 'ESPALMOU!', sub: r.causa };
     default: return { titulo: rng.escolher(DEFESA), sub: r.causa };
@@ -38,8 +39,8 @@ export const CENARIOS = {
   falta: { nome: 'Falta', como: 'Por cima da barreira ou em curva' },
   rebote: { nome: 'Rebote', como: 'Bate rápido!' },
   penalti: { nome: 'Pênalti', como: 'Escolha o canto. O goleiro já escolheu o dele' },
-  passe: { nome: 'Passe', como: 'Arraste da bola até um companheiro com o anel amarelo' },
-  lancamento: { nome: 'Lançamento', como: 'Mire à frente do companheiro, longe do zagueiro' },
+  passe: { nome: 'Passe', como: 'Arraste até um companheiro. Anel vermelho: impedido' },
+  lancamento: { nome: 'Lançamento', como: 'Mire à frente dele, antes que passe da linha' },
   drible: { nome: 'Drible', como: 'Espere o bote e arraste para o outro lado' },
 } as const satisfies Record<TipoCenario, { nome: string; como: string }>;
 

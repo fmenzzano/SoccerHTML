@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { PELES } from '../scene/palco';
 import { APELIDOS, clubeBase } from '../data/clubes';
 import { CHUTEIRAS, NOME_FAIXA, type Faixa } from '../data/chuteiras';
@@ -10,6 +10,7 @@ import type { Situacao } from '../core/tipos';
 import { Escudo } from './Escudo';
 import { Icone } from './Icone';
 import { Situacoes } from './Situacoes';
+import { Bola, Camisa } from './Camisa';
 import * as C from './carreira';
 import * as P from './pratica';
 import * as L from './loja';
@@ -96,7 +97,8 @@ export function Casa() {
         <strong className="caixa">{dinheiro(c.dinheiro)}</strong>
         <button className="redondo" onClick={L.irParaMenu} aria-label="Menu"><Icone nome="ajuste" /></button>
       </header>
-      <main key={aba}>{aba === 'inicio' ? <Inicio /> : aba === 'evoluir' ? <Evoluir /> : aba === 'tabela' ? <Tabela /> : aba === 'loja' ? <Chuteiras /> : aba === 'situacoes' ? <Situacoes /> : <Vida />}</main>
+      <main key={aba} className={aba === 'inicio' ? 'com-bola' : ''}>{aba === 'inicio' ? <Inicio /> : aba === 'proximo' ? <Proximo /> : aba === 'evoluir' ? <Evoluir /> : aba === 'tabela' ? <Tabela /> : aba === 'loja' ? <Chuteiras /> : aba === 'situacoes' ? <Situacoes /> : <Vida />}</main>
+      {aba === 'inicio' && <div className="gramado"><button onClick={() => C.irAba('proximo')}><span>Próximo jogo</span><Bola /></button></div>}
       <nav>{ABAS.map(([k, n, i]) => (
         <button key={k} aria-current={aba === k ? 'page' : undefined} onClick={() => (k === 'situacoes' ? P.abrirSituacoes('casa') : C.irAba(k))}><Icone nome={i} />{n}
           {((k === 'evoluir' && K.ATRIBUTOS.some((a) => c.pontos >= K.custoPonto(c.ficha[a]) && c.ficha[a] < 95)) || (k === 'contrato' && c.propostas.length > 0)) && <u aria-label="novidade" />}
@@ -106,27 +108,39 @@ export function Casa() {
 }
 
 function Inicio() {
-  const c = useMinha()!, j = K.proximoJogo(c), eu = K.meuClube(c);
+  const c = useMinha()!, t = c.temporada, eu = K.meuClube(c);
   const n = textoNoticia(c.noticia, c.nome, clubeBase(c.clube).nome, c.noticia.a ? clubeBase(c.noticia.a).nome : '');
-  const t = classificar(c.clubes, eu.div), pos = (id: string) => t.findIndex((x) => x.id === id) + 1;
-  const [a, b] = j.mandante ? [c.clube, j.rival.id] : [j.rival.id, c.clube];
   return (
     <>
-      <article className="jornal"><h2>{n.titulo}</h2><p>{n.texto}</p></article>
+      <section className="heroi">
+        <Camisa clube={c.clube} nome={c.nome} numero={c.dez ? 10 : C.NUMERO_NOVATO} capitao={c.capitao} />
+        <div><h2>{c.capitao ? 'Capitão e camisa 10' : c.dez ? 'Camisa 10 do time' : 'Buscando a camisa 10'}</h2>
+          <Barra v={c.energia} rotulo="Energia" /><Barra v={c.moral} rotulo="Técnico" /><Barra v={c.elenco} rotulo="Elenco" /></div>
+      </section>
+      <p className="resumo"><span><b>{K.media(c.ficha)}</b>nível</span><span><b>{t.gols}</b>{t.gols === 1 ? 'gol' : 'gols'}</span><span><b>{t.assist}</b>assist.</span><span><b>{posicaoNaTabela(c, c.clube)}º</b>{SERIE(eu.div)}</span></p>
       {c.propostas.length > 0 && <button className="alerta" onClick={() => C.irAba('contrato')}><b>{c.propostas.length === 1 ? 'Chegou proposta' : `${c.propostas.length} propostas`}</b>Ver quem quer você</button>}
-      <section className="corpo-atleta">
-        <p className="camisa"><b>{c.dez ? 10 : C.NUMERO_NOVATO}</b>{c.capitao ? 'Capitão e camisa 10' : c.dez ? 'Camisa 10 do time' : 'Buscando a camisa 10'}<span>Nível {K.media(c.ficha)}</span></p>
-        <div className="tres-barras"><Barra v={c.energia} rotulo="Energia" /><Barra v={c.moral} rotulo="Técnico" /><Barra v={c.elenco} rotulo="Elenco" /></div>
-      </section>
-      <section className="proximo">
-        <p>{SERIE(eu.div)}, rodada {c.rodada + 1} de {RODADAS}{NOME_PESO[j.peso] && <b>{NOME_PESO[j.peso]}</b>}</p>
-        <div className="duelo">{[a, b].map((id) => <div key={id}><Escudo id={id} tam={58} /><b>{clubeBase(id).nome}</b><small>{pos(id)}º lugar</small></div>)}</div>
-        <button className="principal" onClick={C.jogar}>Jogar</button>
-      </section>
-      <section>
-        <button className="secundario" disabled={c.treinou || c.energia < 30} onClick={C.treinar}>{c.treinou ? 'Treino desta semana feito' : c.energia < 30 ? 'Cansado demais para treinar' : `Treinar uma falta (gasta ${K.CUSTO_TREINO} de energia)`}</button>
-      </section>
+      <article className="jornal"><h2>{n.titulo}</h2><p>{n.texto}</p></article>
     </>
+  );
+}
+
+const posicaoNaTabela = (c: K.Carreira, id: string) => classificar(c.clubes, K.meuClube(c).div).findIndex((x) => x.id === id) + 1;
+const NIVEL_JOGO = ['Muito fácil', 'Fácil', 'Parelho', 'Difícil', 'Muito difícil'];
+function Proximo() {
+  const c = useMinha()!, j = K.proximoJogo(c), eu = K.meuClube(c);
+  const ids = j.mandante ? [c.clube, j.rival.id] : [j.rival.id, c.clube];
+  const d = j.rival.forca - eu.forca, n = d < -8 ? 0 : d < -3 ? 1 : d <= 3 ? 2 : d <= 8 ? 3 : 4;
+  const linhas: [string, (x: typeof eu) => number][] = [['Posição', (x) => posicaoNaTabela(c, x.id)], ['Pontos', pontos], ['Vitórias', (x) => x.v], ['Gols feitos', (x) => x.gp], ['Gols sofridos', (x) => x.gc], ['Força do time', (x) => x.forca]];
+  const [a, b] = ids.map((id) => c.clubes.find((x) => x.id === id)!) as [typeof eu, typeof eu];
+  return (
+    <section className="proximo">
+      <p>{SERIE(eu.div)}, rodada {c.rodada + 1} de {RODADAS}{NOME_PESO[j.peso] && <b>{NOME_PESO[j.peso]}</b>}</p>
+      <div className="duelo">{ids.map((id) => <div key={id}><Escudo id={id} tam={78} /><b>{clubeBase(id).nome}</b><small>{id === ids[0] ? 'Em casa' : 'Visitante'}</small></div>)}</div>
+      <table className="comparar"><tbody>{linhas.map(([nome, f]) => <tr key={nome}><td>{f(a)}{nome === 'Posição' && 'º'}</td><th scope="row">{nome}</th><td>{f(b)}{nome === 'Posição' && 'º'}</td></tr>)}</tbody></table>
+      <div className="dificuldade"><span>Dificuldade</span><i aria-hidden="true">{NIVEL_JOGO.map((x, i) => <u key={x} className={i <= n ? 'on' : ''} />)}</i><b>{NIVEL_JOGO[n]}</b></div>
+      <Barra v={c.energia} rotulo={c.energia < 35 ? 'Sua energia: cansado, vai errar mais' : 'Sua energia'} />
+      <button className="principal" onClick={C.jogar}>Jogar</button>
+    </section>
   );
 }
 
@@ -136,6 +150,7 @@ function Evoluir() {
     <>
       <div className="saldo"><b>{c.pontos}</b> {c.pontos === 1 ? 'ponto' : 'pontos'} para gastar<span>Média {K.media(c.ficha)}</span></div>
       <div className="barra"><span>Experiência: {c.xp} de {K.XP_PONTO} para o próximo ponto. Nota alta e treino enchem mais.</span><i><b style={{ width: `${(c.xp / K.XP_PONTO) * 100}%` }} /></i></div>
+      <button className="secundario" disabled={c.treinou || c.energia < 30} onClick={C.treinar}>{c.treinou ? 'Treino desta semana feito' : c.energia < 30 ? 'Cansado demais para treinar' : `Treinar uma falta (gasta ${K.CUSTO_TREINO} de energia)`}</button>
       <ul className="atributos">{K.ATRIBUTOS.map((k) => {
         const custo = K.custoPonto(c.ficha[k]), bonus = e[k] - c.ficha[k], cheio = c.ficha[k] >= 95;
         return (
@@ -286,12 +301,10 @@ export function Partida() {
   const lados = p.mandante ? [[eu, p.nos], [el, p.eles]] as const : [[el, p.eles], [eu, p.nos]] as const;
   return (
     <div className="partida">
-      <header className="placar-tv"><Escudo id={lados[0][0].id} tam={34} /><b>{lados[0][0].sigla}</b><strong>{lados[0][1]}</strong><i>{p.fim ? 'Fim' : `${p.min}'`}</i><strong>{lados[1][1]}</strong><b>{lados[1][0].sigla}</b><Escudo id={lados[1][0].id} tam={34} /></header>
-      <Campinho p={p} sit={sit} c1={eu.c1} r1={eu.c2} c2={el.c1} r2={el.c2} />
-      <Momento v={p.momento} />
+      <header><div className="placar-tv"><Escudo id={lados[0][0].id} tam={34} /><b>{lados[0][0].sigla}</b><strong>{lados[0][1]}</strong><i>{p.fim ? 'Fim' : `${p.min}'`}</i><strong>{lados[1][1]}</strong><b>{lados[1][0].sigla}</b><Escudo id={lados[1][0].id} tam={34} /></div><Momento v={p.momento} /></header>
+      <div className="campo"><Campinho p={p} sit={sit} c1={eu.c1} r1={eu.c2} c2={el.c1} r2={el.c2} />{aberta !== null && <div className="sua-vez" role="status">É com você!</div>}</div>
       <ol className="narracao" aria-live="polite">{[...p.linhas].reverse().map((l, i) => (
         <li key={p.linhas.length - i} className={`${l.quem} ${l.gol ? 'gol-linha' : ''}`}><i>{l.min}'</i>{textoLinha(l.tipo, l.texto, { ...v, time: l.quem === 'nos' ? eu.nome : el.nome, nome: l.quem === 'nos' ? v.colega : v.rival })}</li>))}</ol>
-      {aberta !== null && <div className="sua-vez" role="status">É com você!</div>}
       <footer>
         <p className="meus"><span><b>{p.eu.gols}</b> gols</span><span><b>{p.eu.assist}</b> assist.</span><span><b>{p.eu.passesCertos}/{p.eu.passes}</b> passes</span><span><b>{p.eu.driblesCertos}/{p.eu.dribles}</b> dribles</span></p>
         <Barra v={p.energia} rotulo="Energia" />
@@ -305,18 +318,36 @@ export function Partida() {
   );
 }
 
+const COM_SINAL = (v: number) => `${v > 0 ? '+' : ''}${NOTA(v)}`;
+/** Barra que anda de onde estava até onde chegou. `voltas`: encheu e recomeçou. */
+function Cresce({ rotulo, de, para, max = 100, voltas = 0, selo }: { rotulo: string; de: number; para: number; max?: number; voltas?: number; selo: string }) {
+  const pc = (v: number) => `${Math.max(0, Math.min(100, (v / max) * 100))}%`, cai = !voltas && para < de;
+  const vars = { '--de': pc(de), '--para': pc(para), width: pc(cai ? de : para) } as CSSProperties;
+  return (
+    <div className="cresce"><span>{rotulo}</span><b className={cai ? 'menos' : 'mais'}>{selo}</b><small>{Math.round(de)} → {Math.round(para)}{max !== 100 && ` de ${max}`}</small>
+      <i role="img" aria-label={`${rotulo}: de ${Math.round(de)} para ${Math.round(para)}`}><u style={vars} className={voltas ? 'volta' : cai ? 'cai-barra' : ''} />{!voltas && <s style={cai ? { ...vars, width: pc(para) } : { width: pc(de) }} className={cai ? 'encolhe' : ''} />}</i></div>
+  );
+}
+
 export function PosJogo() {
   const c = useMinha()!, r = c.posJogo!;
   const v = r.nos > r.eles ? 'Vitória' : r.nos < r.eles ? 'Derrota' : 'Empate', e = r.eu;
+  const linhas = [['gols', 'Gols', `${e.gols} em ${e.chutes} ${e.chutes === 1 ? 'chute' : 'chutes'}`], ['assist', 'Assistências', `${e.assist}`], ['passes', 'Passes certos', `${e.passesCertos} de ${e.passes}`], ['dribles', 'Dribles certos', `${e.driblesCertos} de ${e.dribles}`]] as const;
+  const parte = (item: string) => { const x = r.partes.find((q) => q.item === item); return x && <em className={x.valor < 0 ? 'menos' : 'mais'}>{COM_SINAL(x.valor)}</em>; };
   return (
     <div className="folha">
       <div className="cartela pos">
         <h1>{v} por {Math.max(r.nos, r.eles)} a {Math.min(r.nos, r.eles)}</h1>
         <p>contra {clubeBase(r.rival).nome}</p>
         <div className="nota"><strong>{NOTA(r.nota)}</strong><span>{r.craque === 'eu' ? 'Craque da partida' : r.nota >= 8.5 ? 'Grande atuação' : r.nota >= 7 ? 'Boa partida' : r.nota >= 5.5 ? 'Partida regular' : 'Dia ruim'}</span></div>
-        <dl><div><dt>Gols</dt><dd>{e.gols} em {e.chutes} {e.chutes === 1 ? 'chute' : 'chutes'}</dd></div><div><dt>Assistências</dt><dd>{e.assist}</dd></div><div><dt>Passes certos</dt><dd>{e.passesCertos} de {e.passes}</dd></div><div><dt>Dribles certos</dt><dd>{e.driblesCertos} de {e.dribles}</dd></div></dl>
-        <ul className="partes" aria-label="De onde veio a nota">{r.partes.map((x) => <li key={x.item} className={x.valor < 0 ? 'menos' : 'mais'}>{NOME_ITEM[x.item]} <b>{x.valor > 0 ? '+' : ''}{NOTA(x.valor)}</b></li>)}</ul>
-        <p className="ganhos"><b>+{r.xp}</b> de experiência{r.pontos > 0 && <>, <b>+{r.pontos}</b> {r.pontos === 1 ? 'ponto' : 'pontos'} para evoluir</>}<br />Técnico <b>{SINAL(r.moral)}</b>, elenco <b>{SINAL(r.elenco)}</b><br /><b>+{dinheiro(r.salario + r.bonus)}</b>{r.bonus > 0 && ` (${dinheiro(r.bonus)} de prêmio)`}</p>
+        <dl>{linhas.map(([item, nome, valor]) => <div key={item}><dt>{nome}</dt><dd>{valor}{parte(item)}</dd></div>)}</dl>
+        <ul className="partes" aria-label="O que mais mexeu na nota">{r.partes.filter((x) => !linhas.some(([i]) => i === x.item)).map((x) => <li key={x.item} className={x.valor < 0 ? 'menos' : 'mais'}>{NOME_ITEM[x.item]} <b>{COM_SINAL(x.valor)}</b></li>)}</ul>
+        <div className="evolucao">
+          <Cresce rotulo="Experiência" de={c.xp + r.pontos * K.XP_PONTO - r.xp} para={c.xp} max={K.XP_PONTO} voltas={r.pontos} selo={r.pontos > 0 ? `+${r.pontos} ${r.pontos === 1 ? 'ponto' : 'pontos'}!` : `+${r.xp}`} />
+          <Cresce rotulo="Técnico" de={c.moral - r.moral} para={c.moral} selo={SINAL(r.moral)} />
+          <Cresce rotulo="Elenco" de={c.elenco - r.elenco} para={c.elenco} selo={SINAL(r.elenco)} />
+        </div>
+        <p className="ganhos"><b>+{dinheiro(r.salario + r.bonus)}</b><span>Na conta: {dinheiro(c.dinheiro)}</span></p>
       </div>
       <ul className="outros">{r.outros.map((o) => <li key={o.a}><Escudo id={o.a} tam={18} />{clubeBase(o.a).sigla} <b>{o.ga} x {o.gb}</b> {clubeBase(o.b).sigla}<Escudo id={o.b} tam={18} /></li>)}</ul>
       <div className="fim-folha"><button className="principal" onClick={C.seguir}>Continuar</button></div>

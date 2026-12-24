@@ -34,11 +34,11 @@ export function enquadrar(bx: number, bz: number, aspecto: number, q: Quadro): Q
 
 /** Visão aberta do passe: sobe, recua e abre até caber quem pode receber. */
 export function enquadrarPasse(s: Situacao, aspecto: number, q: Quadro): Quadro {
+  if (s.escanteio) return enquadrarEscanteio(s, aspecto, q);
   const c = T.camera, bx = s.bola.x, bz = s.bola.z;
   const d = Math.hypot(bx, bz), ux = bx / d, uz = bz / d;
   let frente = 0, lado = 0, soma = 0;
-  // Do canto, a arquibancada fica logo atrás: chega mais perto da bola.
-  const recuo = Math.abs(bx) > 25 ? c.passeRecuo * 0.45 : c.passeRecuo;
+  const recuo = c.passeRecuo;
   for (const m of s.companheiros!) {
     const l = (bx - m.x) * uz - (bz - m.z) * ux, f = (bx - m.x) * ux + (bz - m.z) * uz;
     frente = Math.max(frente, f); soma += l;
@@ -54,5 +54,27 @@ export function enquadrarPasse(s: Situacao, aspecto: number, q: Quadro): Quadro 
   q.ox = cx - ux * alvo; q.oy = 0; q.oz = cz - uz * alvo;
   const v = (Math.atan(lado / aspecto) * 360) / Math.PI;
   q.fov = Math.min(74, Math.max(c.passeAbertura, v));
+  return q;
+}
+
+/** Atrás da bandeirinha, olhando para quem ataca a área: bola embaixo, área em cima, gol inteiro. */
+function enquadrarEscanteio(s: Situacao, aspecto: number, q: Quadro): Quadro {
+  const c = T.camera, bx = s.bola.x, bz = s.bola.z, cs = s.companheiros!;
+  const mx = cs.reduce((a, m) => a + m.x, 0) / cs.length, mz = cs.reduce((a, m) => a + m.z, 0) / cs.length;
+  const d = Math.hypot(bx - mx, bz - mz), ux = (bx - mx) / d, uz = (bz - mz) / d;
+  const h = c.passeAltura, rec = 9;
+  q.x = bx + ux * rec; q.y = h; q.z = bz + uz * rec;
+  let longe = 0, lado = 0;
+  for (const m of [...cs, { x: -4, z: 0 }, { x: 4, z: 0 }]) {
+    const rx = q.x - m.x, rz = q.z - m.z, f = rx * ux + rz * uz;
+    longe = Math.max(longe, f); lado = Math.max(lado, (Math.abs(rx * uz - rz * ux) + 1) / f);
+  }
+  const aB = Math.atan2(h, rec), aF = Math.atan2(h, longe);
+  let tv = 0.2, inc = 0;
+  // Abre até a bola ficar a 78% da altura e o mais distante abaixo dos textos.
+  for (; tv < 1.2; tv += 0.01) { inc = aB - Math.atan(0.56 * tv); if (inc - aF <= Math.atan(0.3 * tv) && tv * aspecto >= lado) break; }
+  const chao = h / Math.tan(inc);
+  q.ox = q.x - ux * chao; q.oy = 0; q.oz = q.z - uz * chao;
+  q.fov = (Math.atan(tv) * 360) / Math.PI;
   return q;
 }

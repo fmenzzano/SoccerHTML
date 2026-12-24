@@ -38,6 +38,8 @@ export interface Situacao {
   capitao?: boolean;
   /** Quem recebe devolve na frente, e o chute é seu. */
   tabela?: boolean;
+  /** Escanteio: na cobrança não existe impedimento, e a câmera olha da bandeirinha. */
+  escanteio?: boolean;
   /** Nível de quem recebe e finaliza. Sem ele, a sobra é só sua ou de ninguém. */
   nivelTime?: number;
   /** Pênalti: canto que o goleiro escolheu. */
@@ -59,7 +61,7 @@ export interface Comando {
   tempoJogo: number;
 }
 
-export type Desfecho = 'gol' | 'encaixe' | 'espalmada' | 'trave' | 'fora' | 'bloqueio' | 'desarme' | 'interceptado' | 'recebido';
+export type Desfecho = 'gol' | 'encaixe' | 'espalmada' | 'trave' | 'fora' | 'bloqueio' | 'desarme' | 'interceptado' | 'impedido' | 'recebido';
 
 export type TipoEvento = 'trave' | 'rede' | 'encaixe' | 'espalmada' | 'frango' | 'corpo' | 'bloqueio' | 'quique' | 'gol' | 'fora';
 export interface Evento { t: number; tipo: TipoEvento; x: number; y: number; z: number; forca: number }
@@ -87,7 +89,7 @@ export interface Resultado {
 /** O que conta para a partida em um lance, na ordem em que aconteceu. */
 export type Etapa =
   | { tipo: 'chute'; gol: boolean; destaques: Destaque[]; quase: boolean }
-  | { tipo: 'passe'; ok: boolean }
+  | { tipo: 'passe'; ok: boolean; impedido?: boolean }
   | { tipo: 'drible'; ok: boolean }
   | { tipo: 'companheiro'; gol: boolean }
   /** O goleiro soltou e um companheiro chegou antes de você. */
