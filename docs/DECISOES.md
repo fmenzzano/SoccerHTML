@@ -38,3 +38,9 @@
 - **Ideias novas ficam só na aba Lances** até o autor aprovar, para não mudar o equilíbrio da carreira sem ele ter jogado.
 - **Impedimento julgado no instante do toque**, com os zagueiros parados na linha. A folga de 0,2 m favorece quem ataca.
 - **Início mostra só o atleta.** O próximo jogo tem tela própria, aberta pela bola no canto; o treino de falta foi para Evoluir, onde a experiência aparece.
+
+## Clubes reais
+- **Nome, cidade e cores reais; escudo próprio e jogadores fictícios**, a pedido do autor. Todos os escudos têm a mesma forma, para não imitar os oficiais. As forças são estimativa nossa.
+- **Turno único com mando invertido a cada ano.** Com 38 rodadas a temporada ficaria longa demais no celular.
+- **Save antigo é convertido, não apagado:** jogador, números e dinheiro ficam, o clube vira um real da mesma divisão e o campeonato recomeça.
+- **Nova carreira só substitui a atual quando o contrato é assinado.**

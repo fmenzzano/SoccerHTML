@@ -35,5 +35,5 @@ Coordenadas: metros, origem no centro do gol sobre a linha, x para a direita de 
 - Mudou `tuning.ts` ou `core/`? Rode `npm run sim` e mantenha as metas.
 - Mudou algo visual? Rode o e2e e olhe as capturas antes de dizer que está pronto.
 - Nada de tela vazia, botão sem função ou texto provisório. Não antecipe fases.
-- Clubes e pessoas fictícios. Assets só com licença registrada em `CREDITS.md`.
+- Clubes com nome e cores reais, escudos desenhados por nós e pessoas fictícias. Nomes só em `src/data/clubes.ts`. Assets só com licença registrada em `CREDITS.md`.
 - Decisão relevante vai para `docs/DECISOES.md`.

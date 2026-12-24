@@ -40,6 +40,8 @@ const com = (f: (c: K.Carreira) => K.Carreira) => { const c = atual(); if (c) gr
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const dist = (a: string, b: string) => { const x = rgb(a), y = rgb(b); return Math.hypot(x[0]! - y[0]!, x[1]! - y[1]!, x[2]! - y[2]!); };
 const vestir = (c: ClubeBase, reserva = false): Uniforme => (reserva ? { camisa: c.c2, calcao: c.c1, meiao: c.c2, numero: c.c1 } : { camisa: c.c1, calcao: c.c2, meiao: c.c1, numero: c.c2 });
+/** Cores do rival, trocadas quando confundem com as nossas. */
+export const coresRival = (nos: ClubeBase, eles: ClubeBase): [string, string] => { const e = figurino(nos, eles, 0, 'surrada').eles; return [e.camisa, e.calcao]; };
 function figurino(nos: ClubeBase, eles: ClubeBase, pele: number, calcada: string, clima?: Figurino['clima'], numero = 10): Figurino {
   let e = vestir(eles);
   if (dist(nos.c1, eles.c1) < 130) e = dist(nos.c1, eles.c2) > 130 ? vestir(eles, true) : { camisa: '#e9e9ee', calcao: '#23262f', meiao: '#e9e9ee', numero: '#23262f' };
@@ -56,7 +58,7 @@ export function abrirCriacao(): void { mudar({ seed: L.novaSeed() }); L.por({ te
 export const editar = (r: Partial<Rascunho>) => mudar({ rascunho: { ...ver().rascunho, ...r } });
 export const nomeLimpo = (n: string) => n.replace(/\s+/g, ' ').trim().slice(0, 16);
 
-const TESTE = { clube: 'UNO', rival: 'PAN' };
+const TESTE = { clube: 'FER', rival: 'ABC' };
 function lanceTeste(): void {
   const { seed, teste, rascunho } = ver(), s = derivar(seed, 50 + teste.i);
   const sits: Situacao[] = [criarSituacao('rolando', s, 34), criarPasse('passe', s, 34, 45), criarDrible(s, 34), criarSituacao('falta', s, 34)];
@@ -100,6 +102,8 @@ export const comprar = (id: string) => com((c) => K.comprar(c, id));
 export const aceitar = (i: number) => { com((c) => K.aceitarProposta(c, i)); mudar({ aba: 'inicio' }); };
 export const aumento = () => { com(K.pedirAumento); mudar({ aba: 'inicio' }); };
 export const sair = () => { com(K.pedirSaida); mudar({ aba: 'inicio' }); };
+/** A carreira atual só sai quando o contrato novo é assinado: dá para voltar atrás na criação. */
+export function recomecar(): void { mudar({ rascunho: { ...ver().rascunho, nome: atual()?.nome ?? '' } }); abrirCriacao(); }
 export const apagar = () => { gravar(null); L.irParaMenu(); };
 
 export function treinar(): void {

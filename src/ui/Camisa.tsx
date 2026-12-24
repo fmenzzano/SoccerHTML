@@ -11,6 +11,8 @@ export function Camisa({ clube, nome, numero, capitao }: { clube: string; nome: 
       <g clipPath={`url(#${k})`}>
         <rect width="120" height="124" fill={c.c1} />
         {c.arte === 'listras' && <path d="M18 0h12v124H18zM42 0h12v124H42zM66 0h12v124H66zM90 0h12v124H90z" fill={c.c2} />}
+        {c.arte === 'cintos' && <path d="M0 20h120v14H0zM0 48h120v14H0zM0 76h120v14H0zM0 104h120v14H0z" fill={c.c2} />}
+        {c.arte === 'peito' && <path d="M0 50h120v22H0z" fill={c.c2} />}
         {c.arte === 'faixa' && <path d="M0 92L120 28V52L0 116Z" fill={c.c2} />}
         {c.arte === 'metade' && <path d="M60 0H120V124H60Z" fill={c.c2} />}
         {c.arte === 'liso' && <path d="M0 0H29V60H0ZM91 0H120V60H91Z" fill={c.c2} />}

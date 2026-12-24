@@ -52,7 +52,7 @@ test('cria o jogador, escolhe clube e joga uma partida inteira', async ({ page, 
   await page.screenshot({ path: `.shots/${info.project.name}-8-posjogo.png`, scale: 'css' });
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByRole('button', { name: 'Próximo jogo' }).click();
-  await expect(page.getByText('rodada 2 de 18')).toBeVisible();
+  await expect(page.getByText('rodada 2 de 19')).toBeVisible();
   expect(await page.evaluate(`document.querySelector('.casa main').scrollWidth - document.querySelector('.casa main').clientWidth`)).toBe(0);
   await page.evaluate(`(() => { const { loja } = window.__jogo; const c = loja.useLoja.getState().salvo.carreira; loja.salvar({ carreira: { ...c, pontos: 3 } }); })()`);
   const pontos = 3;
@@ -99,6 +99,29 @@ test('tutorial ensina, deixa pular, e as situações abrem todas', async ({ page
   const m = await J(page, 'palco.telaDe(s.sit.companheiros[0].x, 0.9, s.sit.companheiros[0].z)');
   await page.touchscreen.tap(m.x, m.y);
   expect(await J(page, 'palco.corredor')).toBeGreaterThanOrEqual(0);
+  expect(erros).toEqual([]);
+});
+
+test('nova carreira pede confirmação e só troca ao assinar', async ({ page }) => {
+  const erros = vigiar(page);
+  await criar(page);
+  await page.getByRole('button', { name: 'Escolher um clube' }).click();
+  await page.locator('.linha-clube').first().click();
+  await page.getByRole('button', { name: 'Assinar contrato' }).click();
+  await page.evaluate('window.__jogo.loja.irParaMenu()');
+  await page.getByRole('button', { name: 'Nova carreira' }).click();
+  await page.getByRole('button', { name: 'Cancelar' }).click();
+  await page.getByRole('button', { name: 'Nova carreira' }).click();
+  await page.getByRole('button', { name: 'Começar do zero' }).click();
+  await page.getByLabel('Nome na camisa').fill('Beto');
+  await page.getByRole('button', { name: 'Voltar' }).click();
+  await expect(page.getByRole('button', { name: /Continuar com Tião/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Nova carreira' }).click();
+  await page.getByRole('button', { name: 'Começar do zero' }).click();
+  await page.getByLabel('Nome na camisa').fill('Beto');
+  await page.getByRole('button', { name: 'Escolher um clube' }).click();
+  await page.locator('.linha-clube').nth(1).click();
+  expect(await J(page, 'c.nome')).toBe('Beto');
   expect(erros).toEqual([]);
 });
 

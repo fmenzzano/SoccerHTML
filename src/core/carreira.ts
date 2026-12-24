@@ -1,6 +1,6 @@
 import { chuteira } from '../data/chuteiras';
-import { CLUBES } from '../data/clubes';
-import { RODADAS, classificar, lancarPlacar, novoMundo, rodada, simularJogo, virarTemporada, type Clube, type Divisao } from './liga';
+import { CLUBES, HERDEIRO } from '../data/clubes';
+import { RODADAS, caiEm, classificar, lancarPlacar, novoMundo, rodada, simularJogo, sobeEm, virarTemporada, type Clube, type Divisao } from './liga';
 import { craque, nota, novaPartida, partesDaNota, type ItemNota, type Numeros, type Partida, type Peso, type Posicao } from './partida';
 import { Rng, derivar } from './rng';
 import type { Atributos } from './tipos';
@@ -117,12 +117,23 @@ export function carreiraValida(x: unknown): Carreira | null {
   const n = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
   if (!c || typeof c !== 'object' || c.versao !== 1 || typeof c.nome !== 'string' || c.nome.length > 24) return null;
   if (!c.ficha || !ATRIBUTOS.every((k) => n(c.ficha[k])) || ![c.seed, c.rodada, c.ano, c.idade, c.energia, c.dinheiro, c.salario, c.fama, c.moral, c.pontos].every(n)) return null;
+  if (Array.isArray(c.clubes) && c.clubes.length === 30 && c.clubes.some((q) => q?.id === c.clube) && HERDEIRO[c.clube]) return paraClubesReais(c);
   if (!Array.isArray(c.clubes) || c.clubes.length !== CLUBES.length || !CLUBES.every((b) => c.clubes.some((q) => q?.id === b.id && n(q.forca)))) return null;
   if (!CLUBES.some((b) => b.id === c.clube) || !Array.isArray(c.propostas) || !Array.isArray(c.historico) || !Array.isArray(c.chuteiras) || !c.temporada || !c.noticia) return null;
   if (c.partida && (!Array.isArray(c.partida.chances) || !Array.isArray(c.partida.linhas) || !c.partida.eu)) return null;
   if (n(c.elenco)) return c;
   // Carreira de antes do elenco: entra com a relação de quem já joga ali. Partida pela metade recomeça.
   return { ...c, xp: 0, elenco: ELENCO_NOVO, jogosClube: c.temporada.jogos, dez: false, capitao: false, posicao: 'meio', partida: null, posJogo: null };
+}
+
+/** Carreira dos clubes inventados: jogador, números e dinheiro ficam; o clube vira um real da mesma divisão e o campeonato recomeça. */
+function paraClubesReais(c: Carreira): Carreira | null {
+  if (!c.temporada || !Array.isArray(c.historico) || !Array.isArray(c.chuteiras)) return null;
+  const velho = c.clubes.find((x) => x.id === c.clube)!, clubes = novoMundo(new Rng(derivar(c.seed, 2)));
+  const direto = clubes.find((x) => x.id === HERDEIRO[c.clube])!;
+  const novo = direto.div === velho.div ? direto : clubes.filter((x) => x.div === velho.div).sort((a, b) => Math.abs(a.forca - velho.forca) - Math.abs(b.forca - velho.forca))[0]!;
+  return carreiraValida({ ...c, clubes, clube: novo.id, rodada: 0, proxAumento: 4, propostas: [], pediuSaida: false, noticia: { tipo: 'transferencia', a: novo.id },
+    historico: c.historico.map((h) => ({ ...h, clube: HERDEIRO[h.clube] ?? novo.id })), partida: null, posJogo: null, fimTemporada: null });
 }
 
 /** Atributos no lance: ficha, chuteira e cansaço. */
@@ -143,11 +154,12 @@ export function evoluir(c: Carreira, k: Atributo): Carreira {
 
 export function proximoJogo(c: Carreira): { rival: Clube; mandante: boolean; peso: Peso } {
   const eu = meuClube(c), ids = c.clubes.filter((x) => x.div === eu.div).map((x) => x.id);
-  const [a, b] = rodada(ids, c.rodada).find((j) => j.includes(eu.id))!;
+  const [a, b] = rodada(ids, c.rodada, c.ano).find((j) => j.includes(eu.id))!;
   const rival = c.clubes.find((x) => x.id === (a === eu.id ? b : a))!;
   const t = classificar(c.clubes, eu.div), pos = t.indexOf(eu) + 1, posR = t.indexOf(rival) + 1;
   const faltam = RODADAS - c.rodada;
-  const briga = (p: number) => p <= 3 || p >= 8;
+  // Título, acesso ou queda: um lugar de folga para cada lado da linha.
+  const briga = (p: number) => p <= 3 || sobeEm(eu.div, p - 1) || caiEm(eu.div, p + 1, t.length);
   const peso: Peso = c.rodada < 6 ? 'comum' : faltam <= 3 && briga(pos) ? 'decisivo' : briga(pos) && Math.abs(pos - posR) <= 3 ? 'importante' : 'comum';
   return { rival, mandante: a === eu.id, peso };
 }
@@ -171,7 +183,7 @@ export function encerrarPartida(c0: Carreira): Carreira {
   const outros: PosJogo['outros'] = [];
   for (const d of ['A', 'B', 'C'] as const) {
     const ids = c.clubes.filter((x) => x.div === d).map((x) => x.id);
-    for (const [a, b] of rodada(ids, c.rodada)) {
+    for (const [a, b] of rodada(ids, c.rodada, c.ano)) {
       if (a === eu.id || b === eu.id) continue;
       const [ga, gb] = simularJogo(c.clubes.find((x) => x.id === a)!, c.clubes.find((x) => x.id === b)!, rng);
       if (d === eu.div) outros.push({ a, b, ga, gb });

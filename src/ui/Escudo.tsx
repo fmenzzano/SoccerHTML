@@ -10,6 +10,8 @@ export function Escudo({ id, tam = 40 }: { id: string; tam?: number }) {
       <g clipPath={`url(#${k})`}>
         <rect width="40" height="48" fill={c.c1} />
         {c.arte === 'listras' && <path d="M8 0h6v48H8zM20 0h6v48h-6zM32 0h6v48h-6z" fill={c.c2} />}
+        {c.arte === 'cintos' && <path d="M0 7h40v7H0zM0 21h40v7H0zM0 35h40v7H0z" fill={c.c2} />}
+        {c.arte === 'peito' && <path d="M0 15h40v11H0z" fill={c.c2} />}
         {c.arte === 'faixa' && <path d="M0 32L40 6V18L0 44Z" fill={c.c2} />}
         {c.arte === 'metade' && <path d="M20 0H40V48H20Z" fill={c.c2} />}
         {c.arte === 'liso' && <circle cx="20" cy="21" r="10" fill={c.c2} />}

@@ -3,7 +3,12 @@ import type { Rng } from './rng';
 
 export type Divisao = 'A' | 'B' | 'C';
 export const DIVISOES: readonly Divisao[] = ['A', 'B', 'C'];
-export const RODADAS = 18;
+/** Turno único. Na Série C, com 24 clubes, cada um enfrenta 19 dos 23 rivais. */
+export const RODADAS = 19;
+/** Quantos sobem e quantos caem entre uma divisão e a outra. */
+export const VAGAS = 4;
+export const sobeEm = (div: Divisao, pos: number) => div !== 'A' && pos <= VAGAS;
+export const caiEm = (div: Divisao, pos: number, total: number) => div !== 'C' && pos > total - VAGAS;
 
 export interface Clube {
   id: string; div: Divisao; forca: number;
@@ -23,9 +28,9 @@ export function classificar(cs: readonly Clube[], div: Divisao): Clube[] {
   return cs.filter((c) => c.div === div).sort((a, b) => pontos(b) - pontos(a) || b.v - a.v || (b.gp - b.gc) - (a.gp - a.gc) || b.gp - a.gp || a.id.localeCompare(b.id));
 }
 
-/** Turno e returno pelo método do círculo. Rodada de 0 a 17: pares [mandante, visitante]. */
-export function rodada(ids: readonly string[], r: number): [string, string][] {
-  const o = [...ids].sort(), n = o.length, volta = r >= n - 1, k = r % (n - 1);
+/** Turno único pelo método do círculo: pares [mandante, visitante]. O mando inverte de um ano para o outro. */
+export function rodada(ids: readonly string[], r: number, ano = 1): [string, string][] {
+  const o = [...ids].sort(), n = o.length, volta = ano % 2 === 0, k = r % (n - 1);
   const giro = [o[0]!, ...o.slice(1).map((_, i) => o[1 + ((i + k) % (n - 1))]!)];
   return Array.from({ length: n / 2 }, (_, i) => {
     const a = giro[i]!, b = giro[n - 1 - i]!;
@@ -57,10 +62,10 @@ export function simularJogo(a: Clube, b: Clube, rng: Rng): [number, number] {
   return [ga, gb];
 }
 
-/** Sobem dois, caem dois; forças oscilam e a tabela zera. */
+/** Sobem quatro, caem quatro; forças oscilam e a tabela zera. */
 export function virarTemporada(cs: Clube[], rng: Rng): { sobem: string[]; caem: string[]; campeoes: Record<Divisao, string> } {
   const t = { A: classificar(cs, 'A'), B: classificar(cs, 'B'), C: classificar(cs, 'C') };
-  const sobem = [...t.B.slice(0, 2), ...t.C.slice(0, 2)], caem = [...t.A.slice(-2), ...t.B.slice(-2)];
+  const sobem = [...t.B.slice(0, VAGAS), ...t.C.slice(0, VAGAS)], caem = [...t.A.slice(-VAGAS), ...t.B.slice(-VAGAS)];
   const campeoes = { A: t.A[0]!.id, B: t.B[0]!.id, C: t.C[0]!.id };
   for (const c of sobem) { c.div = c.div === 'B' ? 'A' : 'B'; c.forca += 5; }
   for (const c of caem) { c.div = c.div === 'A' ? 'B' : 'C'; c.forca -= 3; }

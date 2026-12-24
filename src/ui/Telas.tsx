@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { PELES } from '../scene/palco';
-import { APELIDOS, clubeBase } from '../data/clubes';
+import { APELIDOS, artigo, clubeBase } from '../data/clubes';
 import { CHUTEIRAS, NOME_FAIXA, type Faixa } from '../data/chuteiras';
 import { DICA_ATRIBUTO, NOME_ATRIBUTO, NOME_ITEM, NOME_ESTILO, NOME_PESO, dinheiro, textoLinha, textoNoticia } from '../data/textos';
 import * as K from '../core/carreira';
-import { RODADAS, classificar, pontos } from '../core/liga';
+import { RODADAS, caiEm, classificar, pontos, sobeEm } from '../core/liga';
 import { situacaoDaChance, type Partida as TPartida, type Posicao, type Postura } from '../core/partida';
 import type { Situacao } from '../core/tipos';
 import { Escudo } from './Escudo';
@@ -174,7 +174,7 @@ function Tabela() {
       <div className="grupo tres">{(['A', 'B', 'C'] as const).map((d) => <button key={d} aria-pressed={d === div} onClick={() => setDiv(d)}><b>{SERIE(d)}</b></button>)}</div>
       <table><thead><tr><th>Clube</th><th>P</th><th>J</th><th>V</th><th>SG</th></tr></thead>
         <tbody>{t.map((x, i) => (
-          <tr key={x.id} className={`${x.id === c.clube ? 'eu' : ''} ${div !== 'A' && i < 2 ? 'sobe' : ''} ${div !== 'C' && i >= 8 ? 'cai' : ''}`}>
+          <tr key={x.id} className={`${x.id === c.clube ? 'eu' : ''} ${sobeEm(div, i + 1) ? 'sobe' : ''} ${caiEm(div, i + 1, t.length) ? 'cai' : ''}`}>
             <td><i>{i + 1}</i><Escudo id={x.id} tam={20} />{clubeBase(x.id).nome}</td><td>{pontos(x)}</td><td>{x.j}</td><td>{x.v}</td><td>{x.gp - x.gc}</td></tr>))}</tbody></table>
       <p className="legenda">{div !== 'A' && <span className="sobe">Sobe</span>}{div !== 'C' && <span className="cai">Cai</span>}</p>
       <h2>Artilharia</h2>
@@ -296,13 +296,13 @@ export function Partida() {
   // Mesmo lance que a cena vai abrir: o que se vê de cima é o que se joga.
   const sit = useMemo(() => (c && p && p.aberta !== null ? situacaoDaChance(p, K.emCampo(c, p.energia).velocidade) : null), [c, p]);
   if (!c || !p) return null;
-  const { rival } = K.proximoJogo(c), eu = clubeBase(c.clube), el = clubeBase(rival.id), k = K.meuClube(c);
+  const { rival } = K.proximoJogo(c), eu = clubeBase(c.clube), el = clubeBase(rival.id), k = K.meuClube(c), [c2, r2] = C.coresRival(eu, el);
   const v = { eu: c.nome, nos: eu.nome, eles: el.nome, colega: APELIDOS[k.craque]!, rival: APELIDOS[rival.craque]! };
   const lados = p.mandante ? [[eu, p.nos], [el, p.eles]] as const : [[el, p.eles], [eu, p.nos]] as const;
   return (
     <div className="partida">
       <header><div className="placar-tv"><Escudo id={lados[0][0].id} tam={34} /><b>{lados[0][0].sigla}</b><strong>{lados[0][1]}</strong><i>{p.fim ? 'Fim' : `${p.min}'`}</i><strong>{lados[1][1]}</strong><b>{lados[1][0].sigla}</b><Escudo id={lados[1][0].id} tam={34} /></div><Momento v={p.momento} /></header>
-      <div className="campo"><Campinho p={p} sit={sit} c1={eu.c1} r1={eu.c2} c2={el.c1} r2={el.c2} />{aberta !== null && <div className="sua-vez" role="status">É com você!</div>}</div>
+      <div className="campo"><Campinho p={p} sit={sit} c1={eu.c1} r1={eu.c2} c2={c2} r2={r2} />{aberta !== null && <div className="sua-vez" role="status">É com você!</div>}</div>
       <ol className="narracao" aria-live="polite">{[...p.linhas].reverse().map((l, i) => (
         <li key={p.linhas.length - i} className={`${l.quem} ${l.gol ? 'gol-linha' : ''}`}><i>{l.min}'</i>{textoLinha(l.tipo, l.texto, { ...v, time: l.quem === 'nos' ? eu.nome : el.nome, nome: l.quem === 'nos' ? v.colega : v.rival })}</li>))}</ol>
       <footer>
@@ -333,12 +333,15 @@ export function PosJogo() {
   const c = useMinha()!, r = c.posJogo!;
   const v = r.nos > r.eles ? 'Vitória' : r.nos < r.eles ? 'Derrota' : 'Empate', e = r.eu;
   const linhas = [['gols', 'Gols', `${e.gols} em ${e.chutes} ${e.chutes === 1 ? 'chute' : 'chutes'}`], ['assist', 'Assistências', `${e.assist}`], ['passes', 'Passes certos', `${e.passesCertos} de ${e.passes}`], ['dribles', 'Dribles certos', `${e.driblesCertos} de ${e.dribles}`]] as const;
+  // Dos outros nove jogos, os quatro que mais mexem no topo da tabela.
+  const topo = classificar(c.clubes, K.meuClube(c).div).map((x) => x.id), alto = (o: { a: string; b: string }) => Math.min(topo.indexOf(o.a), topo.indexOf(o.b));
+  const outros = [...r.outros].sort((a, b) => alto(a) - alto(b)).slice(0, 4);
   const parte = (item: string) => { const x = r.partes.find((q) => q.item === item); return x && <em className={x.valor < 0 ? 'menos' : 'mais'}>{COM_SINAL(x.valor)}</em>; };
   return (
     <div className="folha">
       <div className="cartela pos">
         <h1>{v} por {Math.max(r.nos, r.eles)} a {Math.min(r.nos, r.eles)}</h1>
-        <p>contra {clubeBase(r.rival).nome}</p>
+        <p>contra {artigo(clubeBase(r.rival).nome)} {clubeBase(r.rival).nome}. Agora {posicaoNaTabela(c, c.clube)}º na {SERIE(K.meuClube(c).div)}</p>
         <div className="nota"><strong>{NOTA(r.nota)}</strong><span>{r.craque === 'eu' ? 'Craque da partida' : r.nota >= 8.5 ? 'Grande atuação' : r.nota >= 7 ? 'Boa partida' : r.nota >= 5.5 ? 'Partida regular' : 'Dia ruim'}</span></div>
         <dl>{linhas.map(([item, nome, valor]) => <div key={item}><dt>{nome}</dt><dd>{valor}{parte(item)}</dd></div>)}</dl>
         <ul className="partes" aria-label="O que mais mexeu na nota">{r.partes.filter((x) => !linhas.some(([i]) => i === x.item)).map((x) => <li key={x.item} className={x.valor < 0 ? 'menos' : 'mais'}>{NOME_ITEM[x.item]} <b>{COM_SINAL(x.valor)}</b></li>)}</ul>
@@ -349,7 +352,7 @@ export function PosJogo() {
         </div>
         <p className="ganhos"><b>+{dinheiro(r.salario + r.bonus)}</b><span>Na conta: {dinheiro(c.dinheiro)}</span></p>
       </div>
-      <ul className="outros">{r.outros.map((o) => <li key={o.a}><Escudo id={o.a} tam={18} />{clubeBase(o.a).sigla} <b>{o.ga} x {o.gb}</b> {clubeBase(o.b).sigla}<Escudo id={o.b} tam={18} /></li>)}</ul>
+      <ul className="outros">{outros.map((o) => <li key={o.a}><Escudo id={o.a} tam={18} />{clubeBase(o.a).sigla} <b>{o.ga} x {o.gb}</b> {clubeBase(o.b).sigla}<Escudo id={o.b} tam={18} /></li>)}</ul>
       <div className="fim-folha"><button className="principal" onClick={C.seguir}>Continuar</button></div>
     </div>
   );
