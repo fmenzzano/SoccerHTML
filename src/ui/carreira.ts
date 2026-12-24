@@ -212,7 +212,7 @@ export function jogar(): void {
 export function postura(p: Postura): void { const c = atual(); if (c?.partida) gravar({ ...c, partida: mudarPostura(c.partida, p) }); som.toque(); }
 export function posicao(q: Posicao): void { const c = atual(); if (c?.partida) gravar({ ...c, posicao: q, partida: { ...c.partida, posicao: q } }); som.toque(); }
 export function levantar(): void { const c = atual(); if (c?.partida) gravar({ ...c, partida: gritar(c.partida) }); som.apito(); }
-export const alternarRapido = () => { mudar({ rapido: !ver().rapido }); som.toque(); };
+export const velocidade = (rapido: boolean) => { if (ver().rapido === rapido) return; mudar({ rapido }); som.toque(); };
 
 /** Um minuto de jogo. */
 export function minuto(): void {

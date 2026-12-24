@@ -274,7 +274,6 @@ tr.eu i { color: var(--papel); background: var(--tinta); }
 .faixa-loja small { font-size: 15px; font-weight: 600; color: #c3cee0; text-align: right; }
 .feito { color: #4fe0c8; }
 .situacoes { display: grid; gap: 12px; }
-.amostra { background: rgb(255 201 31 / 0.1); box-shadow: inset 0 0 0 2px var(--sol); border-radius: 10px; padding: 10px 12px 12px; }
 .pratica { display: flex; align-items: center; gap: 12px; text-align: left; padding: 10px 12px 11px; background: var(--noite-2); border-radius: 8px; }
 .pratica span { flex: 1; } .pratica .icone { flex: none; color: var(--sol); }
 .pratica b { display: flex; align-items: center; gap: 8px; font-size: 21px; font-weight: 800; }
@@ -486,7 +485,7 @@ button.anel { background: none; border-radius: 50%; } .como-link { justify-self:
 
 /* ---------- Narração com espaço e aviso de conquista ---------- */
 .narracao { gap: 9px; -webkit-mask: linear-gradient(#000 82%, transparent); mask: linear-gradient(#000 82%, transparent); } .narracao li { font-size: 18px; line-height: 1.15; } .narracao li:first-child, .partida .narracao li:first-child { font-size: 23px; line-height: 1.12; font-weight: 700; } .narracao li:nth-child(n + 3) { opacity: .75; }
-.acelerar { position: absolute; right: 8px; bottom: 8px; z-index: 1; width: 48px; height: 44px; border-radius: 8px; background: rgb(6 20 42 / .82); color: var(--papel); font-size: 20px; font-weight: 800; } .acelerar[aria-pressed='true'] { background: var(--sol); color: var(--tinta); }
+.velocidade { position: absolute; right: 8px; bottom: 8px; z-index: 1; display: flex; padding: 3px; gap: 3px; border-radius: 10px; background: rgb(6 20 42 / .82); } .velocidade button { width: 44px; height: 44px; border-radius: 7px; color: var(--papel); font-size: 20px; font-weight: 800; } .velocidade button[aria-pressed='true'] { background: var(--sol); color: var(--tinta); }
 .treinou { font-size: 18px; line-height: 1.25; } .treinou b { font-weight: 800; } .treinou .subiu { color: var(--sol); }
 .aviso-lugar { position: relative; z-index: 6; height: 0; pointer-events: none; } .feito-agora { position: absolute; right: 10px; bottom: 10px; max-width: min(300px, 86%); display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 9px; border-radius: 10px; background: var(--papel); color: var(--tinta); box-shadow: 0 6px 18px rgb(0 0 0 / .4); font-size: 16px; line-height: 1.1; text-align: left; animation: feito-agora 3.2s ease-out both; }
 .feito-agora small { display: block; font-size: 14px; } .feito-agora b { display: block; font-size: 20px; font-weight: 800; }

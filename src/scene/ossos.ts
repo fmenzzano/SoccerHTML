@@ -5,7 +5,9 @@ export const PAI: readonly number[] = [-1, 0, 1, 2, 3, 2, 5, 6, 7, 2, 9, 10, 11,
 type P3 = readonly [number, number, number];
 const lado = (s: number): P3[] => [[s * 0.045, 1.425, 0.012], [s * 0.188, 1.415, 0.014], [s * 0.353, 1.205, 0.022], [s * 0.5, 1.012, -0.012]];
 const perna = (s: number): P3[] => [[s * 0.092, 0.925, 0], [s * 0.108, 0.5, -0.008], [s * 0.114, 0.088, 0.018]];
-export const CENTRO_CABECA = [0, 1.664, -0.008] as const;
+export const CENTRO_CABECA = [0, 1.672, -0.008] as const;
+/** Cabeça em relação ao molde, para o corpo ter proporção de adulto. */
+export const ESCALA_CABECA = 0.84;
 /** Onde cada osso começa na pose de descanso (braços abertos para baixo). */
 export const DESCANSO: readonly P3[] = [[0, 0.95, 0], [0, 1.07, 0.004], [0, 1.23, 0.012], [0, 1.475, 0.014], [0, 1.565, 0], ...lado(-1), ...lado(1), ...perna(-1), ...perna(1)];
 /** Osso do outro lado, para espelhar o movimento. */

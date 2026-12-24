@@ -17,7 +17,7 @@ export interface Pose {
   gesto: Gesto | null;
 }
 /** `t`: segundos; no chute, 0 é o contato com a bola. `y`: altura do salto. */
-export interface Gesto { tipo: 'parado' | 'corrida' | 'chute' | 'corte' | 'comemora' | 'lamento'; x: number; z: number; giro: number; t: number; y?: number; canhoto?: boolean; lado?: number; inclina?: number; olha?: { x: number; y: number; z: number } }
+export interface Gesto { tipo: 'parado' | 'corrida' | 'chute' | 'corte' | 'comemora' | 'lamento'; x: number; z: number; giro: number; t: number; y?: number; canhoto?: boolean; lado?: number; inclina?: number; /** Barreira: mãos na frente do corpo. */ maos?: boolean; olha?: { x: number; y: number; z: number } }
 export interface Visual {
   camisa: string; calcao: string; meiao: string; pele: string; cabelo: string; chuteira: string; luva?: string;
   /** 0 baixo, 1 black, 2 moicano, -1 sem cabelo ou com corte especial. */
@@ -308,7 +308,7 @@ export function poseParado(p: Pose, x: number, z: number, giro: number, t: numbe
     p.pelve.y = 0.95; p.cabeca.z = -0.1;
   }
   mundo(p, x, y, z, giro);
-  p.gesto = { tipo: 'parado', x, z, giro, t, y };
+  p.gesto = { tipo: 'parado', x, z, giro, t, y, maos: mãosNaFrente };
 }
 
 export function poseCorrida(p: Pose, x: number, z: number, giro: number, fase: number, vigor: number): void {
