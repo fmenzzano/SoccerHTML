@@ -1,14 +1,28 @@
 import { describe, expect, it } from 'vitest';
 import * as K from '../src/core/carreira';
-import { aparenciaValida, luxo, mudarVisual } from '../src/core/aparencia';
+import { aparenciaValida, comprarAcessorio, luxo, mudarPele, mudarVisual } from '../src/core/aparencia';
 import { APARENCIA, LUXOS, type Luxo } from '../src/data/aparencia';
 
 const nova = () => K.novaCarreira({ nome: 'Tião', pe: 'direito', estilo: 'matador', seed: 7, acertos: 2 });
 describe('visual e luxo', () => {
   it('troca só o que existe', () => {
-    const c = mudarVisual(nova(), { corte: 'dreads', cor: 3, cabeca: 'jesus', camisa: 'fora' });
-    expect(c.aparencia).toEqual({ ...APARENCIA, corte: 'dreads', cor: 3, cabeca: 'jesus', camisa: 'fora' });
+    const c = mudarVisual(nova(), { corte: 'dreads', cor: 3, camisa: 'fora' });
+    expect(c.aparencia).toEqual({ ...APARENCIA, corte: 'dreads', cor: 3, camisa: 'fora' });
     expect(aparenciaValida({ corte: 'toString', cor: 99, barba: 3 })).toEqual(APARENCIA); expect(aparenciaValida(null)).toEqual(APARENCIA);
+  });
+  it('o tom de pele muda depois de criar, dentro da lista', () => {
+    expect(mudarPele(nova(), 4).pele).toBe(4); for (const x of [-1, 5, 1.5, NaN]) expect(mudarPele(nova(), x).pele).toBe(2);
+  });
+  it('acessório se compra uma vez e já sai no corpo; sem comprar, não veste', () => {
+    let c: K.Carreira = { ...nova(), dinheiro: 500 };
+    expect(mudarVisual(c, { cabeca: 'jesus' })).toBe(c); expect(comprarAcessorio(c, 'brilhante', { brinco: 'brilhante' })).toBe(c);
+    c = comprarAcessorio(c, 'jesus', { cabeca: 'jesus' }); expect([c.dinheiro, c.aparencia.cabeca]).toEqual([100, 'jesus']);
+    expect(comprarAcessorio(c, 'jesus', { cabeca: 'jesus' })).toBe(c);
+    c = mudarVisual(mudarVisual(c, { cabeca: 'nada' }), { cabeca: 'jesus' }); expect([c.dinheiro, c.aparencia.cabeca]).toEqual([100, 'jesus']);
+  });
+  it('save antigo continua dono do que já usava', () => {
+    const v = JSON.parse(JSON.stringify(nova())); delete v.acessorios; v.aparencia = { ...v.aparencia, cabeca: 'faixa', brinco: 'argola' };
+    const c = K.carreiraValida(v)!; expect(c.acessorios).toEqual(['faixa', 'argola']); expect(c.aparencia.cabeca).toBe('faixa');
   });
   it('namoro só a partir dos 18 anos', () => {
     expect(mudarVisual(nova(), { companhia: 'namorada' }).aparencia.companhia).toBe('ninguem');

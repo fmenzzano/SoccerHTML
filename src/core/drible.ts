@@ -15,6 +15,12 @@ export function criarDrible(seed: number, nivel: number): Situacao {
   };
 }
 
+/** No meio-campo: passou pelo marcador, o time sobe com você. */
+export function criarDribleMeio(seed: number, nivel: number): Situacao {
+  const rng = new Rng(derivar(seed, 29)), s = criarDrible(seed, nivel), x = rng.entre(-13, 13), z = rng.entre(43, 49), d = Math.hypot(x, z), g = posicaoBase(x, z, 2);
+  return { ...s, meio: true, bola: { ...s.bola, x, z }, goleiro: { nivel, x: g.x, z: g.z }, defensores: s.defensores.map((m) => ({ ...m, x: x - (x / d) * 3, z: z - (z / d) * 3 })) };
+}
+
 export function janelaDrible(a: Atributos, nivel: number): number {
   const k = Math.max(0, Math.min(1, (nivel - 40) / 50));
   return porAtributo(T.drible.janela, a.drible ?? 50) * (1 - k * (1 - T.drible.marcadorForte));

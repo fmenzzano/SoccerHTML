@@ -17,6 +17,7 @@ import { Falta } from './Barras';
 import { Camisa } from './Camisa';
 import { Escudo } from './Escudo';
 import { Icone } from './Icone';
+import { Reuniao } from './Reuniao';
 import * as C from './carreira';
 import * as L from './loja';
 
@@ -117,13 +118,14 @@ function Clubes() {
 }
 
 function Contrato() {
-  const c = useMinha(), falta = c.proxAumento - c.rodada, prox = V.custoSemana(c);
+  const c = useMinha(), reuniao = C.useCarreira((s) => s.reuniao), falta = c.proxAumento - c.rodada, prox = V.custoSemana(c);
   return (
     <>
       <Patrocinio />
       <section><h2>Contrato</h2>
         <dl><div><dt>Clube</dt><dd>{clubeBase(c.clube).nome}</dd></div><div><dt>Salário por jogo</dt><dd>{dinheiro(c.salario)}</dd></div><div><dt>Cada gol</dt><dd>{dinheiro(K.valeGol(c))}</dd></div><div><dt>Cada assistência</dt><dd>{dinheiro(K.valeAssist(c))}</dd></div>{prox > 0 && <div><dt>Contas da casa e do carro, por jogo</dt><dd>{dinheiro(prox)}</dd></div>}<div><dt>Jogos no clube</dt><dd>{c.jogosClube}</dd></div></dl>
         <button className="secundario" disabled={falta > 0} onClick={C.aumento}>{falta > 0 ? `Aumento: converse daqui a ${falta} ${falta === 1 ? 'jogo' : 'jogos'}` : 'Pedir aumento'}</button>
+        {reuniao && <Reuniao />}
       </section>
     </>
   );

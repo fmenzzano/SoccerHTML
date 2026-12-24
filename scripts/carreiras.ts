@@ -24,7 +24,7 @@ export function jogarChance(s: Situacao, a: Atributos, robo: Robo, rng: Rng): Et
     const reacao = 0.42 + rng.gauss() * 0.11 + (robo === 'iniciante' ? 0.22 : robo === 'medio' ? 0.1 : 0);
     const ok = reacao < janelaDrible(a, s.goleiro.nivel) && rng.next() > (robo === 'iniciante' ? 0.15 : 0.05);
     marca('drible', ok);
-    if (!ok) return [{ tipo: 'drible', ok }];
+    if (!ok || s.meio) return [{ tipo: 'drible', ok }];
     return [{ tipo: 'drible', ok }, ...jogarChance(depoisDoDrible(s, rng.sinal()), a, robo, rng)];
   }
   if (s.tipo === 'passe' || s.tipo === 'lancamento') {
@@ -32,7 +32,7 @@ export function jogarChance(s: Situacao, a: Atributos, robo: Robo, rng: Rng): Et
     const q = companheiroEm(m, s.tipo === 'passe' ? 1.1 : 1.6);
     const c: Comando = { alvoX: q.x + rng.gauss() * r.erro * 1.6, alvoY: q.z + rng.gauss() * r.erro * 2.2, forca: rng.entre(0.2, 0.7), efeito: 0, contato: 'bom', atrasoContato: 0, cavadinha: false, tempoJogo: 0.3 };
     const p = simularPasse(s, a, c), ok = p.desfecho === 'recebido';
-    marca(s.tipo, ok);
+    marca(s.meio ? 'passe no meio' : s.tipo, ok);
     if (!ok || !p.continua) return [{ tipo: 'passe', ok }];
     const g = simular(p.continua.sit, p.continua.atr, p.continua.comando).gol;
     marca('companheiro finaliza', g);

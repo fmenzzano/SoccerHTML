@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { APP } from '../config/app';
 import { T } from '../config/tuning';
 import { CHUTES } from '../core/desafio';
-import { CENARIOS, avaliarDesafio, narrar } from '../data/narracao';
+import { CENARIOS, cenario, avaliarDesafio, narrar } from '../data/narracao';
 import { carregar, salvoInicial } from '../save/local';
 import { Palco } from '../scene/palco';
 import { Continuar, Icone } from './Icone';
@@ -92,8 +92,8 @@ function Jogo() {
       </header>
       {mirando && sit && (
         <div className="contexto">
-          {modo !== 'primeiro' && modo !== 'tutorial' && <strong>{modo === 'situacao' ? pratica(P.usePratica.getState().id).nome : CENARIOS[sit.tipo].nome}</strong>}
-          <span>{modo === 'primeiro' ? 'Põe o dedo na bola e arrasta até o gol' : modo === 'tutorial' ? TUTORIAL[P.usePratica.getState().passo]!.texto : sit.capitao && sit.companheiros ? 'Capitão: toque em um companheiro para ele correr, depois passe' : sit.escanteio ? 'Mire em quem ataca a área. Aqui não há impedimento' : CENARIOS[L.obterPalco()?.tipoAtual ?? sit.tipo].como}</span>
+          {modo !== 'primeiro' && modo !== 'tutorial' && <strong>{modo === 'situacao' ? pratica(P.usePratica.getState().id).nome : cenario(sit).nome}</strong>}
+          <span>{modo === 'primeiro' ? 'Põe o dedo na bola e arrasta até o gol' : modo === 'tutorial' ? TUTORIAL[P.usePratica.getState().passo]!.texto : sit.capitao && sit.companheiros ? 'Capitão: toque em um companheiro para ele correr, depois passe' : sit.escanteio ? 'Mire em quem ataca a área. Aqui não há impedimento' : sit.meio ? cenario(sit).como : CENARIOS[L.obterPalco()?.tipoAtual ?? sit.tipo].como}</span>
           {sit.vento !== 0 && <span className="vento"><i style={{ transform: sit.vento < 0 ? 'scaleX(-1)' : undefined }}><Icone nome="seta" /></i>Vento para a {sit.vento < 0 ? 'esquerda' : 'direita'}, {Math.abs(sit.vento) > 0.55 ? 'forte' : 'fraco'}</span>}
         </div>
       )}
@@ -154,7 +154,7 @@ function Manchete() {
   const selo = !colega && sit!.temAnel && resultado!.desfecho !== 'desarme'
     ? { perfeito: 'Contato perfeito', bom: 'Bom contato', ruim: c.atrasoContato < 0 ? 'Pegou cedo' : 'Pegou tarde' }[c.contato] : null;
   return (
-    <div className={`manchete ${resultado!.gol ? 'feliz' : 'triste'}`} role="status">
+    <div className={`manchete ${resultado!.gol || (sit!.meio && resultado!.desfecho === 'recebido') ? 'feliz' : 'triste'}`} role="status">
       <h2>{n.titulo}</h2>
       <p>{n.sub}</p>
       {selo && selo !== n.sub && <em className={c.contato}>{selo}</em>}

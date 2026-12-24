@@ -42,7 +42,7 @@ function torno(pontos: [number, number][], achata: number, seg = 18): THREE.Buff
   return g;
 }
 
-type Parte = 'tronco' | 'quadril' | 'perna' | 'coxa' | 'canela' | 'pe' | 'manga' | 'ante' | 'mao' | 'cabeca' | 'cabelo0' | 'cabelo1' | 'cabelo2' | 'olhos';
+type Parte = 'tronco' | 'quadril' | 'perna' | 'coxa' | 'canela' | 'pe' | 'manga' | 'braco' | 'ante' | 'mao' | 'cabeca' | 'cabelo0' | 'cabelo1' | 'cabelo2' | 'olhos';
 
 function geometrias(): Record<Parte, THREE.BufferGeometry> {
   const cab0 = new THREE.SphereGeometry(0.163, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.52);
@@ -50,27 +50,31 @@ function geometrias(): Record<Parte, THREE.BufferGeometry> {
   const cab1 = new THREE.IcosahedronGeometry(0.2, 2); cab1.scale(1.02, 0.82, 0.98); cab1.translate(0, 0.085, 0.045);
   const cab2 = new THREE.SphereGeometry(0.1, 10, 8); cab2.scale(0.55, 1, 1.75); cab2.translate(0, 0.12, 0.03);
   const olho = (x: number) => { const o = new THREE.SphereGeometry(0.019, 8, 6); o.scale(0.8, 1.25, 0.5); o.translate(x, 0.0, -0.146); return o; };
+  // Sorriso e sobrancelhas: de frente, na comemoração, o rosto precisa de expressão.
+  const boca = new THREE.TorusGeometry(0.038, 0.0065, 5, 10, Math.PI * 0.72); boca.rotateZ(Math.PI * 1.14); boca.translate(0, -0.038, -0.148);
+  const sobra = (x: number) => { const o = new THREE.SphereGeometry(0.02, 8, 5); o.scale(1.35, 0.32, 0.5); o.rotateZ(x * 3); o.translate(x, 0.042, -0.141); return o; };
   const pe = new THREE.SphereGeometry(0.075, 12, 8); pe.scale(0.82, 0.72, 1.95); pe.translate(0, -0.015, -0.065);
   const cabeca = new THREE.SphereGeometry(0.153, 18, 14); cabeca.scale(0.95, 1.08, 1);
   const pescoco = new THREE.CylinderGeometry(0.058, 0.066, 0.16, 10); pescoco.translate(0, -0.18, 0.015);
   const orelha = (x: number) => { const o = new THREE.SphereGeometry(0.032, 8, 6); o.scale(0.5, 1, 0.8); o.translate(x, 0, 0.01); return o; };
   return {
-    tronco: torno([[0.0, -0.05], [0.15, -0.045], [0.165, 0.02], [0.168, 0.16], [0.205, 0.34], [0.222, 0.45], [0.19, 0.53], [0.085, 0.575], [0, 0.58]], 0.64),
-    quadril: torno([[0, -0.1], [0.12, -0.1], [0.172, -0.05], [0.172, 0.06], [0.16, 0.09], [0, 0.09]], 0.72),
-    perna: torno([[0.0, 0.0], [0.098, 0.0], [0.118, 0.12], [0.128, 0.27], [0.1, 0.268], [0, 0.26]], 1, 14),
+    tronco: torno([[0, -0.05], [0.135, -0.045], [0.158, 0.03], [0.181, 0.13], [0.2, 0.32], [0.212, 0.42], [0.2, 0.495], [0.155, 0.545], [0.082, 0.58], [0, 0.585]], 0.66, 22),
+    quadril: torno([[0, -0.1], [0.12, -0.1], [0.174, -0.05], [0.183, 0.05], [0.16, 0.09], [0, 0.09]], 0.72),
+    perna: torno([[0, 0], [0.096, 0], [0.108, 0.1], [0.115, 0.2], [0.12, 0.275], [0.112, 0.28], [0.09, 0.268], [0, 0.262]], 1, 16),
     coxa: torno([[0, 0], [0.085, 0.02], [0.086, 0.18], [0.07, 0.36], [0.062, COXA], [0, COXA + 0.05]], 1, 12),
     canela: torno([[0, -0.03], [0.062, 0], [0.074, 0.12], [0.064, 0.26], [0.047, CANELA], [0, CANELA + 0.02]], 1, 12),
     pe,
-    manga: torno([[0, -0.05], [0.068, -0.02], [0.078, 0.06], [0.082, 0.2], [0.06, 0.205], [0.046, BRACO], [0, BRACO + 0.03]], 1, 12),
+    manga: torno([[0, -0.05], [0.066, -0.02], [0.076, 0.05], [0.077, 0.17], [0.074, 0.182], [0.05, 0.18], [0, 0.178]], 1, 14),
+    braco: torno([[0, 0.12], [0.05, 0.14], [0.051, 0.2], [0.045, BRACO], [0, BRACO + 0.045]], 1, 12),
     ante: torno([[0, -0.02], [0.046, 0], [0.047, 0.09], [0.034, ANTE], [0, ANTE + 0.01]], 1, 8),
     mao: new THREE.SphereGeometry(0.056, 10, 8),
     cabeca: mergeGeometries([cabeca, pescoco, orelha(-0.146), orelha(0.146)])!,
     cabelo0: cab0, cabelo1: cab1, cabelo2: cab2,
-    olhos: mergeGeometries([olho(-0.055), olho(0.055)])!,
+    olhos: mergeGeometries([olho(-0.055), olho(0.055), sobra(-0.055), sobra(0.055), boca])!,
   };
 }
 
-const DUPLAS: ReadonlySet<Parte> = new Set(['perna', 'coxa', 'canela', 'pe', 'manga', 'ante', 'mao']);
+const DUPLAS: ReadonlySet<Parte> = new Set(['perna', 'coxa', 'canela', 'pe', 'manga', 'braco', 'ante', 'mao']);
 const NULA = new THREE.Matrix4().makeScale(0, 0, 0);
 const COR = new THREE.Color();
 
@@ -79,6 +83,8 @@ export class Elenco {
   private malhas = {} as Record<Parte, THREE.InstancedMesh>;
   private cortes: number[];
   private luva: boolean[];
+  /** O seu jogador de manga comprida usa as peças dos enfeites. */
+  private comprida = false;
   private numeros: THREE.Mesh[] = [];
   private texturas: THREE.CanvasTexture[] = [];
   private mat: THREE.MeshToonMaterial;
@@ -87,7 +93,7 @@ export class Elenco {
   constructor(readonly max: number) {
     const degrade = gradienteToon();
     this.mat = new THREE.MeshToonMaterial({ gradientMap: degrade });
-    this.enfeites = new Enfeites(degrade); this.grupo.add(this.enfeites.cabeca, this.enfeites.corpo);
+    this.enfeites = new Enfeites(degrade); this.grupo.add(this.enfeites.cabeca, this.enfeites.corpo, ...this.enfeites.bracos);
     const geo = geometrias();
     for (const nome of Object.keys(geo) as Parte[]) {
       const m = new THREE.InstancedMesh(geo[nome], this.mat, DUPLAS.has(nome) ? max * 2 : max);
@@ -101,8 +107,8 @@ export class Elenco {
     this.cortes = new Array<number>(max).fill(0);
     this.luva = new Array<boolean>(max).fill(false);
     // Número curvo, acompanhando o tronco.
-    const g = new THREE.CylinderGeometry(0.222, 0.196, 0.27, 10, 1, true, -0.62, 1.24);
-    g.scale(1, 1, 0.66);
+    const g = new THREE.CylinderGeometry(0.216, 0.2, 0.25, 12, 1, true, -0.62, 1.24);
+    g.scale(1, 1, 0.68);
     for (let i = 0; i < max; i++) {
       const c = document.createElement('canvas');
       c.width = c.height = 128;
@@ -118,7 +124,7 @@ export class Elenco {
   }
 
   vestir(i: number, v: Visual, numero: number, corNumero: string, enfeite: Aparencia | null = null): void {
-    if (i === 0) this.enfeites.vestir(enfeite, v.camisa);
+    if (i === 0) { this.enfeites.vestir(enfeite, v.camisa, v.pele); this.comprida = enfeite?.manga === 'comprida'; }
     const pinta = (p: Parte, cor: string) => {
       const m = this.malhas[p];
       COR.set(cor);
@@ -128,7 +134,7 @@ export class Elenco {
     pinta('tronco', v.camisa); pinta('manga', v.camisa);
     pinta('quadril', v.calcao); pinta('perna', v.calcao);
     pinta('coxa', v.pele); pinta('canela', v.meiao); pinta('pe', v.chuteira);
-    pinta('ante', v.luva || enfeite?.manga === 'comprida' ? v.camisa : v.pele); pinta('mao', v.luva ?? v.pele);
+    pinta('braco', v.luva ? v.camisa : v.pele); pinta('ante', v.luva ? v.camisa : v.pele); pinta('mao', v.luva ?? (enfeite?.pulso === 'luvas' ? '#23262f' : v.pele));
     pinta('cabeca', v.pele); pinta('olhos', '#15171c');
     pinta('cabelo0', v.cabelo); pinta('cabelo1', v.cabelo); pinta('cabelo2', v.cabelo);
     this.cortes[i] = v.corte;
@@ -145,7 +151,7 @@ export class Elenco {
 
   /** Copia a aparência de `de` para `para` (o companheiro vira quem chuta). */
   trocar(para: number, de: number): void {
-    if (para === 0) this.enfeites.vestir(null);
+    if (para === 0) { this.enfeites.vestir(null); this.comprida = false; }
     for (const nome of Object.keys(this.malhas) as Parte[]) {
       const m = this.malhas[nome], n = DUPLAS.has(nome) ? 2 : 1;
       for (let l = 0; l < n; l++) { m.getColorAt(de * n + l, COR); m.setColorAt(para * n + l, COR); }
@@ -215,15 +221,16 @@ export class Elenco {
       Q.copy(l ? p.maoD : p.maoE);
       polo.copy(F).multiplyScalar(-0.7).addScaledVector(D, sinal * 0.8).addScaledVector(A, -0.6);
       junta(P, Q, BRACO, ANTE, polo, J);
-      seg(m1, P, J, BRACO); M.manga.setMatrixAt(k, m1);
-      seg(m1, J, Q, ANTE); M.ante.setMatrixAt(k, m1);
+      const solta = i === 0 && this.comprida;
+      seg(m1, P, J, BRACO); M.manga.setMatrixAt(k, solta ? NULA : m1); M.braco.setMatrixAt(k, solta ? NULA : m1); if (i === 0) this.enfeites.braco(l * 2, m1);
+      seg(m1, J, Q, ANTE); M.ante.setMatrixAt(k, solta ? NULA : m1); if (i === 0) this.enfeites.braco(l * 2 + 1, m1);
       base(m1, Q, A, F, this.luva[i] ? 1.75 : 1.05); M.mao.setMatrixAt(k, m1);
     }
     for (const nome of PARTES) M[nome].instanceMatrix.needsUpdate = true;
   }
 }
 
-const PARTES: Parte[] = ['tronco', 'quadril', 'perna', 'coxa', 'canela', 'pe', 'manga', 'ante', 'mao', 'cabeca', 'cabelo0', 'cabelo1', 'cabelo2', 'olhos'];
+const PARTES: Parte[] = ['tronco', 'quadril', 'perna', 'coxa', 'canela', 'pe', 'manga', 'braco', 'ante', 'mao', 'cabeca', 'cabelo0', 'cabelo1', 'cabelo2', 'olhos'];
 const CIMA = new THREE.Vector3(0, 1, 0);
 const A = new THREE.Vector3(), F = new THREE.Vector3(), D = new THREE.Vector3(), U = new THREE.Vector3(), G = new THREE.Vector3(), FN = new THREE.Vector3();
 const P = new THREE.Vector3(), Q = new THREE.Vector3(), J = new THREE.Vector3(), polo = new THREE.Vector3();
@@ -285,8 +292,13 @@ export function poseParado(p: Pose, x: number, z: number, giro: number, t: numbe
   const r = Math.sin(t * 2.2) * 0.012;
   p.pelve.set(0, 0.93, 0); p.peito.set(0, 1.42 + r, -0.02); p.cabeca.set(0, 1.76 + r, -0.05);
   if (mãosNaFrente) { p.maoE.set(-0.05, 0.86, -0.2); p.maoD.set(0.05, 0.84, -0.21); }
-  else { p.maoE.set(-0.33, 0.93 + r, -0.1); p.maoD.set(0.33, 0.93 + r, -0.1); }
-  p.peE.set(-0.14, 0.07, 0); p.peD.set(0.14, 0.07, 0.02);
+  else {
+    // Pronto para sair: joelho solto, peso indo de um pé para o outro.
+    const b = Math.sin(t * 1.7) * 0.025;
+    p.pelve.set(b, 0.9 + r, 0.02); p.peito.set(b * 1.3, 1.385 + r * 1.6, -0.06); p.cabeca.set(b * 1.2, 1.715 + r * 1.6, -0.11);
+    p.maoE.set(-0.3 + b, 0.98 + r * 2, -0.17); p.maoD.set(0.3 + b, 0.96 + r * 2, -0.14);
+  }
+  p.peE.set(-0.15, 0.07, -0.05); p.peD.set(0.15, 0.07, 0.09);
   if (y > 0) {
     p.peE.set(-0.13, 0.12, 0.16); p.peD.set(0.13, 0.1, 0.2);
     p.pelve.y = 0.95; p.cabeca.z = -0.1;
@@ -296,15 +308,27 @@ export function poseParado(p: Pose, x: number, z: number, giro: number, t: numbe
 
 export function poseCorrida(p: Pose, x: number, z: number, giro: number, fase: number, vigor: number): void {
   const s = Math.sin(fase), c = Math.cos(fase), v = vigor;
-  const quica = Math.abs(c) * 0.05 * v;
-  p.pelve.set(0, 0.9 + quica, 0);
-  p.peito.set(0.02 * s, 1.38 + quica, -0.14 * v);
-  p.cabeca.set(0, 1.71 + quica, -0.22 * v);
-  p.peE.set(-0.1, 0.08 + Math.max(0, -c) * 0.42 * v, -s * 0.46 * v + 0.08);
-  p.peD.set(0.1, 0.08 + Math.max(0, c) * 0.42 * v, s * 0.46 * v + 0.08);
-  p.maoE.set(-0.28, 1.1 + Math.max(0, -s) * 0.16 * v, s * 0.36 * v - 0.12);
-  p.maoD.set(0.28, 1.1 + Math.max(0, s) * 0.16 * v, -s * 0.36 * v - 0.12);
+  const quica = Math.abs(c) * 0.06 * v, gira = s * 0.13 * v;
+  p.pelve.set(0, 0.88 + quica, 0);
+  p.peito.set(0.025 * s, 1.355 + quica, -0.16 * v);
+  p.cabeca.set(0.012 * s, 1.69 + quica, -0.24 * v);
+  // Joelho sobe na frente, calcanhar sobe atrás; os braços vão ao contrário, dobrados.
+  const pe = (f: number, g: number): [number, number] => [0.08 + (Math.max(0, g) * 0.34 + Math.max(0, -f) * Math.max(0, g) * 0.26) * v, -f * 0.54 * v + 0.05];
+  const [ye, ze] = pe(s, -c), [yd, zd] = pe(-s, c);
+  p.peE.set(-0.085, ye, ze); p.peD.set(0.085, yd, zd);
+  p.maoE.set(-0.25 + Math.max(0, -s) * 0.1, 1.08 + Math.max(0, -s) * 0.2 * v, s * 0.36 * v - 0.13);
+  p.maoD.set(0.25 - Math.max(0, s) * 0.1, 1.08 + Math.max(0, s) * 0.2 * v, -s * 0.36 * v - 0.13);
   mundo(p, x, 0, z, giro);
+  // O tronco torce contra as pernas.
+  p.frente.set(-Math.sin(giro + gira), 0, -Math.cos(giro + gira));
+}
+
+/** Passa de uma pose para outra sem salto: `k` de 0 (a de antes) a 1 (a de agora). */
+export function misturar(p: Pose, de: Pose, k: number): void {
+  const e = liso(k);
+  for (const j of [...JUNTAS, 'frente'] as const) p[j].lerpVectors(de[j], p[j], e);
+  if (p.frente.lengthSq() < 1e-4) p.frente.copy(de.frente);
+  p.frente.normalize();
 }
 
 /** Quadros do chute de pé direito, relativos à bola. Contato em k = 0,5. */

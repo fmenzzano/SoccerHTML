@@ -1,22 +1,22 @@
 import { T } from '../config/tuning';
 import { criarSituacao } from './cenarios';
-import { criarDrible, criarPenalti } from './drible';
+import { criarDrible, criarDribleMeio, criarPenalti } from './drible';
 import { simular } from './lance';
 import { lambda } from './liga';
-import { criarPasse } from './passe';
+import { criarPasse, criarPasseMeio } from './passe';
 import { Rng, derivar } from './rng';
 import type { Etapa, Resultado, Situacao } from './tipos';
 
 export type Postura = 'poupar' | 'normal' | 'tudo';
 export type Posicao = 'recuado' | 'meio' | 'avancado';
-export type TipoChance = 'rolando' | 'falta' | 'passe' | 'lancamento' | 'drible' | 'penalti';
+export type TipoChance = 'rolando' | 'falta' | 'passe' | 'lancamento' | 'drible' | 'penalti' | 'passeMeio' | 'dribleMeio';
 export type Peso = 'comum' | 'importante' | 'decisivo';
 
 interface Chance { min: number; tipo: TipoChance; seed: number; /** Depois de dois erros seguidos a próxima vem mais limpa. */ alivio: boolean }
 export interface Linha { min: number; quem: 'nos' | 'eles' | 'neutro' | 'eu'; texto: number; tipo: TipoLinha; gol?: boolean }
 export type TipoLinha = 'inicio' | 'ritmo' | 'posse' | 'ataque' | 'perigo' | 'defesa' | 'golDeles' | 'golNosso' | 'intervalo' | 'fim' | 'chance' | 'meuGol' | 'minhaAssist' | 'errei' | 'bomPasse' | 'bomDrible' | 'quase'
   | 'penaltis' | 'penNosso' | 'penNossoNao' | 'penDeles' | 'penDelesNao' | 'penMinha' | 'penMeu' | 'penMeuNao'
-  | 'banco' | 'entrou' | 'golSobra' | 'contra' | 'golContra' | 'grito' | 'impedido';
+  | 'banco' | 'entrou' | 'golSobra' | 'contra' | 'golContra' | 'grito' | 'impedido' | 'embalo' | 'golEmbalo' | 'passeMeio' | 'dribleMeio' | 'erreiMeio';
 
 export interface Numeros { gols: number; assist: number; chutes: number; /** Chutes que o goleiro ou a trave salvaram. */ quase: number; passes: number; passesCertos: number; dribles: number; driblesCertos: number; /** Gols de falta e de pênalti. */ faltas: number; penaltis: number }
 
@@ -56,6 +56,8 @@ export interface Partida extends Entrada {
   erros: number;
   /** Perdeu a bola no último lance: o rival sai em velocidade. */
   contra: boolean;
+  /** Você ganhou o meio-campo no último lance: o time ataca no minuto seguinte. */
+  embalo?: boolean;
   /** O capitão já levantou o time. */
   gritou: boolean;
   /** -1 (nossa área) a 1 (área deles). */
@@ -104,9 +106,9 @@ export function novaPartida(o: Entrada): Partida {
 }
 
 const PESOS: Record<Posicao, Record<TipoChance, number>> = {
-  recuado: { rolando: 1.2, falta: 0.8, passe: 3, lancamento: 3, drible: 1.4, penalti: 0.1 },
-  meio: { rolando: 2.4, falta: 1.2, passe: 2.4, lancamento: 1.3, drible: 1.7, penalti: 0.16 },
-  avancado: { rolando: 4, falta: 1, passe: 1.4, lancamento: 0.4, drible: 2.3, penalti: 0.3 },
+  recuado: { rolando: 1.2, falta: 0.8, passe: 3, lancamento: 3, drible: 1.1, penalti: 0.1, passeMeio: 2.6, dribleMeio: 1.5 },
+  meio: { rolando: 2.4, falta: 1.2, passe: 2.4, lancamento: 1.3, drible: 1.7, penalti: 0.16, passeMeio: 1.7, dribleMeio: 1.3 },
+  avancado: { rolando: 4, falta: 1, passe: 1.4, lancamento: 0.4, drible: 2.3, penalti: 0.3, passeMeio: 0.7, dribleMeio: 0.7 },
 };
 function sortearTipo(p: Partida, rng: Rng): TipoChance {
   const antes = p.chances[p.chances.length - 1]?.tipo;
@@ -150,6 +152,13 @@ export function avancar(p0: Partida): Partida {
     p.contra = false;
     p.bola = -0.8;
     if (sorte < J.contra * J.exposicao[p.posicao] * lim(Math.exp((p.forcaDeles - p.forcaNossa) * 0.02), 0.6, 1.6)) { sofrer(p); linha('eles', 'golContra', true); } else linha('eles', 'contra');
+    return fechar(p, linha);
+  }
+  // Bola ganha no meio vira ataque do time, com ou sem você.
+  if (p.embalo) {
+    p.embalo = false;
+    p.bola = 0.85;
+    if (sorte < J.embalo * lim(Math.exp((p.forcaNossa - p.forcaDeles) * 0.02), 0.6, 1.6)) { p.nos++; p.bola = 0.95; p.momento = lim(p.momento + 10, -100, 100); linha('nos', 'golEmbalo', true); } else linha('nos', 'embalo');
     return fechar(p, linha);
   }
   if (sorte < r.deles) { sofrer(p); linha('eles', 'golDeles', true); return fechar(p, linha); }
@@ -220,7 +229,7 @@ export function aplicarLance(antes: Partida, etapas: readonly Etapa[]): Partida 
   // Cobrança da disputa decide a vaga, mas não conta como gol do jogo.
   if (p.disputa) { const gol = etapas.some((e) => e.tipo === 'chute' && e.gol); return anotar(p, 'nos', gol, gol ? 'penMeu' : 'penMeuNao', p.seed % 97); }
   const linha = (tipo: TipoLinha, gol = false) => p.linhas.push({ min: p.min, quem: 'eu', tipo, texto: textoNovo(p, tipo), ...(gol ? { gol } : {}) });
-  const tipo = antes.aberta === null ? null : antes.chances[antes.aberta]?.tipo;
+  const tipo = antes.aberta === null ? null : antes.chances[antes.aberta]?.tipo, meio = tipo === 'passeMeio' || tipo === 'dribleMeio';
   let m = 0, errou = false;
   etapas.forEach((e, i) => {
     const ultima = i === etapas.length - 1;
@@ -233,13 +242,13 @@ export function aplicarLance(antes: Partida, etapas: readonly Etapa[]): Partida 
       }
     } else if (e.tipo === 'passe') {
       p.eu.passes++;
-      if (e.ok) { p.eu.passesCertos++; m += 8; if (ultima) linha('bomPasse'); }
+      if (e.ok) { p.eu.passesCertos++; m += 8; if (meio) { p.embalo = true; linha('passeMeio'); } else if (ultima) linha('bomPasse'); }
       // Impedimento para o jogo: custa menos que perder a bola e não abre contra-ataque.
       else if (e.impedido) { errou = true; m -= 9; linha('impedido'); }
-      else { errou = true; m -= 18; p.contra = true; linha('errei'); }
+      else { errou = true; m -= meio ? 12 : 18; p.contra = true; linha(meio ? 'erreiMeio' : 'errei'); }
     } else if (e.tipo === 'drible') {
       p.eu.dribles++;
-      if (e.ok) { p.eu.driblesCertos++; m += 7; if (ultima) linha('bomDrible'); } else { errou = true; m -= 18; p.contra = true; linha('errei'); }
+      if (e.ok) { p.eu.driblesCertos++; m += 7; if (meio) { p.embalo = true; linha('dribleMeio'); } else if (ultima) linha('bomDrible'); } else { errou = true; m -= meio ? 12 : 18; p.contra = true; linha(meio ? 'erreiMeio' : 'errei'); }
     } else if (e.tipo === 'sobra') {
       if (e.gol) { p.nos++; m += 10; linha('golSobra', true); } else linha('quase');
     } else if (e.gol) { p.eu.assist++; p.nos++; m += 14; linha('minhaAssist', true); } else linha('bomPasse');
@@ -301,6 +310,8 @@ export function situacaoDaChance(p: Partida, velocidade: number): Situacao {
   const sintonia = lim((p.elenco - 60) / 40, -1, 1) + (c.alivio ? 0.5 : 0);
   const base = { nivelTime: p.forcaNossa + sintonia * 4, capitao: p.capitao };
   switch (c.tipo) {
+    case 'passeMeio': return { ...criarPasseMeio(c.seed, nivel, base.nivelTime), ...base };
+    case 'dribleMeio': return { ...criarDribleMeio(c.seed, nivel), ...base };
     case 'passe': case 'lancamento': {
       const s = criarPasse(c.tipo, c.seed, nivel, base.nivelTime);
       // Companheiro que confia em você se desmarca melhor.

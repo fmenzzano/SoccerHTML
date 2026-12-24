@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { PELES } from '../scene/palco';
-import { clubeBase } from '../data/clubes';
+import { artigo, clubeBase, type ClubeBase } from '../data/clubes';
 import { ehCraque, nomeCraque } from '../data/craques';
 import { CHUTEIRAS } from '../data/chuteiras';
 import { NOME_ATRIBUTO, NOME_ESTILO, NOME_PESO, dinheiro, textoLinha, textoNoticia } from '../data/textos';
@@ -11,8 +11,7 @@ import { PAISES, divisao, paisDe } from '../data/europa';
 import { DATAS_LIB, FASES_LIB, GRUPOS, VAGAS_LIB, campeaoLib, grupoDe, hojeNaLiberta, tabelaGrupo, vivoNaLib } from '../core/liberta';
 import { estrangeiro } from '../data/mundo';
 import { FASES, campanha, datasCopa, campeao, chaveDe, soma, type Confronto } from '../core/copa';
-import { type Disputa, energiaNoFim, minutosPorLance, situacaoDaChance, type Partida as TPartida, type Posicao, type Postura } from '../core/partida';
-import type { Situacao } from '../core/tipos';
+import { type Disputa, energiaNoFim, minutosPorLance, situacaoDaChance, type Posicao, type Postura } from '../core/partida';
 import { Escudo } from './Escudo';
 import { Icone } from './Icone';
 import { Situacoes } from './Situacoes';
@@ -24,6 +23,9 @@ import { Atividade, Bens, Estrelas, MOTIVO, NovasConquistas, Semana, Trofeus, Tr
 import { Barra, Conta, Cresce, Falta, Folego } from './Barras';
 import { CartaoPasso, Historico, Jornada, Perfil } from './Jornada';
 import { Paises } from './Paises';
+import { Campinho } from './Campinho';
+import { ATE_A_REDE } from './jogada';
+import { CORES_CABELO } from '../data/aparencia';
 import { Compra } from './Compra';
 import { Visual } from './Visual';
 import { Luxos } from './Atleta';
@@ -287,43 +289,6 @@ function Chuteiras() {
 
 // ---------- Partida ----------
 
-const FORM = [[4, 32], [20, 12], [18, 27], [18, 41], [20, 54], [38, 20], [36, 34], [40, 48], [56, 14], [60, 33], [56, 52]] as const;
-const MEU_X: Record<Posicao, number> = { recuado: 32, meio: 46, avancado: 60 };
-/** Metros da cena para o campinho: atacamos para a direita. */
-const noMapa = (q: { x: number; z: number }): [number, number] => [98 - q.z * 0.914, 32 + q.x * 0.88];
-function Campinho({ p, sit, c1, c2, r1, r2 }: { p: TPartida; sit: Situacao | null; c1: string; c2: string; r1: string; r2: string }) {
-  // Os dois times acompanham a bola; quando ela chega em você, cada um vai para onde estará na cena.
-  const bola: [number, number] = sit ? noMapa(sit.bola) : [50 + p.bola * 44, 32 + Math.sin(p.min * 2.4 + p.seed % 7) * 22];
-  const base = (fx: number, fy: number, i: number, lado: 1 | -1): [number, number] => {
-    const m = Math.sin(p.min * 1.7 + i * 2.3 + lado) * 2.5;
-    const b = sit ? 0.55 : p.bola, bx = i === 0 ? fx : Math.min(94, fx + 8 + b * lado * 18 + m), by = fy + (i ? (bola[1] - 32) * 0.22 + m : 0);
-    return [lado > 0 ? bx : 100 - bx, by];
-  };
-  const nosso = (i: number): [number, number] => {
-    const k = sit?.companheiros && i >= 8 ? sit.companheiros[i - 8] : undefined;
-    return k ? noMapa(k) : base(FORM[i]![0], FORM[i]![1], i, 1);
-  };
-  const deles = (i: number): [number, number] => {
-    if (sit && i === 0) return noMapa(sit.goleiro);
-    const d = sit?.defensores[i - 1];
-    return d ? noMapa(d) : base(FORM[i]![0], FORM[i]![1], i, -1);
-  };
-  const eu: [number, number] = sit ? [bola[0] - 2.6, bola[1]] : base(MEU_X[p.posicao] - 8, 34, 6, 1);
-  const em = ([x, y]: [number, number]) => ({ transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)` });
-  return (
-    <svg className="campinho" viewBox="0 0 100 64" aria-hidden="true">
-      <g className="mapa" style={sit ? { transform: 'scale(1.55)', transformOrigin: `${bola[0]}px ${bola[1]}px` } : undefined}>
-        <rect x="-60" y="-60" width="220" height="184" fill="#2f8f4e" />{[0, 2, 4, 6, 8].map((i) => <rect key={i} x={i * 10} width="10" height="64" fill="#2a8347" />)}
-        <path d="M50 2V62M2 2H98V62H2ZM2 14.3H17V49.7H2M98 14.3H83V49.7H98M50 23a9 9 0 1 0 .01 0M98 28.8H99.5V35.2H98" fill="none" stroke="#fff6e0" strokeOpacity=".6" strokeWidth=".6" />
-        {FORM.map((_, i) => i !== 6 && <circle key={`a${i}`} r="2" fill={c1} stroke={r1} strokeWidth=".8" style={em(nosso(i))} />)}
-        {FORM.map((_, i) => <circle key={`b${i}`} r="2" fill={c2} stroke={r2} strokeWidth=".8" style={em(deles(i))} />)}
-        {p.min < p.entra ? <circle r="2" fill={c1} stroke={r1} strokeWidth=".8" style={em(eu)} /> : <g className="eu-mapa" style={em(eu)}><circle r="3.6" fill={c1} stroke="#101a2b" strokeWidth=".6" /><path d="M0-3.3L1-1.1 3.3-.9 1.6.7 2.1 3 0 1.8-2.1 3-1.6.7-3.3-.9-1-1.1Z" fill="#ffc91f" stroke="#101a2b" strokeWidth=".5" strokeLinejoin="round" /></g>}
-        <circle r="1.4" fill="#fff" stroke="#101a2b" strokeWidth=".6" style={em(bola)} />
-      </g>
-    </svg>
-  );
-}
-
 /** Barra que pende para quem está melhor no jogo. */
 function Momento({ v }: { v: number }) {
   const n = v > 45 ? 'Só dá nós' : v > 15 ? 'Estamos melhor' : v < -45 ? 'Pressão deles' : v < -15 ? 'Eles estão melhor' : 'Jogo equilibrado';
@@ -338,11 +303,30 @@ function Penaltis({ d, nos, eles }: { d: Disputa; nos: string; eles: string }) {
 
 const POSICOES: [Posicao, string, string][] = [['recuado', 'Recuado', 'mais passe'], ['meio', 'Meio', 'equilíbrio'], ['avancado', 'Avançado', 'mais chute']];
 const POSTURAS: [Postura, string, string][] = [['poupar', 'Poupar', 'menos lances'], ['normal', 'Normal', 'equilíbrio'], ['tudo', 'Dar tudo', 'mais lances']];
+/** Fim de jogo: o botão se enche em 3,5 s e segue sozinho. Tocar vai na hora. */
+function Contagem() {
+  useEffect(() => { const t = setTimeout(C.terminar, 3500); return () => clearTimeout(t); }, []);
+  return <button className="principal contagem" onClick={C.terminar}><i aria-hidden="true" /><span>Ver resultado</span></button>;
+}
+
+/** Vinheta do gol: cobre o campinho com a cor de quem marcou, e o número vira. */
+function GolNaTv({ lados, de, nosso, quem }: { lados: readonly (readonly [ClubeBase, number])[]; de: ClubeBase; nosso: boolean; quem: string }) {
+  return (
+    <div className={`gol-tv ${nosso ? 'nosso' : 'deles'}`} role="status" style={{ '--c1': de.c1, '--c2': de.c2 } as CSSProperties}>
+      <i /><i /><div><strong>{nosso ? 'GOOOL!' : `Gol d${artigo(de.nome)} ${de.nome}`}</strong>
+        <p>{lados.map(([k, n], i) => <span key={k.id} className={i ? 'dir' : ''}><Escudo id={k.id} tam={58} />{k === de ? <b className="troca"><s>{n - 1}</s><u>{n}</u></b> : <b>{n}</b>}</span>)}</p><em>{quem}</em></div>
+    </div>
+  );
+}
+
 export function Partida() {
-  const c = useMinha(), rapido = C.useCarreira((s) => s.rapido), p = c?.partida;
+  const chegou = useRef(C.atual()?.partida?.min ?? 0);
+  const c = useMinha(), rapido = C.useCarreira((s) => s.rapido), calmo = L.useLoja((s) => s.salvo.opcoes.reduzir), p = c?.partida;
   const aberta = p?.aberta ?? null, min = p?.min ?? 0, fim = p?.fim ?? true, ultima = p?.linhas[p.linhas.length - 1];
-  const gol = !!ultima?.gol && ultima.min === min, frase = ultima?.min === min, d = p?.disputa, batidos = d ? d.nos.length + d.eles.length : -1;
-  const [abertura, setAbertura] = useState(min === 0);
+  const gol = p?.linhas.slice(-2).find((l) => l.min === min && (l.tipo === 'golNosso' || l.tipo === 'golEmbalo' || l.tipo === 'golDeles' || l.tipo === 'golContra')), frase = ultima?.min === min, d = p?.disputa, batidos = d ? d.nos.length + d.eles.length : -1;
+  const [abertura, setAbertura] = useState(min === 0), ritmo = rapido ? 1.9 : 1;
+  // O placar e a narração esperam a bola bater na rede. Quem volta para a tela já viu esse minuto.
+  const [viu, setViu] = useState(min), suspense = !!gol && viu !== min, festa = !!gol && !suspense && viu > 0 && chegou.current !== min;
   useEffect(() => {
     if (!abertura) return;
     const t = setTimeout(() => setAbertura(false), 2300);
@@ -351,27 +335,34 @@ export function Partida() {
   useEffect(() => {
     if (fim || abertura) return;
     // Para em cada frase o tempo de ler; corre quando nada acontece.
-    const t = setTimeout(aberta !== null ? C.abrirChance : C.minuto, aberta !== null ? 1500 : (batidos >= 0 ? 1300 : gol ? 2000 : frase ? 1350 : 260) / (rapido ? 2.6 : 1));
+    const t = setTimeout(aberta !== null ? C.abrirChance : C.minuto, aberta !== null ? 1500 : batidos >= 0 ? 1300 / (rapido ? 2.6 : 1) : gol ? (ATE_A_REDE + 3000) / ritmo : (frase ? 1350 : 260) / (rapido ? 2.6 : 1));
     return () => clearTimeout(t);
-  }, [min, aberta, fim, rapido, gol, frase, abertura, batidos]);
+  }, [min, aberta, fim, rapido, ritmo, gol, frase, abertura, batidos]);
+  useEffect(() => {
+    if (!gol || viu === min) return;
+    const t = setTimeout(() => { setViu(min); C.somDoGol(gol.quem === 'nos'); }, ATE_A_REDE / ritmo);
+    return () => clearTimeout(t);
+  }, [gol, viu, min, ritmo]);
   // Mesmo lance que a cena vai abrir: o que se vê de cima é o que se joga.
   const sit = useMemo(() => (c && p && p.aberta !== null ? situacaoDaChance(p, K.emCampo(c, p.energia).velocidade) : null), [c, p]);
   if (!c || !p) return null;
   const { rival } = K.proximoJogo(c), eu = clubeBase(c.clube), el = clubeBase(rival.id), k = K.meuClube(c), [c2, r2] = C.coresRival(eu, el);
   const v = { eu: c.nome, nos: eu.nome, eles: el.nome, colega: nomeCraque(k.craque), rival: nomeCraque(rival.craque) };
-  const lados = p.mandante ? [[eu, p.nos], [el, p.eles]] as const : [[el, p.eles], [eu, p.nos]] as const;
+  const nosJa = p.nos - (suspense && gol.quem === 'nos' ? 1 : 0), elesJa = p.eles - (suspense && gol.quem === 'eles' ? 1 : 0);
+  const lados = p.mandante ? [[eu, nosJa], [el, elesJa]] as const : [[el, elesJa], [eu, nosJa]] as const, virou = festa ? (gol.quem === 'nos' ? eu : el) : null, linhas = suspense ? p.linhas.slice(0, p.linhas.indexOf(gol)) : p.linhas, acabou = p.fim && !suspense;
   return (
     <div className="partida">
       {abertura && <button className="abertura" onClick={() => setAbertura(false)} aria-label="Começar o jogo">{lados.map(([k], i) => <span key={k.id} style={{ background: k.c1, borderColor: k.c2 }} className={i ? 'dir' : 'esq'}><Escudo id={k.id} tam={104} /><b>{k.nome}</b></span>)}<i>x</i><em>{nomeDoJogo(c)}</em></button>}
-      <header><div className="placar-tv"><Escudo id={lados[0][0].id} tam={34} /><b>{lados[0][0].sigla}</b><strong>{lados[0][1]}</strong><i>{p.fim ? 'Fim' : d ? 'Pên.' : `${p.min}'`}</i><strong>{lados[1][1]}</strong><b>{lados[1][0].sigla}</b><Escudo id={lados[1][0].id} tam={34} /></div>{d ? <Penaltis d={d} nos={eu.sigla} eles={el.sigla} /> : <Momento v={p.momento} />}</header>
-      <div className="campo"><Campinho p={p} sit={sit} c1={eu.c1} r1={eu.c2} c2={c2} r2={r2} />{aberta !== null && <div className="sua-vez" role="status">É com você!</div>}
-        {!p.fim && aberta === null && <button className="acelerar" aria-pressed={rapido} aria-label="Acelerar narração" onClick={C.alternarRapido}>{rapido ? '1x' : '2x'}</button>}</div>
-      <ol className="narracao" aria-live="polite">{[...p.linhas].reverse().map((l, i) => (
-        <li key={p.linhas.length - i} className={`${l.quem} ${l.gol ? 'gol-linha' : ''}`}><i>{l.tipo.startsWith('pen') ? '●' : `${l.min}'`}</i>{textoLinha(l.tipo, l.texto, { ...v, time: l.quem === 'nos' ? eu.nome : el.nome, nome: l.quem === 'nos' ? v.colega : v.rival })}</li>))}</ol>
+      <header><div className="placar-tv"><Escudo id={lados[0][0].id} tam={34} /><b>{lados[0][0].sigla}</b><strong key={`a${lados[0][1]}`} className={virou === lados[0][0] ? 'vira' : ''}>{lados[0][1]}</strong><i>{acabou ? 'Fim' : d ? 'Pên.' : `${p.min}'`}</i><strong key={`b${lados[1][1]}`} className={virou === lados[1][0] ? 'vira' : ''}>{lados[1][1]}</strong><b>{lados[1][0].sigla}</b><Escudo id={lados[1][0].id} tam={34} /></div>{d ? <Penaltis d={d} nos={eu.sigla} eles={el.sigla} /> : <Momento v={p.momento} />}</header>
+      <div className="campo"><Campinho p={p} sit={sit} c1={eu.c1} r1={eu.c2} c2={c2} r2={r2} pele={c.pele} cabelo={CORES_CABELO[c.aparencia.cor]![1]} rapido={rapido} calmo={calmo} />
+        {virou && <GolNaTv lados={lados} de={virou} nosso={virou === eu} quem={virou === eu ? v.colega : v.rival} />}{aberta !== null && <div className="sua-vez" role="status">É com você!</div>}
+        {!p.fim && aberta === null && !gol && <button className="acelerar" aria-pressed={rapido} aria-label="Acelerar narração" onClick={C.alternarRapido}>{rapido ? '1x' : '2x'}</button>}</div>
+      <ol className="narracao" aria-live="polite">{linhas.slice(-14).reverse().map((l, i) => (
+        <li key={linhas.length - i} className={`${l.quem} ${l.gol ? 'gol-linha' : ''}`}><i>{l.tipo.startsWith('pen') ? '●' : `${l.min}'`}</i>{textoLinha(l.tipo, l.texto, { ...v, time: l.quem === 'nos' ? eu.nome : el.nome, nome: l.quem === 'nos' ? v.colega : v.rival })}</li>))}</ol>
       <Aviso />
       <footer>
         {p.min < p.entra ? <p className="no-banco">No banco. Você entra aos {p.entra} minutos.</p> : <Folego v={p.energia} fim={energiaNoFim(p)} ritmo={p.postura === 'poupar' ? 1 : p.postura === 'normal' ? 2 : 3} cada={minutosPorLance(p)} />}
-        {p.fim ? <button className="principal" onClick={C.terminar}>Ver resultado</button> : d ? <p className="no-banco">Cinco cobranças para cada lado. A terceira é sua.</p> : <>
+        {acabou ? <Contagem /> : d ? <p className="no-banco">Cinco cobranças para cada lado. A terceira é sua.</p> : <>
           <div className="grupo tres" role="group" aria-label="Posição em campo">{POSICOES.map(([q, n, d]) => <button key={q} aria-pressed={p.posicao === q} onClick={() => C.posicao(q)}><b>{n}</b><small>{d}</small></button>)}</div>
           <div className="grupo tres" role="group" aria-label="Esforço">{POSTURAS.map(([q, n, d]) => <button key={q} aria-pressed={p.postura === q} onClick={() => C.postura(q)}><b>{n}</b><small>{d}</small></button>)}</div>
           {p.capitao && <button className="secundario grito" disabled={p.gritou || aberta !== null || p.min < p.entra} onClick={C.levantar}><b>{p.gritou ? 'Time ligado' : 'Levantar o time'}</b></button>}</>}

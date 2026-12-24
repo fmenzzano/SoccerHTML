@@ -33,6 +33,14 @@ export function criarPasse(tipo: 'passe' | 'lancamento', seed: number, nivel: nu
   return { tipo, seed, bola: { x, z, vx: 0, vz: 0 }, goleiro: { nivel, x: g.x, z: g.z }, defensores: def, vento: 0, temAnel: false, companheiros: comp, nivelTime };
 }
 
+/** No meio-campo: três marcadores entre você e quem pode receber. O passe certo solta o ataque. */
+export function criarPasseMeio(seed: number, nivel: number, nivelTime: number): Situacao {
+  const rng = new Rng(derivar(seed, 23)), s = criarPasse('passe', seed, nivel, nivelTime);
+  const x = rng.entre(-14, 14), z = rng.entre(45, 51), dx = x - s.bola.x, dz = z - s.bola.z, g = posicaoBase(x, z, 2);
+  const leva = <P extends { x: number; z: number }>(q: P): P => ({ ...q, x: q.x + dx, z: q.z + dz });
+  return { ...s, meio: true, bola: { ...s.bola, x, z }, goleiro: { nivel, x: g.x, z: g.z }, companheiros: s.companheiros!.map(leva), defensores: s.defensores.map(leva) };
+}
+
 /** O capitão aponta: o companheiro escolhido arranca para o gol a partir de onde está. */
 export function mandarCorrer(s: Situacao, i: number, t: number): Situacao {
   const m = s.companheiros![i]!, q = companheiroEm(m, t), d = Math.hypot(q.x, q.z), v = T.passe.velArrancada;
@@ -46,7 +54,7 @@ export function companheiroEm(c: Companheiro, t: number): { x: number; z: number
 
 /** Linha de impedimento (z): o penúltimo adversário ou a bola, o que estiver mais perto do gol. Null no escanteio. */
 export function linhaImpedimento(s: Situacao): number | null {
-  if (s.escanteio || !s.companheiros) return null;
+  if (s.escanteio || s.meio || !s.companheiros) return null;
   const z = [s.goleiro.z, ...s.defensores.map((d) => d.z)].sort((a, b) => a - b);
   return Math.min(s.bola.z, z[1] ?? s.bola.z);
 }
@@ -163,6 +171,7 @@ export function simularPasse(s: Situacao, a: Atributos, c: Comando, grav?: Grava
   if (!ok) return { ...VAZIO, destaques: [], desfecho: 'interceptado', causa: saiu ? 'Forte demais, saiu do campo' : 'O zagueiro chegou antes', comando: c, duracao, continua: null };
   // Vale a posição na hora do toque, e só de quem recebe.
   if (impedido(s, dono.i, c.tempoJogo)) return { ...VAZIO, destaques: [], desfecho: 'impedido', causa: 'Ele passou da linha antes do passe', comando: c, duracao: duracao + 0.25, continua: null };
+  if (s.meio) return { ...VAZIO, destaques: [], desfecho: 'recebido', causa: '', comando: c, duracao, continua: null };
   if (s.tabela) {
     // Ele devolve de primeira no espaço: chute de frente, com um marcador atrasado do lado livre do corpo.
     const x = lim(p0.x * 0.5 + bx * 0.2, -5, 5), z = lim(p0.z - 9.5, 12, 17), g = posicaoBase(x, z, 1.1);
