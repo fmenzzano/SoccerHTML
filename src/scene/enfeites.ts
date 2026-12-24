@@ -82,7 +82,7 @@ export class Enfeites {
     for (const g of [this.cabeca, this.corpo, ...this.bracos]) { g.matrixAutoUpdate = false; g.visible = false; }
   }
 
-  vestir(a: Aparencia | null, camisa = '#ffffff', pele = '#8f5a38'): void {
+  vestir(a: Aparencia | null, camisa = '#ffffff', pele = '#8f5a38', soVolume = false): void {
     this.vestido = !!a;
     if (!a) { this.esconder(); return; }
     const cor = CORES_CABELO[a.cor]![1];
@@ -90,7 +90,7 @@ export class Enfeites {
     const usa = new Set<string>([a.corte, a.barba, a.cabeca, a.brinco, a.camisa, a.manga, a.pulso]);
     // A bandana amassa o cabelo alto: por baixo dela fica só o que sai pelos lados.
     const solto = a.cabeca !== 'bandana' || ['black', 'dreads', 'longo', 'mullet', 'rabo', 'trancas'].includes(a.corte);
-    for (const [k, x] of this.pecas) x.visible = usa.has(k) && (solto || k !== a.corte);
+    for (const [k, x] of this.pecas) x.visible = usa.has(k) && (solto || k !== a.corte) && !(soVolume && (x as THREE.Mesh).material === this.raspado);
     // Faixa por cima do black power precisa dar a volta nele.
     const black = a.corte === 'black', volume = black ? 1.25 : a.corte === 'cacheado' ? 1.13 : a.corte === 'dreads' ? 1.1 : a.corte === 'trancas' ? 1.03 : 1;
     for (const [k, x] of this.pecas) if (k === 'faixa' || k === 'jesus' || k === 'bandana' || k === 'tiara') { const b = black && k === 'bandana'; x.scale.set(b ? 1.38 : volume, b ? 1.53 : 1, b ? 1.38 : volume); x.position.z = black ? 0.03 : 0; }
