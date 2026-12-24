@@ -90,10 +90,12 @@ export class Enfeites {
     const usa = new Set<string>([a.corte, a.barba, a.cabeca, a.brinco, a.camisa, a.manga, a.pulso]);
     // A bandana amassa o cabelo alto: por baixo dela fica só o que sai pelos lados.
     const solto = a.cabeca !== 'bandana' || ['black', 'dreads', 'longo', 'mullet', 'rabo', 'trancas'].includes(a.corte);
-    for (const [k, x] of this.pecas) x.visible = usa.has(k) && (solto || k !== a.corte) && !(soVolume && (x as THREE.Mesh).material === this.raspado);
+    for (const [k, x] of this.pecas) x.visible = usa.has(k) && (solto || k !== a.corte) && !(soVolume && ((x as THREE.Mesh).material === this.raspado || ['degrade', 'lado', 'topete', 'cascao'].includes(k)));
     // Faixa por cima do black power precisa dar a volta nele.
     const black = a.corte === 'black', volume = black ? 1.25 : a.corte === 'cacheado' ? 1.13 : a.corte === 'dreads' ? 1.1 : a.corte === 'trancas' ? 1.03 : 1;
     for (const [k, x] of this.pecas) if (k === 'faixa' || k === 'jesus' || k === 'bandana' || k === 'tiara') { const b = black && k === 'bandana'; x.scale.set(b ? 1.38 : volume, b ? 1.53 : 1, b ? 1.38 : volume); x.position.z = black ? 0.03 : 0; }
+    // A cabeça do atleta novo é mais estreita e funda que a bola do boneco simples: cada peça encosta nela.
+    if (soVolume) for (const [k, x] of this.pecas) { const [l, f] = k === 'faixa' || k === 'jesus' || k === 'tiara' ? [0.865, 0.89] : k === 'argola' || k === 'cruz' || k === 'brilhante' ? [0.9, 1] : [0.89, 0.92], aba = CABECA.has(k); x.scale.set(aba ? x.scale.x * l : l, x.scale.y, aba ? x.scale.z * f : f); }
   }
   esconder(): void { for (const g of [this.cabeca, this.corpo, ...this.bracos]) g.visible = false; }
   posicionar(cabeca: THREE.Matrix4 | null, corpo?: THREE.Matrix4): void {
@@ -104,7 +106,7 @@ export class Enfeites {
   /** `k`: lado x 2, mais 1 no antebraço. */
   braco(k: number, m: THREE.Matrix4): void { if (this.vestido) { this.bracos[k]!.matrix.copy(m); this.bracos[k]!.visible = true; } }
 }
-const COR = new THREE.Color();
+const COR = new THREE.Color(), CABECA = new Set(['faixa', 'jesus', 'tiara', 'bandana']);
 
 /** Texto na testa e na nuca, porque a câmera do chute fica atrás. */
 function letreiro(texto: string): THREE.CanvasTexture {

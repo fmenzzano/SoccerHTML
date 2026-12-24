@@ -1,20 +1,20 @@
 /**
- * Gera `public/atleta.bin`: corpo do atleta novo (superfície contínua, com peso nos ossos) e movimentos
+ * Gera `src/assets/atleta.bin`: corpo do atleta novo (superfície contínua, com peso nos ossos) e movimentos
  * de gente real, da base da Carnegie Mellon (mocap.cs.cmu.edu), convertidos para o nosso esqueleto.
  * Uso: npx tsx scripts/atleta.ts <pasta com os .bvh>. Os arquivos estão em github.com/una-dinosauria/cmu-mocap.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Quaternion, Vector3, Euler, MathUtils } from 'three';
-import { CENTRO_CABECA, DESCANSO, OSSOS, PAI, PARTES, type Cabecalho, type Clipe, type ParteCorpo } from '../src/scene/ossos';
+import { CENTRO_CABECA, DESCANSO, ESCALA_CABECA, OSSOS, PAI, PARTES, type Cabecalho, type Clipe, type ParteCorpo } from '../src/scene/ossos';
 
 type V = [number, number, number];
 type Sdf = (x: number, y: number, z: number) => number;
-const { hypot, abs, max, min, sin, cos } = Math;
+const { hypot, abs, max, min, sin } = Math;
 const ss = (a: number, b: number, v: number) => { const t = max(0, min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const uniao = (a: number, b: number, k: number) => { const h = max(k - abs(a - b), 0) / k; return min(a, b) - h * h * k * 0.25; };
-/** Raio das barras de roupa: acompanha o tamanho da malha, para a borda sair lisa. */
-let BARRA = 0.014;
+/** Barra de roupa: canto vivo, e os vértices encostam nele (ver `cortes`). */
+const BARRA = 0.003;
 const corta = (a: number, b: number, k: number) => -uniao(-a, -b, k);
 /** Osso arredondado que muda de grossura. */
 const cone = (x: number, y: number, z: number, a: V, b: V, r1: number, r2: number) => {
@@ -35,46 +35,49 @@ const ao = (x: number, y: number, z: number, a: V, d: V) => (x - a[0]) * d[0] + 
 // ---------- Corpo ----------
 
 /** Altura, meia largura, meia profundidade, desvio para trás. */
-const TRONCO = [[0.8, 0.168, 0.122, 0.006], [0.9, 0.164, 0.122, 0.006], [1.0, 0.152, 0.11, 0.002], [1.1, 0.15, 0.106, -0.002], [1.22, 0.168, 0.118, 0.002], [1.33, 0.184, 0.127, 0.006], [1.41, 0.17, 0.108, 0.014], [1.47, 0.1, 0.078, 0.016], [1.53, 0.066, 0.066, 0.012], [1.6, 0.05, 0.05, 0.01]];
+const TRONCO = [[0.8, 0.156, 0.11, 0.006], [0.9, 0.154, 0.113, 0.008], [1.0, 0.142, 0.102, 0.003], [1.1, 0.141, 0.1, -0.002], [1.22, 0.163, 0.114, 0.002], [1.33, 0.182, 0.124, 0.006], [1.41, 0.166, 0.106, 0.014], [1.455, 0.122, 0.086, 0.016], [1.5, 0.078, 0.07, 0.014], [1.6, 0.05, 0.05, 0.01]];
 const tronco: Sdf = (x, y, z) => { const a = curva(TRONCO, y, 1), b = curva(TRONCO, y, 2), c = z - curva(TRONCO, y, 3), q = (abs(x / a) ** 2.35 + abs(c / b) ** 2.35) ** (1 / 2.35); return (q - 1) * min(a, b) * 0.92; };
 const MANGA = 0.172;
-const manga: Sdf = (x, y, z) => { const p = ao(x, y, z, OMBRO, DB), d = cone(x, y, z, [0.155, 1.405, 0.012], entre(OMBRO, COTOVELO, 0.9), 0.071, 0.081); return corta(d, p - MANGA, BARRA); };
-const pregas = (x: number, y: number, z: number) => 0.0032 * sin(y * 58 + abs(x) * 34 + z * 22) * ss(1.34, 1.12, y) + 0.0026 * sin(abs(x) * 70 - y * 48 + z * 30) * ss(0.1, 0.2, abs(x)) * ss(1.16, 1.3, y);
-const quadrilCalcao: Sdf = (x, y, z) => { const X = abs(x), a = entre(COXA, JOELHO, 0.02), b = entre(COXA, JOELHO, 0.72); return uniao(uniao(tronco(x, y, z) - 0.006, ovo(X, y, z, [0.07, 0.9, 0.04], [0.098, 0.095, 0.094]), 0.05), cone(X, y, z, a, [b[0] + 0.01, b[1], b[2]], 0.09, 0.103), 0.05); };
+const mangaInteira: Sdf = (x, y, z) => uniao(cone(x, y, z, [0.176, 1.402, 0.013], entre(OMBRO, COTOVELO, 0.95), 0.066, 0.08), ovo(x, y, z, [0.186, 1.385, 0.01], [0.058, 0.07, 0.066]), 0.04);
+const pManga: Sdf = (x, y, z) => ao(abs(x), y, z, OMBRO, DB) - MANGA;
+const manga: Sdf = (x, y, z) => corta(mangaInteira(x, y, z), pManga(x, y, z), BARRA);
+const pGola: Sdf = (_x, y, z) => y - 1.505 + 0.24 * max(0, -z);
+const pregas = (x: number, y: number, z: number) => 0.0014 * sin(y * 46 + abs(x) * 30 + z * 20) * ss(1.34, 1.12, y);
+const quadrilCalcao: Sdf = (x, y, z) => { const X = abs(x), a = entre(COXA, JOELHO, 0.02), b = entre(COXA, JOELHO, 0.72); return uniao(uniao(tronco(x, y, z) - 0.006, ovo(X, y, z, [0.066, 0.9, 0.036], [0.09, 0.09, 0.086]), 0.05), cone(X, y, z, a, [b[0] + 0.008, b[1], b[2]], 0.083, 0.098), 0.05); };
 const camisa = (barra: number, solta: number): Sdf => (x, y, z) => {
-  const X = abs(x), folga = 0.006 + solta * ss(1.2, 0.92, y);
-  let d = uniao(solta ? min(tronco(x, y, z) - folga, quadrilCalcao(x, y, z) - 0.013) : tronco(x, y, z) - folga, cone(X, y, z, [0.02, 1.425, 0.014], [0.158, 1.412, 0.014], 0.058, 0.068), 0.05);
-  d = uniao(d, manga(X, y, z), 0.045) + pregas(x, y, z);
-  d = corta(d, barra + 0.012 * cos(x * 14) * (solta ? 1 : 0) - y, BARRA);
-  // Decote.
-  return corta(d, y - 1.505 + 0.24 * max(0, -z) , 0.01);
+  const X = abs(x), folga = 0.006 + solta * ss(1.3, 1.06, y);
+  let d = uniao(solta > 0.015 ? uniao(tronco(x, y, z) - folga, quadrilCalcao(x, y, z) - 0.007 + ss(0.93, 1.02, y) * 0.03, 0.05) : tronco(x, y, z) - folga, cone(X, y, z, [0.02, 1.44, 0.014], [0.15, 1.4, 0.014], 0.048, 0.056), 0.05);
+  d = uniao(d, manga(X, y, z), 0.04) + pregas(x, y, z);
+  return corta(corta(d, barra - y, BARRA), pGola(x, y, z), BARRA);
 };
-const gola: Sdf = (x, y, z) => { const Y = y - 1.497 + 0.24 * max(0, -z + 0.012), a = 0.071, b = 0.068, q = hypot(x / a, (z - 0.013) / b); return hypot((q - 1) * a, Y * 0.8) - 0.0125; };
+const COMPRIDO = 0.262, pCalcao: Sdf = (x, y, z) => ao(abs(x), y, z, COXA, DC) - COMPRIDO;
+const pernaCalcao: Sdf = (x, y, z) => { const a = entre(COXA, JOELHO, 0.02), b = entre(COXA, JOELHO, 0.72); return cone(abs(x), y, z, a, [b[0] + 0.008, b[1], b[2]], 0.083, 0.098) + 0.002 * sin(y * 26 + Math.atan2(z, abs(x) - 0.1) * 3); };
 const calcao: Sdf = (x, y, z) => {
-  const X = abs(x), a = entre(COXA, JOELHO, 0.02), b = entre(COXA, JOELHO, 0.72), p = ao(X, y, z, COXA, DC);
-  let perna = cone(X, y, z, a, [b[0] + 0.01, b[1], b[2]], 0.09, 0.103) + 0.0035 * sin(y * 26 + Math.atan2(z, X - 0.1) * 3);
-  perna = corta(perna, p - 0.255, BARRA);
-  const cos_ = corta(corta(tronco(x, y, z) - 0.006, y - 1.012, 0.02), 0.845 - y, 0.05);
-  return uniao(uniao(cos_, ovo(X, y, z, [0.07, 0.9, 0.04], [0.098, 0.095, 0.094]), 0.05), perna, 0.05);
+  const X = abs(x), cos_ = corta(corta(tronco(x, y, z) - 0.006, y - 1.012, 0.02), 0.845 - y, 0.05);
+  return uniao(uniao(cos_, ovo(X, y, z, [0.066, 0.9, 0.036], [0.09, 0.09, 0.086]), 0.05), corta(pernaCalcao(x, y, z), pCalcao(x, y, z), BARRA), 0.05);
 };
-const pernaNua: Sdf = (x, y, z) => { const X = abs(x); let d = cone(X, y, z, entre(COXA, JOELHO, 0.46), JOELHO, 0.074, 0.057); d = uniao(d, ovo(X, y, z, [0.1, 0.67, -0.02], [0.062, 0.12, 0.058]), 0.05); d = uniao(d, ovo(X, y, z, [JOELHO[0], JOELHO[1] + 0.006, -0.034], [0.041, 0.047, 0.032]), 0.03); return uniao(d, cone(X, y, z, JOELHO, entre(JOELHO, TORNOZELO, 0.3), 0.053, 0.05), 0.03); };
+const pernaNua: Sdf = (x, y, z) => { const X = abs(x); let d = cone(X, y, z, entre(COXA, JOELHO, 0.46), JOELHO, 0.074, 0.057); d = uniao(d, ovo(X, y, z, [0.1, 0.67, -0.02], [0.062, 0.12, 0.058]), 0.05); d = uniao(d, ovo(X, y, z, [JOELHO[0], JOELHO[1] + 0.006, -0.034], [0.041, 0.047, 0.032]), 0.03);
+  // Músculos da coxa: a gota de dentro do joelho e o lado de fora.
+  d = uniao(d, ovo(X, y, z, [0.083, 0.56, -0.03], [0.026, 0.045, 0.026]), 0.022); d = uniao(d, ovo(X, y, z, [0.142, 0.64, -0.008], [0.03, 0.09, 0.044]), 0.03); return uniao(d, cone(X, y, z, JOELHO, entre(JOELHO, TORNOZELO, 0.3), 0.053, 0.05), 0.03); };
 const TOPO_MEIA = 0.437;
-const meia: Sdf = (x, y, z) => {
+const meiaInteira: Sdf = (x, y, z) => {
   const X = abs(x); let d = cone(X, y, z, entre(JOELHO, TORNOZELO, 0.06), entre(JOELHO, TORNOZELO, 0.98), 0.059, 0.041);
   d = uniao(d, ovo(X, y, z, [0.111, 0.34, 0.03], [0.052, 0.115, 0.05]), 0.045); d = uniao(d, ovo(X, y, z, [0.111, 0.3, -0.018], [0.043, 0.16, 0.042]), 0.03);
-  d = min(d, max(hypot(X - 0.1095, z + 0.002) - 0.0655, abs(y - TOPO_MEIA + 0.02) - 0.012) - 0.003);
-  return corta(d, y - TOPO_MEIA, 0.008);
+  d = uniao(d, ovo(X, y, z, [0.094, 0.335, 0.034], [0.034, 0.08, 0.038]), 0.025) - 0.003 * ss(TOPO_MEIA - 0.05, TOPO_MEIA - 0.02, y);
+  return d;
 };
+const meia: Sdf = (x, y, z) => corta(meiaInteira(x, y, z), y - TOPO_MEIA, BARRA);
 const pe: Sdf = (x, y, z) => {
   const X = abs(x) - 0.116; let d = ovo(X, y, z, [0, 0.05, 0.028], [0.04, 0.05, 0.052]);
   d = uniao(d, ovo(X, y, z, [0.003, 0.043, -0.05], [0.043, 0.041, 0.085]), 0.04); d = uniao(d, ovo(X, y, z, [0.004, 0.035, -0.125], [0.047, 0.032, 0.062]), 0.04);
   return corta(uniao(d, cone(X, y, z, [0, 0.07, 0.02], [0, 0.125, 0.014], 0.044, 0.046), 0.03), y - 0.128 + 0.35 * max(0, z - 0.02), 0.008);
 };
-const chuteira: Sdf = (x, y, z) => corta(pe(x, y, z), 0.02 - y, 0.006);
-const sola: Sdf = (x, y, z) => { let d = corta(corta(pe(x, y, z) - 0.004, y - 0.022, 0.006), 0.011 - y, 0.006); for (const [a, b] of [[0.026, 0.05], [-0.024, 0.05], [0.03, -0.09], [-0.024, -0.085], [0.024, -0.145], [-0.018, -0.14]] as const) d = min(d, cone(abs(x) - 0.118, y, z, [a, 0.004, b], [a, 0.014, b], 0.0075, 0.01)); return d; };
+const chuteira: Sdf = (x, y, z) => corta(pe(x, y, z) - 0.003, 0.004 - y, 0.008);
 const bracoNu: Sdf = (x, y, z) => {
   const X = abs(x); let d = cone(X, y, z, entre(OMBRO, COTOVELO, 0.4), COTOVELO, 0.05, 0.041);
-  d = uniao(d, ovo(X, y, z, [entre(OMBRO, COTOVELO, 0.62)[0], entre(OMBRO, COTOVELO, 0.62)[1], -0.004], [0.043, 0.06, 0.044]), 0.04);
+  // Bíceps na frente e tríceps atrás, deitados ao longo do braço.
+  const m = (t: number, dz: number): V => { const q = entre(OMBRO, COTOVELO, t); return [q[0], q[1], q[2] + dz]; };
+  d = uniao(d, cone(X, y, z, m(0.45, -0.013), m(0.74, -0.012), 0.04, 0.036), 0.03); d = uniao(d, cone(X, y, z, m(0.4, 0.016), m(0.7, 0.014), 0.038, 0.034), 0.025);
   d = uniao(d, cone(X, y, z, COTOVELO, entre(COTOVELO, PULSO, 0.36), 0.04, 0.045), 0.03);
   return uniao(d, cone(X, y, z, entre(COTOVELO, PULSO, 0.36), PULSO, 0.043, 0.027), 0.03);
 };
@@ -85,7 +88,7 @@ const mao: Sdf = (x, y, z) => {
   [-0.034, -0.0115, 0.0115, 0.032].forEach((s, i) => { const c = [0.052, 0.06, 0.057, 0.046][i]!; const m = q(0.08 + c * 0.45, s, 0.012), f = q(0.08 + c * 0.75, s, 0.036); d = uniao(d, uniao(cone(X, y, z, q(0.07, s), m, 0.0125, 0.0118), cone(X, y, z, m, f, 0.0118, 0.0105), 0.006), 0.009); });
   return uniao(d, uniao(cone(X, y, z, q(0.018, -0.022), q(0.052, -0.05, 0.012), 0.017, 0.0135), cone(X, y, z, q(0.052, -0.05, 0.012), q(0.08, -0.052, 0.026), 0.0135, 0.0115), 0.008), 0.014);
 };
-const C = CENTRO_CABECA as unknown as V, MENOR = 0.93;
+const C = CENTRO_CABECA as unknown as V, MENOR = ESCALA_CABECA;
 const cabeca: Sdf = (x, y, z) => uniao(cranio(x / MENOR, C[1] + (y - C[1]) / MENOR, C[2] + (z - C[2]) / MENOR) * MENOR, uniao(cone(x, y, z, [0, 1.44, 0.016], [0, 1.6, 0.012], 0.062, 0.056), cone(abs(x), y, z, [0.012, 1.45, 0.02], [0.046, 1.6, 0.022], 0.03, 0.026), 0.03), 0.03);
 const cranio: Sdf = (x, y, z) => {
   const X = abs(x), c = C; let d = ovo(x, y, z, [0, c[1] + 0.012, c[2] + 0.006], [0.128, 0.142, 0.138]);
@@ -98,28 +101,31 @@ const cranio: Sdf = (x, y, z) => {
   return d;
 };
 
-interface Peca { nome: ParteCorpo; f: Sdf; caixa: [V, V]; passo: number; dobra: boolean; faixa(x: number, y: number, z: number): number }
+interface Peca { nome: ParteCorpo; f: Sdf; caixa: [V, V]; passo: number; dobra: boolean; faixa(x: number, y: number, z: number): number; /** Planos em que o pano termina, e o pano sem o corte. */ cortes?: [plano: Sdf, inteiro: Sdf][] }
 const nada = () => 1;
+const naManga = (x: number, y: number) => abs(x) > 0.2 && y > 1.15;
+const roupa = (nome: ParteCorpo, barra: number, solta: number): Peca => {
+  const f = camisa(barra, solta), semBarra = camisa(-9, solta), reta: Sdf = (x, y, z) => (y < barra + 0.03 ? semBarra(x, y, z) : 1);
+  return { nome, f, caixa: [[-0.38, barra - 0.05, -0.2], [0.38, 1.56, 0.2]], passo: 0.0125, dobra: false, faixa: (x, y, z) => (naManga(x, y) ? -pManga(x, y, z) : y - barra),
+    cortes: [[(_x, y) => barra - y, reta], [(x, y, z) => (naManga(x, y) ? pManga(x, y, z) : 1), (x, y, z) => mangaInteira(abs(x), y, z)], [pGola, (x, y, z) => tronco(x, y, z) - 0.006]] };
+};
 const PECAS: Peca[] = [
   { nome: 'pele', f: (x, y, z) => min(bracoNu(x, y, z), pernaNua(x, y, z)), caixa: [[0, 0.36, -0.13], [0.55, 1.38, 0.13]], passo: 0.0125, dobra: true, faixa: nada },
   { nome: 'cabeca', f: cabeca, caixa: [[-0.18, 1.44, -0.22], [0.18, 1.85, 0.18]], passo: 0.0105, dobra: false, faixa: nada },
   { nome: 'mao', f: mao, caixa: [[0.4, 0.82, -0.11], [0.66, 1.07, 0.08]], passo: 0.0068, dobra: true, faixa: nada },
-  { nome: 'camisa', f: camisa(0.852, 0.02), caixa: [[-0.38, 0.8, -0.2], [0.38, 1.56, 0.2]], passo: 0.0125, dobra: false, faixa: (x, y, z) => (abs(x) > 0.2 ? MANGA - ao(abs(x), y, z, OMBRO, DB) : 1) },
-  { nome: 'camisaDentro', f: camisa(0.965, 0.012), caixa: [[-0.38, 0.9, -0.2], [0.38, 1.56, 0.2]], passo: 0.0125, dobra: false, faixa: (x, y, z) => (abs(x) > 0.2 ? MANGA - ao(abs(x), y, z, OMBRO, DB) : 1) },
-  { nome: 'gola', f: gola, caixa: [[-0.11, 1.44, -0.1], [0.11, 1.54, 0.12]], passo: 0.0085, dobra: false, faixa: nada },
-  { nome: 'calcao', f: calcao, caixa: [[-0.27, 0.6, -0.2], [0.27, 1.05, 0.22]], passo: 0.0125, dobra: false, faixa: (x, y, z) => 0.255 - ao(abs(x), y, z, COXA, DC) },
-  { nome: 'meia', f: meia, caixa: [[0.03, 0.05, -0.1], [0.2, 0.47, 0.12]], passo: 0.0105, dobra: true, faixa: (_x, y) => TOPO_MEIA - y },
-  { nome: 'chuteira', f: chuteira, caixa: [[0.05, 0, -0.22], [0.19, 0.16, 0.11]], passo: 0.0085, dobra: true, faixa: nada },
-  { nome: 'sola', f: sola, caixa: [[0.05, -0.02, -0.22], [0.19, 0.05, 0.11]], passo: 0.0075, dobra: true, faixa: nada },
+  roupa('camisa', 0.862, 0.026), roupa('camisaDentro', 0.965, 0.012),
+  { nome: 'calcao', f: calcao, caixa: [[-0.27, 0.6, -0.2], [0.27, 1.05, 0.22]], passo: 0.0125, dobra: false, faixa: (x, y, z) => -pCalcao(x, y, z), cortes: [[pCalcao, pernaCalcao]] },
+  { nome: 'meia', f: meia, caixa: [[0.03, 0.05, -0.1], [0.2, 0.47, 0.12]], passo: 0.0105, dobra: true, faixa: (_x, y) => TOPO_MEIA - y, cortes: [[(_x, y) => y - TOPO_MEIA, meiaInteira]] },
+  { nome: 'chuteira', f: chuteira, caixa: [[0.05, -0.03, -0.22], [0.19, 0.16, 0.11]], passo: 0.0085, dobra: true, faixa: nada },
 ];
 const todo: Sdf = (x, y, z) => min(PECAS[0]!.f(x, y, z), cabeca(x, y, z), mao(x, y, z), PECAS[4]!.f(x, y, z), calcao(x, y, z), meia(x, y, z), chuteira(x, y, z));
 
 /** Redes de superfície: uma malha lisa a partir da função de distância. */
-function malhar(q: Peca, passo: number): { pos: V[]; tri: number[] } {
+function malhar(q: Peca, passo: number): { pos: V[]; tri: number[]; nor: (V | null)[] } {
   const [a, b] = q.caixa, n = [0, 1, 2].map((i) => Math.ceil((b[i]! - a[i]!) / passo) + 2) as V, id = (i: number, j: number, k: number) => i + n[0] * (j + n[1] * k);
   const d = new Float32Array(n[0] * n[1] * n[2]), o = a.map((v) => v - passo * 0.5) as V;
   for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) d[id(i, j, k)] = q.f(o[0] + i * passo, o[1] + j * passo, o[2] + k * passo);
-  const pos: V[] = [], tri: number[] = [], qual = new Int32Array(d.length).fill(-1);
+  const pos: V[] = [], nor: (V | null)[] = [], tri: number[] = [], qual = new Int32Array(d.length).fill(-1);
   for (let k = 0; k < n[2] - 1; k++) for (let j = 0; j < n[1] - 1; j++) for (let i = 0; i < n[0] - 1; i++) {
     let s = 0; const c: V = [0, 0, 0];
     for (let e = 0; e < 12; e++) {
@@ -133,7 +139,16 @@ function malhar(q: Peca, passo: number): { pos: V[]; tri: number[] } {
     const p: V = [o[0] + (i + c[0] / s) * passo, o[1] + (j + c[1] / s) * passo, o[2] + (k + c[2] / s) * passo];
     // Encosta o vértice na superfície de verdade.
     for (let x = 0; x < 2; x++) { const g = normal(q.f, p), f = max(-passo * 0.4, min(passo * 0.4, q.f(...p))); for (let y = 0; y < 3; y++) p[y as 0] -= g[y]! * f; }
-    pos.push(p);
+    // Perto da barra, vai para cima dela: a borda da roupa sai reta em vez de serrilhada.
+    let nb: V | null = null;
+    for (const [plano, inteiro] of q.cortes ?? []) {
+      if (abs(plano(...p)) > passo * 0.7) continue;
+      const cola = () => { const g = normal(plano, p), v = plano(...p); for (let y = 0; y < 3; y++) p[y as 0] -= g[y]! * v; return g; };
+      let g = cola(); if (abs(inteiro(...p)) > passo * 0.8) continue;
+      for (let x = 0; x < 4; x++) { const h = normal(inteiro, p), e = h[0] * g[0] + h[1] * g[1] + h[2] * g[2], t = h.map((v, y) => v - g[y]! * e), l = max(0.2, t[0]! ** 2 + t[1]! ** 2 + t[2]! ** 2), v = max(-passo, min(passo, inteiro(...p))) / l; for (let y = 0; y < 3; y++) p[y as 0] -= t[y]! * v; g = cola(); }
+      nb = normal(inteiro, p);
+    }
+    pos.push(p); nor.push(nb);
   }
   const quad = (a: number, b: number, c: number, e: number, vira: boolean) => { if (min(a, b, c, e) < 0) return; if (vira) tri.push(a, c, b, a, e, c); else tri.push(a, b, c, a, c, e); };
   for (let k = 1; k < n[2] - 1; k++) for (let j = 1; j < n[1] - 1; j++) for (let i = 1; i < n[0] - 1; i++) {
@@ -142,7 +157,7 @@ function malhar(q: Peca, passo: number): { pos: V[]; tri: number[] } {
     if (s !== d[id(i, j + 1, k)]! < 0) quad(qual[id(i - 1, j, k - 1)]!, qual[id(i - 1, j, k)]!, qual[id(i, j, k)]!, qual[id(i, j, k - 1)]!, !s);
     if (s !== d[id(i, j, k + 1)]! < 0) quad(qual[id(i - 1, j - 1, k)]!, qual[id(i, j - 1, k)]!, qual[id(i, j, k)]!, qual[id(i - 1, j, k)]!, !s);
   }
-  return { pos, tri };
+  return { pos, tri, nor };
 }
 function normal(f: Sdf, [x, y, z]: V, e = 0.0015): V { const a = f(x + e, y, z) - f(x - e, y, z), b = f(x, y + e, z) - f(x, y - e, z), c = f(x, y, z + e) - f(x, y, z - e), l = hypot(a, b, c) || 1; return [a / l, b / l, c / l]; }
 
@@ -151,12 +166,12 @@ function pesos(nome: ParteCorpo, x: number, y: number, z: number): [number, numb
   const w = new Array<number>(OSSOS.length).fill(0), X = abs(x), dir = x > 0, o = (n: string) => OSSOS.indexOf((n + (dir ? 'D' : 'E')) as never);
   const poe = (i: number, v: number) => { w[i]! += v; };
   if (nome === 'mao') { const p = ss(-0.03, 0.02, ao(X, y, z, PULSO, DA)); poe(o('mao'), p); poe(o('ante'), 1 - p); }
-  else if (nome === 'chuteira' || nome === 'sola' || nome === 'meia' || (nome === 'pele' && X < 0.24 && y < 0.88)) { const j = ss(0.555, 0.445, y), t = ss(0.135, 0.075, y) * (nome === 'meia' || nome === 'pele' ? 1 : 0) + (nome === 'chuteira' ? ss(0.15, 0.1, y) : nome === 'sola' ? 1 : 0); poe(o('coxa'), 1 - j); poe(o('canela'), j * (1 - t)); poe(o('pe'), j * t); }
+  else if (nome === 'chuteira' || nome === 'meia' || (nome === 'pele' && X < 0.24 && y < 0.88)) { const j = ss(0.555, 0.445, y), t = ss(0.135, 0.075, y) * (nome === 'meia' || nome === 'pele' ? 1 : 0) + (nome === 'chuteira' ? ss(0.15, 0.1, y) : 0); poe(o('coxa'), 1 - j); poe(o('canela'), j * (1 - t)); poe(o('pe'), j * t); }
   else if (nome === 'pele') { const c = ss(-0.05, 0.05, ao(X, y, z, COTOVELO, versor(OMBRO, PULSO))); poe(o('braco'), 1 - c); poe(o('ante'), c); }
   else if (nome === 'cabeca') { const c = ss(1.495, 1.575, y + z * 0.3); poe(3, 1 - c); poe(4, c); }
-  else if (nome === 'calcao') { const u = ss(0.985, 0.8, y), s = ss(-0.05, 0.05, x); poe(0, 1 - u); poe(16, u * s); poe(13, u * (1 - s)); }
+  else if (nome === 'calcao') { const u = ss(0.985, 0.8, y), g = 0.004 + 0.046 * ss(0.8, 0.87, y), s = ss(-g, g, x); poe(0, 1 - u); poe(16, u * s); poe(13, u * (1 - s)); }
   else {
-    const f1 = ss(0.99, 1.13, y), f2 = ss(1.14, 1.3, y), f3 = nome === 'gola' ? 0.35 : ss(1.47, 1.56, y) * 0.6, barra = ss(0.985, 0.8, y), lado = ss(-0.05, 0.05, x);
+    const f1 = ss(0.99, 1.13, y), f2 = ss(1.14, 1.3, y), f3 = ss(1.47, 1.56, y) * 0.6, barra = ss(0.985, 0.8, y), lado = ss(-0.05, 0.05, x);
     const p = ao(X, y, z, OMBRO, DB), fora = (X - OMBRO[0]) * DB[1] - (y - OMBRO[1]) * DB[0], a = ss(-0.055, 0.075, p) * ss(0.115, 0.19, X) * (1 - ss(0.066, 0.105, fora)), c = ss(0.04, 0.15, X) * ss(1.28, 1.4, y);
     const t = (1 - a) * (1 - c * 0.8);
     poe(o('braco'), a); poe(o('clavicula'), (1 - a) * c * 0.8);
@@ -173,18 +188,20 @@ const grava = (a: ArrayBufferView) => { const b = new Uint8Array(a.buffer, a.byt
 function nivel(fator: number): Cabecalho['niveis'][number] {
   const P: number[] = [], N: number[] = [], B: number[] = [], W: number[] = [], E: number[] = [], I: number[] = [], partes: Cabecalho['niveis'][number]['partes'] = [];
   for (const q of PECAS) {
-    BARRA = q.passo * fator * 1.5; const m = malhar(q, q.passo * fator), v0 = P.length / 3, i0 = I.length;
+    const m = malhar(q, q.passo * fator), v0 = P.length / 3, i0 = I.length;
     const poe = (espelha: boolean) => {
       const base = P.length / 3;
-      for (const p of m.pos) {
-        const n = normal(q.f, p); let luz = 0;
+      for (const [iv, p] of m.pos.entries()) {
+        const n = m.nor[iv] ?? normal(q.f, p); let luz = 0;
         for (const [d, k] of [[0.012, 0.3], [0.03, 0.3], [0.06, 0.25], [0.11, 0.15]] as const) luz += k * max(0, 1 - max(0, todo(p[0] + n[0] * d, p[1] + n[1] * d, p[2] + n[2] * d)) / d);
         const s = espelha ? -1 : 1, x = p[0] * s, w = pesos(q.nome, x, p[1], p[2]);
         P.push(...[x, p[1], p[2]].map((v) => Math.round(v * 16000))); N.push(...[n[0] * s, n[1], n[2]].map((v) => Math.round(v * 127)), 0);
         let resto = 255; for (let i = 0; i < 4; i++) { B.push(w[i]?.[0] ?? 0); const v = i === 0 ? 0 : Math.round((w[i]?.[1] ?? 0) * 255); W.push(v); resto -= v; } W[W.length - 4] = resto;
         E.push(PARTES.indexOf(q.nome), Math.round(max(0, min(1, q.faixa(...p) / 0.1)) * 255), Math.round((1 - 0.72 * min(1, luz)) * 255), (q.nome === 'calcao' && p[1] > 0.862) || (q.nome === 'cabeca' && p[1] < 1.505) ? 1 : 0);
       }
-      for (let i = 0; i < m.tri.length; i += 3) I.push(base + m.tri[i]!, base + m.tri[i + (espelha ? 2 : 1)]!, base + m.tri[i + (espelha ? 1 : 2)]!);
+      // Os panos ficam abertos embaixo, como roupa: sem a tampa que o corte deixa.
+      const tampa = (k: number) => !!q.cortes && E[(base + m.tri[k]!) * 4 + 1] === 0;
+      for (let i = 0; i < m.tri.length; i += 3) if (!(tampa(i) && tampa(i + 1) && tampa(i + 2))) I.push(base + m.tri[i]!, base + m.tri[i + (espelha ? 2 : 1)]!, base + m.tri[i + (espelha ? 1 : 2)]!);
     };
     poe(false); if (q.dobra) poe(true);
     partes.push({ nome: q.nome, v0, v: P.length / 3 - v0, i0, i: I.length - i0 });
@@ -291,9 +308,9 @@ function calmo(nome: string, arq: string, dura: number): void {
   const mx = r.reduce((s, x) => s + x.raiz.x, 0) / r.length, mz = r.reduce((s, x) => s + x.raiz.z, 0) / r.length; r.forEach((x) => { x.raiz.x -= mx; x.raiz.z -= mz; }); pisar(r); guardar(nome, r, 0, 0, 30);
 }
 
-const niveis = [nivel(1.6), nivel(2.5)];
+const niveis = [nivel(1.4), nivel(2.2), nivel(3)];
 ciclo('corrida', '09_01', 12, 148); ciclo('trote', '16_35', 12, 162);
 chute('chute', '11_01', 1.1, 0.9); trecho('corte', '16_49', 12, 127); calmo('parado', '77_02', 3);
 const cab = new TextEncoder().encode(JSON.stringify({ niveis, clipes } satisfies Cabecalho)), folga = (4 - (cab.length % 4)) % 4, saida = new Uint8Array(4 + cab.length + folga + tam);
 new DataView(saida.buffer).setUint32(0, cab.length, true); saida.set(cab, 4); let onde = 4 + cab.length + folga; for (const p of pedacos) { saida.set(p, onde); onde += p.length; }
-writeFileSync('public/atleta.bin', saida); console.log('atleta.bin', Math.round(saida.length / 1024), 'KB');
+writeFileSync('src/assets/atleta.bin', saida); console.log('atleta.bin', Math.round(saida.length / 1024), 'KB');
