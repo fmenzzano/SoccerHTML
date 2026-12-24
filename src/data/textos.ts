@@ -1,0 +1,51 @@
+import type { Noticia } from '../core/carreira';
+import type { TipoLinha } from '../core/partida';
+
+/** {eu} jogador, {nos} e {eles} clubes, {colega} e {rival} goleadores de cada lado. */
+const LINHAS: Record<TipoLinha, string[]> = {
+  inicio: ['Bola rolando! {nos} e {eles} em campo.'],
+  posse: ['{time} toca de lado, sem pressa.', 'Bola presa no meio-campo.', '{time} procura espaço pela esquerda.', 'Lateral cobrado curto por {time}.', '{time} troca passes e irrita a torcida.'],
+  ataque: ['{time} acelera pela ponta.', 'Escanteio para {time}.', '{nome} recebe nas costas do volante.', '{time} sobe em bloco.', 'Contra-ataque de {time}!'],
+  perigo: ['{nome} bate cruzado e assusta!', 'Uh! A bola de {nome} passa raspando.', '{time} acerta o travessão!', 'Bate-rebate na área, e a zaga tira na linha!'],
+  defesa: ['Defesaça no chute de {nome}!', '{nome} cabeceia, o goleiro voa e espalma.', '{nome} finaliza fraco, nas mãos do goleiro.', 'Zagueiro se joga na bola e salva.'],
+  golNosso: ['GOL! {colega} aparece na área e marca!', 'GOL! {colega} chuta de fora e acerta o canto!', 'GOL! De cabeça, {colega}, no escanteio!', 'GOL! {colega} aproveita a sobra!'],
+  golDeles: ['Gol de {eles}. {rival} não perdoa.', 'Gol de {eles}. A zaga parou e {rival} marcou.', 'Gol de {eles}, em cobrança de falta de {rival}.', 'Gol de {eles}. {rival} de cabeça.'],
+  intervalo: ['Intervalo. O técnico pede mais calma no último passe.', 'Fim do primeiro tempo. Água, conversa e volta.'],
+  fim: ['Apita o árbitro. Fim de jogo!'],
+  chance: ['A bola chega em {eu}!', '{eu} pede e recebe!', 'Sobrou para {eu}!', 'Olha {eu} com espaço!'],
+  meuGol: ['GOOOL! {eu} balança a rede!', 'GOL DE {eu}! A torcida grita o nome!', 'GOL! {eu} decide de novo!'],
+  minhaAssist: ['GOL! {eu} serviu e o companheiro guardou!', 'GOL! Metade é de {eu}, que passe!'],
+  errei: ['{eu} perde a chance.', 'Não foi dessa vez, {eu}.', '{eu} lamenta com as mãos na cabeça.'],
+  quase: ['Quase! {eu} fica no detalhe.', 'Por pouco {eu} não marca!'],
+  bomPasse: ['Belo passe de {eu}, mas o companheiro desperdiça.', '{eu} deixou na cara do gol. Faltou capricho lá na frente.'],
+  bomDrible: ['{eu} deixa o marcador no chão!'],
+};
+export function textoLinha(tipo: TipoLinha, n: number, v: Record<string, string>): string {
+  const l = LINHAS[tipo];
+  return l[n % l.length]!.replace(/\{(\w+)\}/g, (_, k: string) => v[k] ?? '');
+}
+
+export function textoNoticia(n: Noticia, nome: string, clube: string, outro: string): { titulo: string; texto: string } {
+  switch (n.tipo) {
+    case 'chegada': return { titulo: `${clube} aposta em ${nome}`, texto: 'Aos 16 anos, o novato assina o primeiro contrato. O time briga para não cair.' };
+    case 'craque': return { titulo: n.n ? `${nome} acaba com o jogo` : `${nome} é o dono do meio`, texto: `Atuação de gala contra ${outro}. Já tem olheiro anotando o nome.` };
+    case 'bem': return { titulo: `${nome} vai bem contra ${outro}`, texto: 'O técnico elogiou no vestiário e quer sequência.' };
+    case 'mal': return { titulo: `Tarde apagada de ${nome}`, texto: `Quase nada deu certo contra ${outro}. A cobrança vem na próxima.` };
+    case 'aumentoSim': return { titulo: `${nome} renova com aumento`, texto: `A diretoria cedeu. O novo salário é de ${dinheiro(n.n ?? 0)} por jogo.` };
+    case 'aumentoNao': return { titulo: 'Diretoria nega aumento', texto: 'O presidente quer ver mais gols antes de abrir o cofre.' };
+    case 'saida': return { titulo: `${nome} pede para sair`, texto: 'O clube aceita ouvir propostas, e a torcida não gostou.' };
+    case 'transferencia': return { titulo: `${nome} é do ${clube}!`, texto: 'Camisa nova, cobrança maior. A estreia é na próxima rodada.' };
+    case 'temporada': return { titulo: 'Começa uma nova temporada', texto: `${clube} terminou a última em ${n.n}º lugar. Tudo zerado.` };
+    case 'treino': return { titulo: 'Treino extra até o sol cair', texto: `${nome} ficou depois da hora e ganhou ${n.n} ${n.n === 1 ? 'ponto' : 'pontos'} para evoluir.` };
+    default: return { titulo: `${nome} joga para o gasto`, texto: `Partida discreta contra ${outro}. Dá para mais.` };
+  }
+}
+
+export const dinheiro = (v: number) => `R$ ${Math.round(v).toLocaleString('pt-BR')}`;
+export const NOME_ATRIBUTO = { finalizacao: 'Finalização', forca: 'Força do chute', efeito: 'Curva', passe: 'Passe', drible: 'Drible', velocidade: 'Velocidade', mentalidade: 'Frieza' } as const;
+export const DICA_ATRIBUTO = {
+  finalizacao: 'O chute vai mais perto da mira', forca: 'Bola mais rápida', efeito: 'Mais curva no traço', passe: 'Passe e lançamento mais certos',
+  drible: 'Mais tempo para sair do bote', velocidade: 'Marcador mais longe de você', mentalidade: 'Treme menos na hora H',
+} as const;
+export const NOME_ESTILO = { matador: ['Matador', 'Chute e força'], garcom: ['Garçom', 'Passe e curva'], driblador: ['Driblador', 'Drible e velocidade'] } as const;
+export const NOME_PESO = { comum: '', importante: 'Jogo importante', decisivo: 'Jogo decisivo' } as const;

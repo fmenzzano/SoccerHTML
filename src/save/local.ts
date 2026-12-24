@@ -1,5 +1,6 @@
 import { openDB, type IDBPDatabase } from 'idb';
 import { APP } from '../config/app';
+import { carreiraValida, type Carreira } from '../core/carreira';
 
 export interface Marca { gol: boolean; pontos: number }
 export interface Salvo {
@@ -10,10 +11,13 @@ export interface Salvo {
   opcoes: { mudo: boolean; reduzir: boolean; maisTempo: boolean };
   /** Desafio em andamento: a seed refaz os dez lances. */
   desafio: { seed: number; marcas: Marca[] } | null;
+  carreira: Carreira | null;
+  /** Quando mudou pela última vez, em ms. Decide entre aparelho e nuvem. */
+  mudou: number;
 }
 
 export function salvoInicial(reduzir = false): Salvo {
-  return { schemaVersion: 1, jaJogou: false, recorde: 0, recordeGols: 0, opcoes: { mudo: false, reduzir, maisTempo: false }, desafio: null };
+  return { schemaVersion: 1, jaJogou: false, recorde: 0, recordeGols: 0, opcoes: { mudo: false, reduzir, maisTempo: false }, desafio: null, carreira: null, mudou: 0 };
 }
 
 /** Aceita só o que reconhece; dado estranho volta ao padrão em vez de quebrar. */
@@ -31,6 +35,8 @@ export function validar(x: unknown, padrao = salvoInicial()): Salvo {
     recordeGols: num(s.recordeGols),
     opcoes: { ...padrao.opcoes, ...(s.opcoes ?? {}) },
     desafio: ok ? d : null,
+    carreira: carreiraValida(s.carreira),
+    mudou: num(s.mudou),
   };
 }
 

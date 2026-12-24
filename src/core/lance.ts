@@ -26,7 +26,7 @@ export function bolaEm(s: Situacao, t: number): { x: number; z: number } {
 
 /** O marcador corre em direção à bola e para a um passo dela. */
 export function defensorEm(s: Situacao, d: Defensor, t: number): { x: number; z: number } {
-  if (d.tipo === 'barreira') return { x: d.x, z: d.z };
+  if (d.tipo !== 'marcador') return { x: d.x, z: d.z };
   const b = bolaEm(s, Math.max(0, t));
   const dx = b.x - d.x, dz = b.z - d.z;
   const dist = Math.hypot(dx, dz);
@@ -86,7 +86,8 @@ export function lancar(b: Bola, a: Atributos, c: Comando, alvoX: number, alvoY: 
   }
   b.wx = 0; b.wz = 0;
   // Traço aberto para a direita: rotação que faz a bola voltar para a esquerda.
-  b.wy = c.efeito * porAtributo(T.chute.rotacaoMax, a.efeito);
+  const trivela = (a.pe === 'direito' && c.efeito < 0) || (a.pe === 'esquerdo' && c.efeito > 0);
+  b.wy = c.efeito * porAtributo(T.chute.rotacaoMax, a.efeito) * (trivela ? T.chute.trivela : 1);
   const v = T.chute.velFraca + (porAtributo(T.chute.velForte, a.forca) - T.chute.velFraca) * c.forca;
   resolverChute(b, alvoX, Math.max(RAIO_BOLA + 0.02, alvoY), v, T.chute.elevacaoMaxGraus);
 }
@@ -100,6 +101,7 @@ export function simular(s: Situacao, a: Atributos, c: Comando, grav?: Gravacao):
   const p0 = bolaEm(s, c.tempoJogo);
   const b = novaBola(p0.x, RAIO_BOLA, p0.z);
   const gol = novoGoleiro(s.goleiro.nivel, s.goleiro.x, s.goleiro.z, rng);
+  gol.palpite = s.palpite ?? null;
   if (s.tipo === 'falta') gol.reage += T.goleiro.visaoBarreira;
 
   const sigma = sigmaChute(s, a, c);
@@ -200,7 +202,7 @@ export function simular(s: Situacao, a: Atributos, c: Comando, grav?: Gravacao):
     if (v0 > 29) destaques.push('bomba');
     if (Math.abs(c.efeito) > 0.55) destaques.push('curva');
   }
-  const vivo = !dentro && !fora && !gol.segurou && s.tipo !== 'rebote' &&
+  const vivo = !dentro && !fora && !gol.segurou && s.tipo !== 'rebote' && s.tipo !== 'penalti' &&
     b.z > 3 && b.z < 17 && Math.abs(b.x) < 8 && dist > 6;
   return {
     desfecho,

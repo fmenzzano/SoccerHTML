@@ -3,18 +3,25 @@ export interface Atributos {
   forca: number;
   efeito: number;
   mentalidade: number;
+  passe?: number;
+  drible?: number;
+  velocidade?: number;
+  /** Pé bom: o efeito de fora do pé (trivela) sai mais fraco. */
+  pe?: 'direito' | 'esquerdo';
 }
 
-export type TipoCenario = 'parada' | 'rolando' | 'falta' | 'rebote';
+export type TipoCenario = 'parada' | 'rolando' | 'falta' | 'rebote' | 'penalti' | 'passe' | 'lancamento' | 'drible';
 export type Contato = 'perfeito' | 'bom' | 'ruim';
 
 export interface Defensor {
-  tipo: 'barreira' | 'marcador';
+  tipo: 'barreira' | 'marcador' | 'zaga';
   x: number; z: number;
   altura: number;
   /** Momento do pulo após o chute, em segundos. */
   pulo: number;
 }
+
+export interface Companheiro { x: number; z: number; vx: number; vz: number; numero: number }
 
 export interface Situacao {
   tipo: TipoCenario;
@@ -25,6 +32,14 @@ export interface Situacao {
   /** Aceleração lateral, m/s². */
   vento: number;
   temAnel: boolean;
+  /** Passe e lançamento: quem pode receber. */
+  companheiros?: Companheiro[];
+  /** Nível de quem recebe e finaliza. */
+  nivelTime?: number;
+  /** Pênalti: canto que o goleiro escolheu. */
+  palpite?: { x: number; y: number };
+  /** Drible: para onde o marcador dá o bote, e quando (tempo real). */
+  bote?: { lado: 1 | -1; quando: number };
 }
 
 export interface Comando {
@@ -40,7 +55,7 @@ export interface Comando {
   tempoJogo: number;
 }
 
-export type Desfecho = 'gol' | 'encaixe' | 'espalmada' | 'trave' | 'fora' | 'bloqueio' | 'desarme';
+export type Desfecho = 'gol' | 'encaixe' | 'espalmada' | 'trave' | 'fora' | 'bloqueio' | 'desarme' | 'interceptado' | 'recebido';
 
 export type TipoEvento = 'trave' | 'rede' | 'encaixe' | 'espalmada' | 'frango' | 'corpo' | 'bloqueio' | 'quique' | 'gol' | 'fora';
 export interface Evento { t: number; tipo: TipoEvento; x: number; y: number; z: number; forca: number }
@@ -59,4 +74,13 @@ export interface Resultado {
   /** Sobra para um segundo chute. */
   rebote: { x: number; z: number; goleiroX: number; goleiroZ: number } | null;
   duracao: number;
+  /** Passe certo: o lance do companheiro, já com o chute dele decidido. */
+  continua?: { sit: Situacao; atr: Atributos; comando: Comando } | null;
 }
+
+/** O que conta para a partida em um lance, na ordem em que aconteceu. */
+export type Etapa =
+  | { tipo: 'chute'; gol: boolean; destaques: Destaque[]; quase: boolean }
+  | { tipo: 'passe'; ok: boolean }
+  | { tipo: 'drible'; ok: boolean }
+  | { tipo: 'companheiro'; gol: boolean };
