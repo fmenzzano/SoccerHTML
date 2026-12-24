@@ -1,37 +1,54 @@
+import { T } from '../config/tuning';
 import { criarSituacao } from './cenarios';
 import { criarDrible, criarPenalti } from './drible';
-import { lambda, poisson } from './liga';
+import { simular } from './lance';
+import { lambda } from './liga';
 import { criarPasse } from './passe';
 import { Rng, derivar } from './rng';
-import { simular } from './lance';
 import type { Etapa, Resultado, Situacao } from './tipos';
 
 export type Postura = 'poupar' | 'normal' | 'tudo';
+export type Posicao = 'recuado' | 'meio' | 'avancado';
 export type TipoChance = 'rolando' | 'falta' | 'passe' | 'lancamento' | 'drible' | 'penalti';
 export type Peso = 'comum' | 'importante' | 'decisivo';
 
-interface Chance { min: number; tipo: TipoChance; corte: number; seed: number }
-interface GolSim { min: number; nosso: boolean; corte: number }
+interface Chance { min: number; tipo: TipoChance; seed: number; /** Depois de dois erros seguidos a próxima vem mais limpa. */ alivio: boolean }
 export interface Linha { min: number; quem: 'nos' | 'eles' | 'neutro' | 'eu'; texto: number; tipo: TipoLinha; gol?: boolean }
-export type TipoLinha = 'inicio' | 'posse' | 'ataque' | 'perigo' | 'defesa' | 'golDeles' | 'golNosso' | 'intervalo' | 'fim' | 'chance' | 'meuGol' | 'minhaAssist' | 'errei' | 'bomPasse' | 'bomDrible' | 'quase';
+export type TipoLinha = 'inicio' | 'posse' | 'ataque' | 'perigo' | 'defesa' | 'golDeles' | 'golNosso' | 'intervalo' | 'fim' | 'chance' | 'meuGol' | 'minhaAssist' | 'errei' | 'bomPasse' | 'bomDrible' | 'quase'
+  | 'golSobra' | 'contra' | 'golContra' | 'grito';
 
-export interface Numeros { gols: number; assist: number; chutes: number; passes: number; passesCertos: number; dribles: number; driblesCertos: number }
-export interface Partida {
-  seed: number;
-  mandante: boolean;
+export interface Numeros { gols: number; assist: number; chutes: number; /** Chutes que o goleiro ou a trave salvaram. */ quase: number; passes: number; passesCertos: number; dribles: number; driblesCertos: number }
+
+/** O que você leva para o jogo. */
+export interface Entrada {
+  seed: number; mandante: boolean;
   forcaNossa: number; forcaDeles: number;
-  peso: Peso;
+  peso: Peso; energia: number;
   /** Jogador famoso é mais marcado. */
   marcacao: number;
+  /** Relação com o elenco, 0 a 100: mais bola e bola melhor. */
+  elenco: number;
+  /** Camisa 10 bate as faltas e os pênaltis. */
+  dez: boolean;
+  capitao: boolean;
+  posicao: Posicao;
+}
+export interface Partida extends Entrada {
   min: number;
   nos: number; eles: number;
   chances: Chance[];
-  gols: GolSim[];
+  /** Minuto em que a próxima bola chega em você. */
+  prox: number;
   linhas: Linha[];
   postura: Postura;
-  energia: number;
-  /** Embalo: jogar bem faz o time todo criar mais. */
-  embalo: number;
+  /** -100 a 100. Seus lances empurram; ele decide quem cria mais. */
+  momento: number;
+  /** Erros seguidos. */
+  erros: number;
+  /** Perdeu a bola no último lance: o rival sai em velocidade. */
+  contra: boolean;
+  /** O capitão já levantou o time. */
+  gritou: boolean;
   /** -1 (nossa área) a 1 (área deles). */
   bola: number;
   eu: Numeros;
@@ -40,36 +57,50 @@ export interface Partida {
   fim: boolean;
 }
 
-export function novaPartida(o: { seed: number; mandante: boolean; forcaNossa: number; forcaDeles: number; peso: Peso; energia: number; marcacao: number }): Partida {
+const lim = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+const J = T.jogo;
+
+/** Quantos lances cabem no jogo, no ritmo de agora. */
+function lancesPrevistos(p: Partida): number {
+  const n = J.lances * J.ritmo[p.postura] * (1 + p.momento * J.momentoLances) * (0.82 + p.elenco * 0.003) + (p.peso === 'comum' ? 0 : 0.7) + (p.posicao === 'meio' ? 0.4 : 0);
+  return lim(n, J.minimo, J.maximo);
+}
+const vao = (p: Partida, rng: Rng) => Math.max(5, Math.round((88 / lancesPrevistos(p)) * rng.entre(0.72, 1.28)));
+
+export function novaPartida(o: Entrada): Partida {
   const rng = new Rng(derivar(o.seed, 1));
-  const n = 7 + (o.peso === 'comum' ? 0 : 1);
-  const tipos: TipoChance[] = [];
-  // Garante variedade: sempre há chute, passe e drible; o resto é sorteado sem repetir em sequência.
-  const base: TipoChance[] = ['rolando', 'passe', 'drible', rng.next() < 0.5 ? 'lancamento' : 'falta'];
-  while (base.length < n) base.push(rng.escolher<TipoChance>(['rolando', 'passe', 'passe', 'lancamento', 'drible', 'falta']));
-  while (base.length) {
-    const i = rng.inteiro(0, base.length - 1), t = base[i]!;
-    if (t === tipos[tipos.length - 1] && base.some((x) => x !== t)) continue;
-    tipos.push(t); base.splice(i, 1);
-  }
-  if (rng.next() < 0.13) tipos[rng.inteiro(2, n - 1)] = 'penalti';
-  const vao = 84 / n;
-  const chances = tipos.map((tipo, i) => ({ min: Math.round(4 + vao * i + rng.entre(0, vao * 0.65)), tipo, corte: rng.next(), seed: derivar(o.seed, 100 + i) }));
-  const gols: GolSim[] = [];
-  // Sorteia candidatos a mais; o embalo e a postura decidem quais viram gol.
-  const cand = (l: number, nosso: boolean) => { const q = poisson(l * 2, rng); for (let i = 0; i < q; i++) gols.push({ min: rng.inteiro(3, 90), nosso, corte: rng.next() * 2 }); };
-  cand(lambda(o.forcaNossa, o.forcaDeles, o.mandante) * 0.2, true);
-  cand(lambda(o.forcaDeles, o.forcaNossa, !o.mandante) * 1.5, false);
-  gols.sort((a, b) => a.min - b.min);
-  return {
-    ...o, min: 0, nos: 0, eles: 0, chances, gols, postura: 'normal', embalo: 1, bola: 0, aberta: null, fim: false,
+  const p: Partida = {
+    ...o, min: 0, nos: 0, eles: 0, chances: [], prox: 0, postura: 'normal', momento: 0, erros: 0, contra: false, gritou: false, bola: 0, aberta: null, fim: false,
     linhas: [{ min: 0, quem: 'neutro', texto: rng.inteiro(0, 99), tipo: 'inicio' }],
-    eu: { gols: 0, assist: 0, chutes: 0, passes: 0, passesCertos: 0, dribles: 0, driblesCertos: 0 },
+    eu: { gols: 0, assist: 0, chutes: 0, quase: 0, passes: 0, passesCertos: 0, dribles: 0, driblesCertos: 0 },
   };
+  p.prox = rng.inteiro(4, 12);
+  return p;
 }
 
-const CORTE: Record<Postura, number> = { poupar: 0.5, normal: 0.8, tudo: 1 };
-const GASTO: Record<Postura, number> = { poupar: 0.13, normal: 0.25, tudo: 0.42 };
+const PESOS: Record<Posicao, Record<TipoChance, number>> = {
+  recuado: { rolando: 1.2, falta: 0.8, passe: 3, lancamento: 3, drible: 1.4, penalti: 0.1 },
+  meio: { rolando: 2.4, falta: 1.2, passe: 2.4, lancamento: 1.3, drible: 1.7, penalti: 0.16 },
+  avancado: { rolando: 4, falta: 1, passe: 1.4, lancamento: 0.4, drible: 2.3, penalti: 0.3 },
+};
+function sortearTipo(p: Partida, rng: Rng): TipoChance {
+  const antes = p.chances[p.chances.length - 1]?.tipo;
+  const w = Object.entries(PESOS[p.posicao]).map(([t, v]) => [t as TipoChance, t === antes ? v * 0.15 : (t === 'falta' || t === 'penalti') && p.dez ? v * 1.6 : v] as const);
+  let r = rng.next() * w.reduce((s, [, v]) => s + v, 0);
+  for (const [t, v] of w) { r -= v; if (r <= 0) return t; }
+  return 'rolando';
+}
+
+/** Na várzea o craque resolve; na elite, o tamanho do rival pesa mais. */
+const pesoMomento = (p: Partida) => lim(1.25 - (p.forcaDeles - 45) * 0.012, 0.75, 1.25);
+/** Gols esperados por minuto, sem contar os seus lances. */
+export function riscos(p: Partida): { nosso: number; deles: number } {
+  const m = p.momento * pesoMomento(p), pos = J.exposicao[p.posicao];
+  return {
+    nosso: (lambda(p.forcaNossa, p.forcaDeles, p.mandante) * J.golsTime * Math.exp(m * J.momentoNosso)) / 90,
+    deles: (lambda(p.forcaDeles, p.forcaNossa, !p.mandante) * J.golsRival * pos * Math.exp(-m * J.momentoDeles)) / 90,
+  };
+}
 
 /** Anda um minuto. Se abrir uma chance, `aberta` fica preenchida e o relógio espera. */
 export function avancar(p0: Partida): Partida {
@@ -77,17 +108,25 @@ export function avancar(p0: Partida): Partida {
   const p: Partida = { ...p0, min: p0.min + 1, linhas: p0.linhas };
   const rng = new Rng(derivar(p.seed, 1000 + p.min));
   const linha = (quem: Linha['quem'], tipo: TipoLinha, gol = false) => { p.linhas = [...p.linhas, { min: p.min, quem, tipo, texto: rng.inteiro(0, 99), ...(gol ? { gol } : {}) }]; };
-  p.energia = Math.max(0, p.energia - GASTO[p.postura]);
-  p.bola = Math.max(-0.9, Math.min(0.9, p.bola * 0.6 + rng.entre(-0.55, 0.55) + (p.forcaNossa - p.forcaDeles) * 0.004));
+  p.energia = Math.max(0, p.energia - J.gasto[p.postura] * J.esforco[p.posicao]);
+  p.momento *= 0.985;
+  p.bola = lim(p.bola * 0.6 + rng.entre(-0.55, 0.55) + (p.forcaNossa - p.forcaDeles) * 0.004 + p.momento * 0.002, -0.9, 0.9);
 
-  for (const g of p.gols) {
-    if (g.min !== p.min) continue;
-    if (g.nosso && g.corte < p.embalo) { p.nos++; p.bola = 0.95; linha('nos', 'golNosso', true); return fechar(p, linha); }
-    if (!g.nosso && g.corte < 1) { p.eles++; p.bola = -0.95; linha('eles', 'golDeles', true); return fechar(p, linha); }
+  const r = riscos(p), sorte = rng.next();
+  // Bola perdida vira contra-ataque no minuto seguinte: o gol sofrido tem motivo.
+  if (p.contra) {
+    p.contra = false;
+    p.bola = -0.8;
+    if (sorte < J.contra * J.exposicao[p.posicao] * lim(Math.exp((p.forcaDeles - p.forcaNossa) * 0.02), 0.6, 1.6)) { sofrer(p); linha('eles', 'golContra', true); } else linha('eles', 'contra');
+    return fechar(p, linha);
   }
-  const i = p.chances.findIndex((c) => c.min === p.min);
-  if (i >= 0 && p.chances[i]!.corte < CORTE[p.postura]) {
-    p.aberta = i; p.bola = p.chances[i]!.tipo === 'passe' || p.chances[i]!.tipo === 'lancamento' ? 0.35 : 0.75;
+  if (sorte < r.deles) { sofrer(p); linha('eles', 'golDeles', true); return fechar(p, linha); }
+  if (sorte > 1 - r.nosso) { p.nos++; p.bola = 0.95; p.momento = lim(p.momento + 10, -100, 100); linha('nos', 'golNosso', true); return fechar(p, linha); }
+
+  if (p.min >= p.prox && p.min < 90) {
+    p.chances = [...p.chances, { min: p.min, tipo: sortearTipo(p, rng), seed: derivar(p.seed, 100 + p.chances.length), alivio: p.erros >= 2 }];
+    p.aberta = p.chances.length - 1;
+    p.prox = p.min + vao(p, rng);
     linha('eu', 'chance');
     return p;
   }
@@ -98,9 +137,16 @@ export function avancar(p0: Partida): Partida {
   }
   return fechar(p, linha);
 }
+function sofrer(p: Partida): void { p.eles++; p.bola = -0.95; p.momento = lim(p.momento - 8, -100, 100); }
 function fechar(p: Partida, linha: (q: Linha['quem'], t: TipoLinha) => void): Partida {
   if (p.min >= 90) { p.fim = true; linha('neutro', 'fim'); }
   return p;
+}
+
+/** Uma vez por jogo, o capitão chama a responsabilidade. */
+export function gritar(p: Partida): Partida {
+  if (!p.capitao || p.gritou || p.fim || p.aberta !== null) return p;
+  return { ...p, gritou: true, momento: lim(p.momento + 35, -100, 100), linhas: [...p.linhas, { min: p.min, quem: 'eu', tipo: 'grito', texto: p.min }] };
 }
 
 /** Aplica as etapas do lance ao estado de antes dele. Reaplicar com mais etapas substitui. */
@@ -108,60 +154,107 @@ export function aplicarLance(antes: Partida, etapas: readonly Etapa[]): Partida 
   const p: Partida = { ...antes, eu: { ...antes.eu }, linhas: [...antes.linhas], aberta: null };
   const rng = new Rng(derivar(p.seed, 5000 + p.min));
   const linha = (tipo: TipoLinha, gol = false) => p.linhas.push({ min: p.min, quem: 'eu', tipo, texto: rng.inteiro(0, 99), ...(gol ? { gol } : {}) });
-  let bom = false;
+  let m = 0, errou = false;
   etapas.forEach((e, i) => {
     const ultima = i === etapas.length - 1;
     if (e.tipo === 'chute') {
       p.eu.chutes++;
-      if (e.gol) { p.eu.gols++; p.nos++; linha('meuGol', true); bom = true; } else if (ultima) linha(e.quase ? 'quase' : 'errei');
+      if (e.gol) { p.eu.gols++; p.nos++; linha('meuGol', true); m += 22; } else {
+        if (e.quase) p.eu.quase++; else errou = true;
+        m -= e.quase ? 7 : 15;
+        if (ultima) linha(e.quase ? 'quase' : 'errei');
+      }
     } else if (e.tipo === 'passe') {
       p.eu.passes++;
-      if (e.ok) { p.eu.passesCertos++; bom = true; if (ultima) linha('bomPasse'); } else linha('errei');
+      if (e.ok) { p.eu.passesCertos++; m += 8; if (ultima) linha('bomPasse'); } else { errou = true; m -= 18; p.contra = true; linha('errei'); }
     } else if (e.tipo === 'drible') {
       p.eu.dribles++;
-      if (e.ok) { p.eu.driblesCertos++; bom = true; if (ultima) linha('bomDrible'); } else linha('errei');
-    } else if (e.gol) { p.eu.assist++; p.nos++; linha('minhaAssist', true); } else linha('bomPasse');
+      if (e.ok) { p.eu.driblesCertos++; m += 7; if (ultima) linha('bomDrible'); } else { errou = true; m -= 18; p.contra = true; linha('errei'); }
+    } else if (e.tipo === 'sobra') {
+      if (e.gol) { p.nos++; m += 10; linha('golSobra', true); } else linha('quase');
+    } else if (e.gol) { p.eu.assist++; p.nos++; m += 14; linha('minhaAssist', true); } else linha('bomPasse');
   });
-  p.embalo = Math.max(0.7, Math.min(1.5, p.embalo + (bom ? 0.09 : -0.05)));
+  p.erros = errou ? p.erros + 1 : 0;
+  p.momento = lim(p.momento + m, -100, 100);
   p.bola = p.nos > antes.nos ? 0 : 0.3;
   p.energia = Math.max(0, p.energia - 0.8);
-  if (p.min >= 90) { p.fim = true; p.linhas.push({ min: 90, quem: 'neutro', tipo: 'fim', texto: 0 }); }
   return p;
 }
 
 /** Traduz o que aconteceu em campo para o que conta no jogo. */
 export function etapasDe(r: Resultado, foiPasse: boolean): Etapa[] {
-  if (!foiPasse) return [{ tipo: 'chute', gol: r.gol, destaques: r.destaques, quase: r.desfecho === 'trave' || r.desfecho === 'espalmada' }];
-  if (!r.continua) return [{ tipo: 'passe', ok: false }];
-  const q = r.continua;
-  return [{ tipo: 'passe', ok: true }, { tipo: 'companheiro', gol: simular(q.sit, q.atr, q.comando).gol }];
+  const q = r.continua, depois = q ? simular(q.sit, q.atr, q.comando).gol : false;
+  if (!foiPasse) return [{ tipo: 'chute', gol: r.gol, destaques: r.destaques, quase: r.desfecho === 'trave' || r.desfecho === 'espalmada' || r.desfecho === 'encaixe' }, ...(q ? [{ tipo: 'sobra', gol: depois } as const] : [])];
+  if (r.desfecho !== 'recebido') return [{ tipo: 'passe', ok: false }];
+  return [{ tipo: 'passe', ok: true }, ...(q ? [{ tipo: 'companheiro', gol: depois } as const] : [])];
 }
 
-export function nota(p: Partida): number {
+// ---------- Nota e craque ----------
+
+export type ItemNota = 'gols' | 'assist' | 'passes' | 'dribles' | 'erros' | 'defesas' | 'limpo' | 'resultado';
+const VALOR_GOL = [1.1, 0.9, 0.55, 0.35];
+/** De onde veio a nota. Erro pesa, mas não proíbe o 10: quem decide o jogo compensa. */
+export function partesDaNota(p: Partida): { item: ItemNota; valor: number }[] {
   const e = p.eu;
-  const n = 5.6 + e.gols * 1.25 + e.assist * 0.95 + e.passesCertos * 0.3 + e.driblesCertos * 0.35 - (e.passes - e.passesCertos) * 0.25 - (e.dribles - e.driblesCertos) * 0.2 -
-    (e.chutes - e.gols) * 0.12 + Math.sign(p.nos - p.eles) * 0.4;
-  return Math.round(Math.max(3, Math.min(10, n)) * 10) / 10;
+  let gols = 0;
+  for (let i = 0; i < e.gols; i++) gols += VALOR_GOL[i] ?? 0.25;
+  const erros = e.passes - e.passesCertos + e.dribles - e.driblesCertos + e.chutes - e.gols - e.quase;
+  const itens: { item: ItemNota; valor: number }[] = [
+    { item: 'gols', valor: gols }, { item: 'assist', valor: e.assist * 0.7 },
+    { item: 'passes', valor: e.passesCertos * 0.15 }, { item: 'dribles', valor: e.driblesCertos * 0.15 },
+    { item: 'erros', valor: -erros * 0.6 }, { item: 'defesas', valor: -e.quase * 0.12 },
+    { item: 'limpo', valor: erros === 0 && e.chutes + e.passes + e.dribles >= 5 ? 0.8 : 0 },
+    { item: 'resultado', valor: Math.sign(p.nos - p.eles) * 0.3 },
+  ];
+  return itens.filter((x) => Math.abs(x.valor) > 0.01);
+}
+export const NOTA_BASE = 5.7;
+export function nota(p: Partida): number {
+  return Math.round(lim(NOTA_BASE + partesDaNota(p).reduce((s, x) => s + x.valor, 0), 3, 10) * 10) / 10;
 }
 
-/** Goleiro acompanha a força do rival; jogo importante e fim de jogo apertam. */
+/** Craque é impacto, comparado com o melhor dos outros 21. */
+export function craque(p: Partida): 'eu' | 'colega' | 'rival' {
+  const rng = new Rng(derivar(p.seed, 8)), e = p.eu;
+  const meu = e.gols * 3 + e.assist * 2 + e.passesCertos * 0.4 + e.driblesCertos * 0.4 + Math.sign(p.nos - p.eles);
+  const melhor = (gols: number, saldo: number) => 1.6 + rng.next() * 1.8 + Math.ceil(gols * 0.55) * 2.6 + Math.sign(saldo);
+  const c = melhor(p.nos - e.gols, p.nos - p.eles), r = melhor(p.eles, p.eles - p.nos);
+  return meu >= c && meu >= r ? 'eu' : c >= r ? 'colega' : 'rival';
+}
+
+/** Goleiro e marcação acompanham a força do rival; entrosamento e alívio deixam a bola mais limpa. */
 export function situacaoDaChance(p: Partida, velocidade: number): Situacao {
   const c = p.chances[p.aberta!]!;
-  const aperto = (p.peso === 'decisivo' ? 6 : p.peso === 'importante' ? 3 : 0) + (p.min > 80 && p.nos <= p.eles ? 3 : 0);
-  const nivel = Math.min(95, p.forcaDeles + aperto + p.marcacao);
+  const aperto = (p.peso === 'decisivo' ? 6 : p.peso === 'importante' ? 3 : 0) + (p.min > 80 && p.nos <= p.eles ? 3 : 0) - (c.alivio ? 10 : 0);
+  const nivel = lim(p.forcaDeles + aperto + p.marcacao, 20, 95);
+  // De -1 (elenco brigado) a 1 (100% entrosado).
+  const sintonia = lim((p.elenco - 60) / 40, -1, 1) + (c.alivio ? 0.5 : 0);
+  const base = { nivelTime: p.forcaNossa + sintonia * 4, capitao: p.capitao };
   switch (c.tipo) {
-    case 'passe': case 'lancamento': return criarPasse(c.tipo, c.seed, nivel, p.forcaNossa);
-    case 'drible': return criarDrible(c.seed, nivel);
+    case 'passe': case 'lancamento': {
+      const s = criarPasse(c.tipo, c.seed, nivel, base.nivelTime);
+      // Companheiro que confia em você se desmarca melhor.
+      const alvo = s.companheiros![0]!, z = s.defensores[2]!, k = 1 + sintonia * 0.22;
+      z.x = alvo.x + (z.x - alvo.x) * k; z.z = alvo.z + (z.z - alvo.z) * k;
+      return { ...s, ...base };
+    }
+    case 'drible': return { ...criarDrible(c.seed, nivel), ...base };
     case 'penalti': return criarPenalti(c.seed, nivel);
     default: {
       const s = criarSituacao(c.tipo, c.seed, nivel);
+      if (c.tipo === 'rolando') {
+        // Bola boa é bola mais perto do gol.
+        const k = 1 - sintonia * 0.1;
+        s.bola.x *= k; s.bola.z *= k;
+        for (const d of s.defensores) { d.x *= k; d.z *= k; }
+      }
       // Velocidade é espaço: o marcador começa mais longe.
       const m = s.defensores.find((d) => d.tipo === 'marcador');
       if (m) {
-        const k = 1 + (velocidade - 50) / 130;
+        const k = (1 + (velocidade - 50) / 130) * (1 + sintonia * 0.12);
         m.x = s.bola.x + (m.x - s.bola.x) * k; m.z = s.bola.z + (m.z - s.bola.z) * k;
       }
-      return s;
+      return { ...s, ...base };
     }
   }
 }

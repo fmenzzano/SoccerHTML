@@ -68,6 +68,19 @@ export const PADRAO = {
     alcanceCompanheiro: 1.0,
     alcanceZaga: 0.8,
     limite: 6,
+    /** Corrida pedida pelo capitão: arrancada e atraso do zagueiro surpreendido. */
+    velArrancada: 7.6,
+    surpresa: 0.3,
+  },
+  sobra: {
+    /** Metros que você alcança sem correr, velocidade e tempo para reagir ao rebote. */
+    alcance: 2,
+    velocidade: 8.5,
+    reacao: 0.15,
+    /** Desvio máximo da linha do chute: bola espalmada para o outro lado não é sua. */
+    lateral: 3.4,
+    /** Chance de um companheiro estar na área quando você não chega. */
+    colega: 0.45,
   },
   drible: {
     /** Tempo para reagir ao bote, em segundos reais. */
@@ -75,6 +88,26 @@ export const PADRAO = {
     /** Marcador bom encurta a janela até esta fração. */
     marcadorForte: 0.72,
     finta: 0.6,
+  },
+  /** A partida narrada. */
+  jogo: {
+    lances: 5.7,
+    minimo: 3.4,
+    maximo: 9.5,
+    ritmo: { poupar: 0.68, normal: 1, tudo: 1.25 },
+    gasto: { poupar: 0.13, normal: 0.25, tudo: 0.42 },
+    /** Atacar cansa mais e abre a defesa. */
+    esforco: { recuado: 0.88, meio: 1, avancado: 1.12 },
+    exposicao: { recuado: 0.78, meio: 1, avancado: 1.22 },
+    /** Fração dos gols que saem sem você. */
+    golsTime: 0.45,
+    golsRival: 1.05,
+    /** Força do Momento sobre gols dos dois lados e sobre os seus lances. */
+    momentoNosso: 0.007,
+    momentoDeles: 0.012,
+    momentoLances: 0.0035,
+    /** Chance de gol no contra-ataque depois de uma bola perdida. */
+    contra: 0.13,
   },
   fisica: {
     gravidade: 9.81,

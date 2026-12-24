@@ -2,8 +2,12 @@ import { describe, expect, it } from 'vitest';
 import * as K from '../src/core/carreira';
 import { criarDrible, depoisDoDrible } from '../src/core/drible';
 import { RODADAS, classificar, rodada } from '../src/core/liga';
-import { aplicarLance, avancar, etapasDe, type Partida } from '../src/core/partida';
-import { companheiroEm, criarPasse, simularPasse } from '../src/core/passe';
+import { aplicarLance, avancar, craque, etapasDe, gritar, nota, riscos, situacaoDaChance, type Partida } from '../src/core/partida';
+import { criarSituacao } from '../src/core/cenarios';
+import { simular } from '../src/core/lance';
+import { CHUTEIRAS } from '../src/data/chuteiras';
+import { PRATICAS } from '../src/data/situacoes';
+import { companheiroEm, criarPasse, mandarCorrer, simularPasse } from '../src/core/passe';
 import type { Comando } from '../src/core/tipos';
 import { gerarCodigo, lerCodigo } from '../src/save/codigo';
 
@@ -73,6 +77,92 @@ describe('carreira', () => {
     expect(await lerCodigo(await gerarCodigo(c))).toEqual(c);
     expect(await lerCodigo('C10-abc')).toBeNull();
     expect(await lerCodigo('oi')).toBeNull();
+  });
+});
+
+describe('partida justa', () => {
+  const chute = (gol: boolean, quase = false) => ({ tipo: 'chute' as const, gol, destaques: [], quase });
+  const zero = (): Partida => K.comecarPartida(nova()).partida!;
+  const com = (...e: Parameters<typeof aplicarLance>[1][]) => e.reduce((p, x) => aplicarLance(p, x), zero());
+  it('erro tira nota, mas não proíbe o 10 de quem decide', () => {
+    const bom = com([chute(true)], [chute(true)], [{ tipo: 'passe', ok: true }]);
+    expect(nota(com([chute(true)], [chute(true)], [{ tipo: 'passe', ok: false }]))).toBeLessThan(nota(bom));
+    const show = [1, 2, 3, 4].reduce((p) => aplicarLance(p, [chute(true)]), zero());
+    const comErro = aplicarLance(aplicarLance(aplicarLance(show, [{ tipo: 'passe', ok: true }, { tipo: 'companheiro', gol: true }]), [{ tipo: 'passe', ok: true }, { tipo: 'companheiro', gol: true }]), [{ tipo: 'passe', ok: false }]);
+    expect(nota(comErro)).toBe(10);
+    expect(craque(show)).toBe('eu');
+    expect(craque(zero())).not.toBe('eu');
+  });
+  it('acertar segura o rival e errar abre contra-ataque', () => {
+    const p = zero(), b = com([chute(true)], [{ tipo: 'passe', ok: true }]), r = com([{ tipo: 'passe', ok: false }]);
+    expect(riscos(b).deles).toBeLessThan(riscos(p).deles); expect(riscos(b).nosso).toBeGreaterThan(riscos(p).nosso);
+    expect(r.contra).toBe(true); expect(riscos(r).deles).toBeGreaterThan(riscos(p).deles);
+    expect(['contra', 'golContra']).toContain(avancar(r).linhas.at(-1)!.tipo);
+    expect(riscos({ ...p, posicao: 'avancado' }).deles).toBeGreaterThan(riscos({ ...p, posicao: 'recuado' }).deles);
+  });
+  it('nenhuma partida fica sem lances, nem jogando tudo errado', () => {
+    for (let s = 0; s < 60; s++) {
+      let p: Partida = { ...K.comecarPartida(nova(2, s)).partida!, postura: 'poupar', elenco: 0 };
+      while (!p.fim) { p = avancar(p); if (p.aberta !== null) p = aplicarLance(p, [chute(false)]); }
+      expect(p.chances.length).toBeGreaterThanOrEqual(3);
+    }
+  });
+  it('entrosamento deixa o chute mais perto do gol', () => {
+    let p = zero();
+    while (p.aberta === null) p = avancar(p);
+    p = { ...p, chances: [{ min: p.min, tipo: 'rolando', seed: 5, alivio: false }], aberta: 0 };
+    expect(situacaoDaChance({ ...p, elenco: 100 }, 50).bola.z).toBeLessThan(situacaoDaChance({ ...p, elenco: 20 }, 50).bola.z);
+  });
+  it('só o capitão levanta o time, uma vez', () => {
+    const p = zero();
+    expect(gritar(p)).toBe(p);
+    const g = gritar({ ...p, capitao: true });
+    expect(g.momento).toBeGreaterThan(0); expect(gritar(g)).toBe(g);
+  });
+  it('clube novo recomeça a relação em 60 e tira a faixa', () => {
+    const c = { ...nova(), elenco: 97, dez: true, capitao: true, jogosClube: 40, propostas: [{ clube: 'RMA', salario: 900, validade: 9 }] };
+    expect(K.aceitarProposta(c, 0)).toMatchObject({ elenco: 60, dez: false, capitao: false, jogosClube: 0 });
+  });
+  it('carreira salva antes do elenco continua valendo', () => {
+    const v = JSON.parse(JSON.stringify({ ...jogar(nova()), pontos: 9 })) as Record<string, unknown>;
+    for (const k of ['elenco', 'xp', 'jogosClube', 'dez', 'capitao', 'posicao']) delete v[k];
+    const c = K.carreiraValida(v)!;
+    expect(c).toMatchObject({ elenco: 60, xp: 0, jogosClube: 1, pontos: 9, posicao: 'meio' });
+    expect(jogar(c).rodada).toBe(2);
+  });
+});
+
+describe('sobra, capitão e chuteiras', () => {
+  it('você só pega o rebote que dá tempo de alcançar', () => {
+    let minhas = 0, colega = 0;
+    for (let i = 0; i < 600; i++) {
+      const s = { ...criarSituacao('rolando', i, 60), nivelTime: 55 }, r = simular(s, K.emCampo(nova()), { ...cmd(i % 2 ? 2 : -2, 0.8), forca: 0.7 });
+      if (r.rebote) { minhas++; expect(Math.abs(r.rebote.x - s.bola.x * (r.rebote.z / s.bola.z))).toBeLessThan(4); expect(r.continua).toBeNull(); }
+      if (r.continua) { colega++; expect(etapasDe(r, false).map((e) => e.tipo)).toEqual(['chute', 'sobra']); }
+    }
+    expect(minhas).toBeGreaterThan(3); expect(colega).toBeGreaterThan(3);
+  });
+  it('mandar correr facilita o lançamento', () => {
+    const a = { ...K.emCampo(nova()), passe: 60 };
+    let sem = 0, corre = 0;
+    for (let i = 0; i < 300; i++) {
+      const s = criarPasse('lancamento', i, 65, 50), c = mandarCorrer(s, 0, 0.1), q = companheiroEm(s.companheiros![0]!, 1.6), k = companheiroEm(c.companheiros![0]!, 1.1);
+      if (simularPasse(s, a, cmd(q.x, q.z)).desfecho === 'recebido') sem++;
+      if (simularPasse(c, a, cmd(k.x, k.z)).desfecho === 'recebido') corre++;
+    }
+    expect(corre).toBeGreaterThan(sem + 15);
+  });
+  it('chuteira neutra, de elite e lenda não tiram nada; a lenda soma em tudo', () => {
+    for (const q of CHUTEIRAS) if (q.faixa !== 'troca') expect(Object.values(q.bonus).every((v) => v > 0)).toBe(true);
+    const l = CHUTEIRAS.filter((q) => q.faixa === 'lenda');
+    expect(Object.keys(l[0]!.bonus)).toHaveLength(K.ATRIBUTOS.length);
+    expect(Math.max(...CHUTEIRAS.map((q) => q.preco))).toBe(l[0]!.preco);
+  });
+  it('toda situação da lista gera um lance dentro do campo', () => {
+    for (const p of PRATICAS) for (let i = 0; i < 30; i++) {
+      const s = p.criar(i, 60);
+      expect(Math.abs(s.bola.x)).toBeLessThan(34); expect(s.bola.z).toBeGreaterThan(0); expect(s.defensores.length + (s.companheiros?.length ?? 0)).toBeLessThanOrEqual(6);
+    }
   });
 });
 

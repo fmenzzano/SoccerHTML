@@ -8,6 +8,7 @@ const criar = async (page: Page) => {
   await page.goto(`./?teste=1${LEVE}`);
   await fase(page, 'mira');
   await page.evaluate('window.__jogo.carreira.abrirCriacao()');
+  await page.getByRole('button', { name: 'Já sei jogar' }).click();
   await expect(page.getByRole('button', { name: 'Fazer o teste no clube' })).toBeDisabled();
   await page.getByLabel('Nome na camisa').fill('Tião');
 };
@@ -50,15 +51,51 @@ test('cria o jogador, escolhe clube e joga uma partida inteira', async ({ page, 
   await page.screenshot({ path: `.shots/${info.project.name}-8-posjogo.png`, scale: 'css' });
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page.getByText('rodada 2 de 18')).toBeVisible();
-  const pontos = await J(page, 'c.pontos');
+  await page.evaluate(`(() => { const { loja } = window.__jogo; const c = loja.useLoja.getState().salvo.carreira; loja.salvar({ carreira: { ...c, pontos: 3 } }); })()`);
+  const pontos = 3;
   await page.getByRole('button', { name: /Evoluir/ }).click();
   await page.getByRole('button', { name: /Subir Curva/ }).click();
   expect(await J(page, 'c.pontos')).toBe(pontos - 1);
-  for (const a of ['Tabela', 'Chuteiras', 'Carreira', 'Início']) {
+  for (const a of ['Tabela', 'Chuteiras', 'Carreira', 'Lances', 'Início']) {
     await page.locator('nav').getByRole('button', { name: a }).click();
     // Nada pode vazar para os lados.
     expect(await page.evaluate(`document.querySelector('.casa main').scrollWidth - document.querySelector('.casa main').clientWidth`)).toBe(0);
   }
+  expect(erros).toEqual([]);
+});
+
+test('tutorial ensina, deixa pular, e as situações abrem todas', async ({ page, context }) => {
+  test.setTimeout(150_000);
+  const erros = vigiar(page), cdp = await context.newCDPSession(page), vp = page.viewportSize()!;
+  await page.goto(`./?teste=1${LEVE}`);
+  await fase(page, 'mira');
+  await page.evaluate('window.__jogo.carreira.abrirCriacao()');
+  await page.getByRole('button', { name: 'Aprender em 2 minutos' }).click();
+  await fase(page, 'mira');
+  await expect(page.locator('.guia')).toBeVisible();
+  const q = await J(page, 'palco.telaDe(-2.7, 0.9, 0)');
+  await arrastar(page, cdp, { x: q.x / vp.width, y: q.y / vp.height }, 170);
+  await fase(page, 'festa', 'replay', 'fim');
+  await page.evaluate('window.__jogo.palco.encerrar()');
+  await page.getByRole('button', { name: /Próximo: Bola rolando|Tentar de novo/ }).click();
+  await page.getByRole('button', { name: 'Pular' }).click();
+  await expect(page.getByLabel('Nome na camisa')).toBeVisible();
+
+  await page.evaluate('window.__jogo.loja.irParaMenu()');
+  await page.getByRole('button', { name: 'Situações de jogo' }).click();
+  const n = await page.locator('.pratica').count();
+  expect(n).toBeGreaterThan(10);
+  for (let i = 0; i < n; i++) {
+    await page.locator('.pratica').nth(i).click();
+    await fase(page, 'mira');
+    await page.getByRole('button', { name: 'Voltar às situações' }).click();
+  }
+  // Capitão: tocar no companheiro faz ele arrancar.
+  await page.getByRole('button', { name: /Capitão: mandar correr/ }).click();
+  await fase(page, 'mira');
+  const m = await J(page, 'palco.telaDe(s.sit.companheiros[0].x, 0.9, s.sit.companheiros[0].z)');
+  await page.touchscreen.tap(m.x, m.y);
+  expect(await J(page, 'palco.corredor')).toBeGreaterThanOrEqual(0);
   expect(erros).toEqual([]);
 });
 

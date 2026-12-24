@@ -10,6 +10,9 @@ import * as L from './loja';
 import * as C from './carreira';
 import { Aposentado, Casa, Contrato, Criar, FimTemporada, Partida, PosJogo } from './Telas';
 import { Conta } from './Conta';
+import { Aprender, MaoGuia, TelaSituacoes, TopoPratica } from './Situacoes';
+import * as P from './pratica';
+import { TUTORIAL, pratica } from '../data/situacoes';
 import { clubeBase } from '../data/clubes';
 import { proximoJogo } from '../core/carreira';
 
@@ -29,7 +32,7 @@ export function App() {
     p.debug = DEBUG;
     p.qualidadeFixa = TESTE && PARAMS.has('fixa');
     L.definirPalco(p);
-    if (TESTE) (window as unknown as Record<string, unknown>).__jogo = { palco: p, loja: L, carreira: C, T };
+    if (TESTE) (window as unknown as Record<string, unknown>).__jogo = { palco: p, loja: L, carreira: C, pratica: P, T };
     let vivo = true;
     const reduzir = matchMedia('(prefers-reduced-motion: reduce)').matches;
     // A fonte entra nos números das camisas e nas placas; não vale travar o jogo por ela.
@@ -51,6 +54,8 @@ export function App() {
       {tela === 'posjogo' && <PosJogo />}
       {tela === 'temporada' && <FimTemporada />}
       {tela === 'fim' && <Aposentado />}
+      {tela === 'situacoes' && <TelaSituacoes />}
+      {tela === 'aprender' && <Aprender />}
       {semContexto && <div className="aviso" role="status">Recuperando a imagem…</div>}
       {DEBUG && <Suspense fallback={null}><Painel /></Suspense>}
       <div className="deitado">Vire o celular em pé para jogar</div>
@@ -72,20 +77,23 @@ function Jogo() {
       <header className="topo">
         {modo === 'desafio' ? <Tabela /> : modo === 'treino' && sit ? (
           <div className="chapa"><b>{s.gols}/{s.tentativas}</b><span>{CENARIOS[s.treino].nome}</span></div>
-        ) : modo === 'partida' ? <PlacarLance /> : modo === 'teste' ? <MarcasTeste /> : modo === 'treinoClube' ? <div className="chapa"><span>Treino do clube</span></div> : <div className="marca">{APP.nome}</div>}
+        ) : modo === 'partida' ? <PlacarLance /> : modo === 'teste' ? <MarcasTeste /> : modo === 'treinoClube' ? <div className="chapa"><span>Treino do clube</span></div> : modo === 'situacao' || modo === 'tutorial' ? <TopoPratica /> : <div className="marca">{APP.nome}</div>}
         <div className="botoes">
           <Mudo />
+          {modo === 'tutorial' && <button className="pular" onClick={P.sairDaPratica}>Pular</button>}
+          {modo === 'situacao' && <button className="redondo" onClick={P.sairDaPratica} aria-label="Voltar às situações"><Icone nome="x" /></button>}
           {(modo === 'desafio' || modo === 'treino') && <button className="redondo" onClick={L.irParaMenu} aria-label="Voltar ao menu"><Icone nome="casa" /></button>}
         </div>
       </header>
       {mirando && sit && (
         <div className="contexto">
-          {modo !== 'primeiro' && <strong>{CENARIOS[sit.tipo].nome}</strong>}
-          <span>{modo === 'primeiro' ? 'Põe o dedo na bola e arrasta até o gol' : CENARIOS[sit.tipo].como}</span>
+          {modo !== 'primeiro' && modo !== 'tutorial' && <strong>{modo === 'situacao' ? pratica(P.usePratica.getState().id).nome : CENARIOS[sit.tipo].nome}</strong>}
+          <span>{modo === 'primeiro' ? 'Põe o dedo na bola e arrasta até o gol' : modo === 'tutorial' ? TUTORIAL[P.usePratica.getState().passo]!.texto : sit.capitao && sit.companheiros ? 'Capitão: toque em um companheiro para ele correr, depois passe' : CENARIOS[L.obterPalco()?.tipoAtual ?? sit.tipo].como}</span>
           {sit.vento !== 0 && <span className="vento"><i style={{ transform: sit.vento < 0 ? 'scaleX(-1)' : undefined }}><Icone nome="seta" /></i>Vento para a {sit.vento < 0 ? 'esquerda' : 'direita'}, {Math.abs(sit.vento) > 0.55 ? 'forte' : 'fraco'}</span>}
         </div>
       )}
       {mirando && modo === 'primeiro' && !s.arrastando && <Dedo />}
+      {fase === 'mira' && modo === 'tutorial' && !s.arrastando && !L.obterPalco()?.vezDoColega && <MaoGuia />}
       {dica && !resultado && <div key={dica.n} className="dica" role="status">{dica.texto}</div>}
       {resultado && sit && fase !== 'replay' && <Manchete />}
       {fase === 'replay' && <button className="replay" onClick={() => L.obterPalco()?.encerrar()}><b>Replay</b> toque para pular</button>}
@@ -128,7 +136,7 @@ function Tabela() {
 function Manchete() {
   const { resultado, sit } = L.useLoja();
   const colega = L.obterPalco()?.vezDoColega;
-  const n = !colega ? narrar(resultado!, sit!) : resultado!.gol ? { titulo: 'ASSISTÊNCIA!', sub: 'Passe seu, gol do companheiro.' } : { titulo: 'QUASE!', sub: 'O passe foi bom. A finalização, não.' };
+  const n = !colega ? narrar(resultado!, sit!) : L.obterPalco()!.sobra ? (resultado!.gol ? { titulo: 'GOL NA SOBRA!', sub: 'O goleiro soltou seu chute e o companheiro guardou.' } : { titulo: 'QUASE!', sub: 'Sobrou para o companheiro, mas não entrou.' }) : resultado!.gol ? { titulo: 'ASSISTÊNCIA!', sub: 'Passe seu, gol do companheiro.' } : { titulo: 'QUASE!', sub: 'O passe foi bom. A finalização, não.' };
   const c = resultado!.comando;
   const selo = !colega && sit!.temAnel && resultado!.desfecho !== 'desarme'
     ? { perfeito: 'Contato perfeito', bom: 'Bom contato', ruim: c.atrasoContato < 0 ? 'Pegou cedo' : 'Pegou tarde' }[c.contato] : null;
@@ -144,13 +152,16 @@ function Manchete() {
 function Depois() {
   const { modo, marcas, pontos, resultado } = L.useLoja();
   const acabou = modo === 'desafio' && marcas.length >= CHUTES;
-  const texto = modo === 'partida' ? 'Voltar ao jogo' : modo === 'treinoClube' ? 'Voltar ao clube' : modo === 'teste' ? (C.useCarreira.getState().teste.i + 1 < C.TESTES ? 'Próximo lance' : 'Ouvir o técnico') : modo === 'primeiro' ? (resultado!.gol ? 'Começar a carreira' : 'Chutar de novo') : acabou ? 'Ver resultado' : 'Próximo chute';
+  const tut = P.usePratica();
+  const texto = modo === 'tutorial' ? (!tut.acertou ? 'Tentar de novo' : tut.passo + 1 < TUTORIAL.length ? `Próximo: ${TUTORIAL[tut.passo + 1]!.titulo}` : 'Pronto, vamos jogar') : modo === 'situacao' ? 'De novo' : modo === 'partida' ? 'Voltar ao jogo' : modo === 'treinoClube' ? 'Voltar ao clube' : modo === 'teste' ? (C.useCarreira.getState().teste.i + 1 < C.TESTES ? 'Próximo lance' : 'Ouvir o técnico') : modo === 'primeiro' ? (resultado!.gol ? 'Começar a carreira' : 'Chutar de novo') : acabou ? 'Ver resultado' : 'Próximo chute';
   return (
     <div className="depois" onClick={L.proximo}>
       {pontos && pontos.itens.length > 0 && (
         <ul className="extrato">{pontos.itens.map((i) => <li key={i.nome}><span>{i.nome}</span><b>+{i.pontos}</b></li>)}</ul>
       )}
+      {modo === 'tutorial' && tut.acertou && <p className="licao">{TUTORIAL[tut.passo]!.certo}</p>}
       <button className="principal">{texto}</button>
+      {modo === 'situacao' && <button className="texto" onClick={(e) => { e.stopPropagation(); P.sairDaPratica(); }}>Outras situações</button>}
       {modo === 'primeiro' && <button className="texto" onClick={(e) => { e.stopPropagation(); L.irParaMenu(); }}>Ir para o menu</button>}
     </div>
   );
@@ -194,6 +205,7 @@ function Menu() {
               <button className="texto" onClick={() => L.comecarDesafio()}>Começar outro desafio</button>
             </>
           ) : <button className="secundario" onClick={() => L.comecarDesafio()}>Desafio: 10 chutes</button>}
+          <button className="secundario" onClick={() => P.abrirSituacoes('menu')}>Situações de jogo</button>
         </div>
       )}
     </div>
@@ -212,6 +224,7 @@ function Opcoes({ fechar, conta }: { fechar: () => void; conta: () => void }) {
       {linha('mudo', 'Som', 'Torcida, chute e apito', !o.mudo)}
       {linha('reduzir', 'Menos movimento', 'Câmera parada e sem tremor', o.reduzir)}
       {linha('maisTempo', 'Mais tempo', 'O anel aceita uma margem maior', o.maisTempo)}
+      <button className="opcao" onClick={P.comecarTutorial}><span><b>Aprender a jogar</b>Os seis lances, passo a passo</span><Icone nome="apito" /></button>
       <button className="opcao" onClick={conta}><span><b>Guardar a carreira</b>Continuar em outro aparelho</span><Icone nome="nuvem" /></button>
       {c && <button className="texto" onClick={() => { if (certeza) { C.apagar(); fechar(); } else setCerteza(true); }}>{certeza ? `Confirmar: apagar ${c.nome} para sempre` : 'Apagar carreira'}</button>}
       <button className="principal" onClick={fechar}>Pronto</button>

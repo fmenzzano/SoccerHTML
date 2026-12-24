@@ -21,7 +21,7 @@ export interface Defensor {
   pulo: number;
 }
 
-export interface Companheiro { x: number; z: number; vx: number; vz: number; numero: number }
+export interface Companheiro { x: number; z: number; vx: number; vz: number; numero: number; /** O capitão mandou correr. */ corre?: boolean }
 
 export interface Situacao {
   tipo: TipoCenario;
@@ -34,7 +34,11 @@ export interface Situacao {
   temAnel: boolean;
   /** Passe e lançamento: quem pode receber. */
   companheiros?: Companheiro[];
-  /** Nível de quem recebe e finaliza. */
+  /** Capitão pode mandar um companheiro correr antes do passe. */
+  capitao?: boolean;
+  /** Quem recebe devolve na frente, e o chute é seu. */
+  tabela?: boolean;
+  /** Nível de quem recebe e finaliza. Sem ele, a sobra é só sua ou de ninguém. */
   nivelTime?: number;
   /** Pênalti: canto que o goleiro escolheu. */
   palpite?: { x: number; y: number };
@@ -76,6 +80,8 @@ export interface Resultado {
   duracao: number;
   /** Passe certo: o lance do companheiro, já com o chute dele decidido. */
   continua?: { sit: Situacao; atr: Atributos; comando: Comando } | null;
+  /** Tabela certa: o chute que vem depois. */
+  devolve?: Situacao | null;
 }
 
 /** O que conta para a partida em um lance, na ordem em que aconteceu. */
@@ -83,4 +89,6 @@ export type Etapa =
   | { tipo: 'chute'; gol: boolean; destaques: Destaque[]; quase: boolean }
   | { tipo: 'passe'; ok: boolean }
   | { tipo: 'drible'; ok: boolean }
-  | { tipo: 'companheiro'; gol: boolean };
+  | { tipo: 'companheiro'; gol: boolean }
+  /** O goleiro soltou e um companheiro chegou antes de você. */
+  | { tipo: 'sobra'; gol: boolean };

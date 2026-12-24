@@ -1,0 +1,233 @@
+# Próximas etapas
+
+Plano aprovado pelo autor. **Etapa 1 implementada** (seção 10 diz o que mudou em relação à proposta). Números marcados como "meta" são ponto de partida e são calibrados com os robôs.
+
+## 1. Como estava antes da Etapa 1
+
+Medido com robôs em 756 jogos de primeira temporada (três níveis de habilidade, 252 jogos cada).
+
+| O que você sentiu | O que o código faz | Medida |
+|---|---|---|
+| Nota 10 mesmo errando | Gols somam tanto que os erros somem | 109 das 121 notas 10 (90%) tiveram pelo menos um erro |
+| Joguei muito e perdi | Os gols do rival são sorteados no apito inicial e nada que você faça muda isso | O rival marca 1,9 a 2,5 por jogo, jogue você bem ou mal. Com 2 ou 3 gols e assistências somados, você ainda perde 27% a 34% |
+| 6 a 5 com 4 gols | Raro, mas possível pelo mesmo motivo | Com 4 ou mais participações, 0% a 5% de derrota |
+| Depois do jogo, cai em "novo jogo" | A tela inicial é quase toda o próximo jogo; energia e moral ficam embaixo | |
+| O campinho não bate com o lance | A distância é aproximada e fixa por tipo; o lado do campo é aleatório | Pênalti aparece a uns 18 m do gol, e na cena está a 11 m |
+| (achado meu) Chance que some | Se sai um gol no mesmo minuto da sua chance, ela é descartada | 145 de 5.456 chances (2,7%) |
+
+## 2. A ideia central
+
+**Tudo se liga em um ciclo:** jogar bem → técnico, elenco e torcida gostam → mais lances e mais dinheiro → corpo e casa melhores → mais energia → jogar bem. Errar faz o ciclo andar para trás, mas sempre existe uma saída gratuita, para ninguém ficar preso.
+
+Regra para cada tela nova: ou ela muda o próximo jogo, ou não entra.
+
+## 3. Partida
+
+### Nota e craque são coisas separadas
+- **Nota** mede execução. Gol, assistência, passe e drible somam; erro e chute defendido tiram. **Errar não proíbe o 10**: quem decide o jogo ainda chega lá.
+- Partida sem erro, com pelo menos 5 lances, ganha um bônus.
+- **Craque da partida** mede impacto e compara você com os outros 21.
+- O pós-jogo mostra de onde veio a nota: "+1,5 gol", "-0,5 passe errado".
+
+### Seu desempenho decide o jogo
+Entra uma barra de **Momento**, visível no placar, que cada lance empurra para um lado.
+- **Momento alto:** o time cria mais, o rival cria menos e você recebe mais bolas.
+- **Momento baixo:** o contrário.
+- **Erro tem consequência visível:** passe errado pode virar contra-ataque narrado. O gol do rival passa a ter motivo.
+- **Freio:** no mínimo 3 lances por jogo e, depois de uma sequência ruim, um lance mais simples para se recuperar. Sem isso, dois erros no começo matariam a partida.
+- **Peso por divisão:** nas divisões fracas o craque resolve sozinho. Na elite, a força do rival pesa mais.
+
+Metas entre times de força igual, na Série B:
+
+| Sua atuação | Vitória | Derrota |
+|---|---|---|
+| 4 ou mais participações e no máximo 1 erro | 97% | quase nunca |
+| 2 ou 3 participações | 65% | 12% |
+| 0 ou 1 participação | 25% | 45% |
+
+Gols sofridos em média: de cerca de 2,3 para 1,3.
+
+### Esforço e posição
+Dois controles, que podem mudar durante o jogo:
+
+| Posição | Lances que aparecem | Efeito |
+|---|---|---|
+| Recuado | Mais passe e lançamento | Time sofre menos, gasta menos energia |
+| Meio | Equilibrado | Neutro |
+| Avançado | Mais chute, drible e pênalti | Time fica mais exposto no contra-ataque |
+
+O esforço (poupar, equilibrado, dar tudo) continua definindo quantos lances e quanto cansa. **Uma estrela marca você no campinho** e muda de lugar com a posição escolhida.
+
+### Campinho ligado ao lance
+Vale a pena e é simples, porque o lance já é calculado antes de abrir. Quando surge a chance, bola, companheiros e marcadores do campinho vão para as posições reais da cena; em seguida a câmera mergulha naquele ponto. O que você viu de cima é o que vai jogar.
+
+### Dificuldade vem do rival
+Uma escala única de força, de 1 a 100, para todos os clubes do mundo. Ela já define o goleiro e passa a definir também a pressão da marcação, o tempo do drible e quantas bolas você recebe. Aparece antes do jogo em cinco níveis.
+
+## 4. Vida fora de campo
+
+### Depois do jogo
+Resultado e nota → barras subindo ou descendo com o motivo → **tela do atleta**. O próximo jogo vira um botão, não a tela inteira.
+
+### A semana (minha sugestão para os atributos pessoais)
+Barras que só sobem e descem cansam. Proponho **dois espaços por semana**, e você escolhe como gastar:
+
+| Ação | Ganha | Custa |
+|---|---|---|
+| Treinar | Atributo | Energia |
+| Descansar | Energia | Nada, só o espaço |
+| Churrasco com o elenco | Elenco | Dinheiro, pouca energia |
+| Conversar com o técnico | Técnico, conforme a resposta | Só o espaço |
+| Evento com a torcida ou patrocinador | Torcida, dinheiro | Energia |
+
+Em algumas semanas aparece um **dilema** curto com duas respostas. Exemplo: "O técnico quer você recuado no clássico. Aceita?" Aceitar agrada ao técnico; recusar agrada à torcida, se você fizer gol. Meta: menos de 20 segundos entre dois jogos para quem quer correr.
+
+### Treino jogável
+O atributo sobe **jogando**, não só apertando +1. Cada atributo ganha um exercício curto no campo 3D, com 20 níveis e até 3 estrelas: acertar alvos no gol, passar entre cones, curva por fora da barreira, sequência de dribles. Os pontos ganhos em partida continuam, com peso menor.
+
+### Relações
+
+| Barra | Sobe | Desce | O que muda |
+|---|---|---|---|
+| Técnico | Vitória, nota boa, craque, obedecer | Derrota, nota ruim, pedir para sair | Titular ou banco, quantidade de lances, aumento |
+| Elenco | Passe certo, assistência, convívio | Perder a bola, só chutar | Quanto passam para você e como finalizam seus passes |
+| Torcida | Gol, clássico, título | Jejum, trocar por rival | Momento inicial em casa, patrocínio, propostas |
+
+Exemplo do técnico: derrota -4, craque da partida +6. Perder sendo o craque ainda soma.
+
+### Energia e banco
+- Abaixo de 40 de energia, ou com o técnico muito insatisfeito, você começa no **banco**: entra no segundo tempo, com menos lances e meio salário.
+- Recuperar rápido custa dinheiro (isotônico, fisioterapia). Recuperar devagar é grátis (descansar). Quebrado, você sofre, mas não trava.
+
+### Economia
+
+| Fase | Sensação | Ordem de grandeza por jogo |
+|---|---|---|
+| Início na Série B | Escolher entre isotônico e chuteira | R$ 450 |
+| Titular da Série A | Folga, primeira casa | R$ 4 mil a R$ 10 mil |
+| Elite | Abundância, coleção | R$ 15 mil ou mais |
+
+- **Moradia:** pensão, casa simples, apartamento, cobertura. Cada uma recupera mais energia por semana e tem custo mensal.
+- **Carro:** reduz o cansaço de jogo fora e, mais caro, atrai a torcida e patrocinador.
+- **Patrocínio:** contrato com meta, como "5 gols em 6 jogos".
+- **Não incluo cassino**, que aparece nas suas imagens, nem compra com dinheiro real.
+
+## 5. Conquistas
+
+Uma sala de troféus com taças, prêmios e 300 conquistas, em bronze, prata, ouro e lenda.
+
+| Família | Qtd. | Exemplos |
+|---|---|---|
+| Gols | 50 | Primeiro gol, hat-trick, de falta, 100, 500, **1.000 (lenda)** |
+| Passe e drible | 45 | 5 passes sem erro, 100 assistências |
+| Partida e nota | 35 | Nota 10, virada, craque 10 vezes |
+| Clube e temporada | 40 | Acesso, invicto, ídolo do clube |
+| Títulos | 45 | Cada taça, bicampeonato, tríplice coroa |
+| Seleção | 25 | Convocação, gol em Copa, campeão do mundo |
+| Vida e dinheiro | 35 | Primeira casa, relações no máximo |
+| Secretas | 25 | Situações raras, reveladas ao acontecer |
+
+Marcos dão uma estrela ao lado do nome. A contagem começa na Etapa 2 e cada etapa libera as famílias que já dá para cumprir, sem conquista impossível na lista.
+
+## 6. Clubes e campeonatos
+
+### Times de 2027 (definidos em dezembro de 2026)
+**Série A:** Athletico-PR, Atlético-MG, Bahia, Bragantino, Corinthians, Coritiba, Cruzeiro, Flamengo, Fluminense, Fortaleza, Grêmio, Juventude, Mirassol, Novorizontino, Palmeiras, Santos, São Paulo, Vasco, Vila Nova, Vitória.
+
+**Série B:** Athletic, Atlético-GO, Botafogo, Botafogo-SP, Ceará, Chapecoense, CRB, Criciúma, Cuiabá, Ferroviária, Goiás, Inter de Limeira, Internacional, Maringá, Náutico, Operário-PR, Remo, Santa Cruz, São Bernardo, Sport.
+
+**Série C:** 24 clubes, necessária para existir rebaixamento. Lista a conferir na etapa.
+
+**Libertadores 2027, brasileiros:** Flamengo, Palmeiras, Cruzeiro, Fluminense, Bahia e Grêmio nos grupos; Athletico-PR e Santos na fase preliminar.
+
+O começo continua em um clube fraco da Série B.
+
+### Nome real, escudo próprio
+Uso nomes, cidades e cores reais, com escudo desenhado por nós e **jogadores fictícios**. Escudo é marca do clube, e nome de atleta sem autorização já rendeu condenação a jogo no Brasil (caso Vagner Mancini contra a Sega). Nome de clube também pode exigir licença, então usar só o nome reduz o risco, mas não o zera. Antes de ganhar dinheiro com o jogo, consulte um advogado. Os nomes ficam em arquivo separado, para trocar tudo sem mexer nas regras.
+
+### Caminho entre competições
+
+```
+Série C <-> Série B <-> Série A ---> Libertadores ---+
+                          |                         |
+                    Copa do Brasil --> Libertadores  +--> Mundial (semi e final)
+Ligas europeias -----------------> Champions League -+
+Boa fase --> Seleção --> Copa América / Copa do Mundo
+```
+
+- **Brasil:** 4 primeiros da Série A nos grupos da Libertadores, 5º na fase preliminar; campeão da Copa do Brasil nos grupos e vice na preliminar. Série B: 2 sobem direto e 2 por playoff.
+- **Europa:** Inglaterra, Espanha, Itália, Alemanha, França e Portugal, com escolha do país no início. Ali também se começa em clube pequeno, da segunda divisão. Listas conferidas na etapa.
+- **Mundial:** formato antigo, dois jogos.
+- **Seleção:** convocação por nível, fase, fama e força da liga. Copa América e Copa do Mundo de quatro em quatro anos, com seleções na mesma escala de força.
+
+### Tamanho da temporada
+Com 38 rodadas mais copas seriam mais de 50 jogos por ano e mais de 1.000 na carreira. Recomendo **turno único: 19 rodadas com os 20 clubes reais**, mais copas. Dá cerca de 20 a 36 jogos por ano. Em uma carreira de uns 600 jogos, 1.000 gols pede 1,7 por jogo: possível, e só para lenda.
+
+### Antes do jogo
+Tabela com as duas posições destacadas, últimos resultados, dificuldade, o que está em jogo ("vencendo, entra na zona da Libertadores"), esforço e posição.
+
+## 7. Tutorial
+
+Ao criar o jogador: **"Aprender em 2 minutos"** ou **"Já sei jogar"**. Também fica em Opções. Seis situações de jogo, uma frase cada e uma mão mostrando o gesto; repete até acertar, com botão de pular sempre visível.
+
+1. Chute simples. 2. Chute com curva. 3. Passe curto. 4. Lançamento no espaço. 5. Drible: ler o bote e sair para o outro lado. 6. Falta com barreira.
+
+O teste no clube vem depois e vale o contrato.
+
+## 8. Como fica no código
+
+- `src/data/mundo/`: países, clubes, seleções e competições. Só dados, um arquivo por país.
+- `src/core/competicao/`: três formatos genéricos (liga, grupos, mata-mata) e regras de vaga. Champions e Libertadores viram configuração, não código próprio.
+- `src/core/calendario.ts`: monta a temporada com as competições do clube e da seleção.
+- `src/core/vida.ts`: energia, relações, semana, compras. `src/core/conquistas.ts`: lista e contadores.
+- **Save versão 2:** converte a carreira atual. Seu clube fictício vira um clube real de força parecida; atributos, dinheiro e gols ficam.
+- **Login:** tela, código por e-mail, tabela e regras de acesso já existem. Faltam o projeto no Supabase, a chave pública e o teste real. O save novo cabe na mesma tabela.
+
+## 9. Ordem de implementação
+
+Cada etapa é um PR publicado, para você jogar antes da próxima.
+
+| Etapa | Entrega | Pronto quando |
+|---|---|---|
+| **1. Partida justa (feita)** | Nota, craque, Momento, contra-ataque, posição, estrela, campinho ligado ao lance, chance perdida, tutorial, relação com o elenco, camisa 10, capitão, rebote, chuteiras por faixa, situações de jogo | Metas da seção 3 batidas pelos robôs; nota 10 rara e explicada na tela |
+| **2. Vida do atleta** | Tela do atleta, semana, relações, energia e banco, economia, casa e carro, sala de troféus com as primeiras conquistas | Robô quebrado consegue se recuperar; robô bom chega à abundância |
+| **3. Brasil real** | Clubes reais, Séries A, B e C, Copa do Brasil, pré-jogo com tabela, conversão do save | 20 temporadas simuladas sem tabela ou vaga errada |
+| **4. América e Mundial** | Libertadores e Mundial, com campeões europeus simulados | Vagas conferidas com a regra real |
+| **5. Europa** | Seis países, Champions, escolha do país no início | Transferência nos dois sentidos |
+| **6. Seleção** | Convocação, Copa América, Copa do Mundo | Força das seleções gera campeões plausíveis |
+| **7. Treino jogável e fechamento** | Exercícios com 20 níveis, dilemas, 300 conquistas completas | Todas as conquistas alcançáveis |
+
+A Etapa 1 vem primeiro porque o resto depende de o resultado parecer justo. Os clubes vêm depois da vida do atleta porque a semana e as relações mudam o save, e é melhor convertê-lo uma vez só.
+
+## 10. Etapa 1: o que o autor mudou e como ficou
+
+- **Evolução lenta.** Cada partida dá experiência conforme a nota, e 52 de experiência viram 1 ponto. Treino dá pouco.
+- **Elenco.** Cresce com vitórias, assistências e tempo de clube; cai com derrota e passe errado. Em clube novo recomeça em 60. No máximo, você recebe a bola mais perto do gol e mais vezes.
+- **Camisa 10 e faixa são conquistadas.** A 10 pede 6 jogos, elenco 68 e técnico 62. A faixa pede 20 jogos, elenco 82 e técnico 72.
+- **Capitão** toca em um companheiro para ele arrancar e, uma vez por jogo, levanta o time.
+- **Rebote** só volta para você se sobrar perto da linha do seu chute. Fora disso, um companheiro pode aproveitar ou a jogada acaba.
+- **Chuteiras:** 18, em quatro faixas. As baratas trocam um atributo por outro, as do meio não tiram nada, e a mais cara soma em tudo.
+- **Situações de jogo** (aba Lances): 13 lances para testar sem mexer na carreira.
+
+### Ideias novas esperando aprovação
+Cara a cara, cruzamento rasteiro, escanteio, tabela e contra-ataque. Só existem na aba Lances até o autor dizer quais entram nas partidas.
+
+### Medido com robôs (primeira temporada, 252 jogos por nível)
+
+| | Iniciante | Médio | Experiente |
+|---|---|---|---|
+| Nota média | 6,7 | 7,7 | 8,1 |
+| Notas 10 | 2% | 6% | 19% |
+| Pontos de atributo na temporada | 10 | 14 | 15 |
+| Derrota com 2 ou 3 participações em gol | 15% | 7% | 3% |
+| Derrota com 4 ou mais | 0% | 0% | 0% |
+
+Ponto a vigiar: quem aceita toda proposta chega à Série A logo no primeiro ou segundo ano. A Etapa 3 refaz as divisões e recalibra isso.
+
+## Fontes
+- Série A 2027: [GCMais](https://gcmais.com.br/noticias/2026/12/03/saiba-quem-sao-os-20-times-que-vao-disputar-a-elite-do-brasileirao), [Canal GOAT](https://canalgoat.com.br/noticias/brasileirao-serie-b/serie-a-2027-fecha-o-quarteto-de-promovidos-novorizontino-juventude-vila-nova-e-fortaleza.html)
+- Série B 2027: [CNN Brasil](https://www.cnnbrasil.com.br/esportes/brasileirao/veja-os-participantes-da-serie-b-do-campeonato-brasileiro-de-2027/). Série C: [Correio](https://www.correio24horas.com.br/esportes/com-rebaixados-e-promovidos-serie-c-2027-define-todos-os-24-participantes-veja-lista-1126)
+- Libertadores: [ABCD Jornal](https://abcdjornal.com.br/esporte/noticia/2026/12/03/libertadores-2027-tem-8-vagas-para-times-brasileiros-confira-os-classificados/), [Olympics](https://www.olympics.com/pt/noticias/copa-libertadores-2027-times-classificados)
+- Direitos: [Trivela](https://trivela.com.br/games/ea-sports-fc-fifa-dificil-jogadores-brasileirao/), [Máquina do Esporte](https://maquinadoesporte.com.br/e-sports/ea-fc-como-legislacao-do-pais-segue-barrando-presenca-de-times-brasileiros-no-game/)
+
+Listas e regras vieram de resumos de busca; confiro cada uma na página oficial ao implementar a etapa.

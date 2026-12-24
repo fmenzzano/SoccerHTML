@@ -7,9 +7,9 @@ import type { Fase, Figurino, Palco } from '../scene/palco';
 import { baixar, entrou, enviar } from '../save/nuvem';
 import { som } from '../audio/som';
 
-export type Modo = 'primeiro' | 'desafio' | 'treino' | 'teste' | 'partida' | 'treinoClube';
+export type Modo = 'primeiro' | 'desafio' | 'treino' | 'teste' | 'partida' | 'treinoClube' | 'situacao' | 'tutorial';
 export type Treino = 'parada' | 'rolando' | 'falta';
-export type Tela = 'jogo' | 'menu' | 'placar' | 'criar' | 'contrato' | 'casa' | 'partida' | 'posjogo' | 'temporada' | 'fim';
+export type Tela = 'jogo' | 'menu' | 'placar' | 'criar' | 'contrato' | 'casa' | 'partida' | 'posjogo' | 'temporada' | 'fim' | 'situacoes' | 'aprender';
 
 /** Regras de quem usa a cena fora do desafio (a carreira). */
 export interface Dono { decidiu(r: Resultado): void; mostrou(r: Resultado): void; driblou(ok: boolean): void; proximo(): void }
@@ -115,7 +115,7 @@ function proximoTreino(): void {
 export function proximo(): void {
   const { modo, marcas, resultado } = ler();
   som.toque();
-  if (modo === 'primeiro') { if (resultado?.gol) por({ tela: 'criar' }); else primeiroChute(); return; }
+  if (modo === 'primeiro') { if (resultado?.gol) por({ tela: ler().salvo.tutorial ? 'criar' : 'aprender' }); else primeiroChute(); return; }
   if (dono) { dono.proximo(); return; }
   if (modo === 'treino') { proximoTreino(); return; }
   if (marcas.length >= CHUTES) { por({ tela: 'placar' }); return; }

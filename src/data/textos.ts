@@ -19,6 +19,10 @@ const LINHAS: Record<TipoLinha, string[]> = {
   quase: ['Quase! {eu} fica no detalhe.', 'Por pouco {eu} não marca!'],
   bomPasse: ['Belo passe de {eu}, mas o companheiro desperdiça.', '{eu} deixou na cara do gol. Faltou capricho lá na frente.'],
   bomDrible: ['{eu} deixa o marcador no chão!'],
+  golSobra: ['GOL! {eu} chutou, o goleiro soltou e {colega} guardou!', 'GOL! Na sobra do chute de {eu}, {colega} empurra!'],
+  contra: ['{eles} sai em velocidade, mas a zaga chega.', 'Contra-ataque de {eles}! O goleiro salva.', '{rival} carrega sozinho e chuta para fora. Ufa!'],
+  golContra: ['Gol de {eles}. Bola perdida, contra-ataque, {rival} não perdoa.', 'Gol de {eles}! Pegou a defesa aberta depois do erro.'],
+  grito: ['{eu} junta o time e pede raça! A torcida vem junto.'],
 };
 export function textoLinha(tipo: TipoLinha, n: number, v: Record<string, string>): string {
   const l = LINHAS[tipo];
@@ -36,7 +40,10 @@ export function textoNoticia(n: Noticia, nome: string, clube: string, outro: str
     case 'saida': return { titulo: `${nome} pede para sair`, texto: 'O clube aceita ouvir propostas, e a torcida não gostou.' };
     case 'transferencia': return { titulo: `${nome} é do ${clube}!`, texto: 'Camisa nova, cobrança maior. A estreia é na próxima rodada.' };
     case 'temporada': return { titulo: 'Começa uma nova temporada', texto: `${clube} terminou a última em ${n.n}º lugar. Tudo zerado.` };
-    case 'treino': return { titulo: 'Treino extra até o sol cair', texto: `${nome} ficou depois da hora e ganhou ${n.n} ${n.n === 1 ? 'ponto' : 'pontos'} para evoluir.` };
+    case 'treino': return { titulo: 'Treino extra até o sol cair', texto: `${nome} ficou depois da hora e ganhou ${n.n} de experiência.` };
+    case 'dez': return { titulo: `A camisa 10 é de ${nome}`, texto: 'O técnico entregou o número no vestiário. As faltas e os pênaltis agora são seus.' };
+    case 'capitao': return { titulo: `${nome} é o novo capitão`, texto: 'Você já pode mandar um companheiro correr antes do passe e levantar o time durante o jogo.' };
+    case 'perdeuFaixa': return { titulo: `${nome} perde a faixa`, texto: 'O elenco já não fecha com você. Sirva os companheiros para recuperar.' };
     default: return { titulo: `${nome} joga para o gasto`, texto: `Partida discreta contra ${outro}. Dá para mais.` };
   }
 }
@@ -48,4 +55,5 @@ export const DICA_ATRIBUTO = {
   drible: 'Mais tempo para sair do bote', velocidade: 'Marcador mais longe de você', mentalidade: 'Treme menos na hora H',
 } as const;
 export const NOME_ESTILO = { matador: ['Matador', 'Chute e força'], garcom: ['Garçom', 'Passe e curva'], driblador: ['Driblador', 'Drible e velocidade'] } as const;
+export const NOME_ITEM = { gols: 'Gols', assist: 'Assistências', passes: 'Passes certos', dribles: 'Dribles certos', erros: 'Erros', defesas: 'Chutes defendidos', limpo: 'Jogo sem erro', resultado: 'Resultado' } as const;
 export const NOME_PESO = { comum: '', importante: 'Jogo importante', decisivo: 'Jogo decisivo' } as const;
