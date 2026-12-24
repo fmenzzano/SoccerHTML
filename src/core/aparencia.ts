@@ -1,8 +1,8 @@
-import { ACESSORIOS, APARENCIA, BARBAS, BRINCOS, CABECAS, CAMISAS, COMPANHIAS, CORES_CABELO, CORTES, IDADE_NAMORO, LUXOS, MANGAS, PULSOS, type Acessorio, type Aparencia, type Luxo } from '../data/aparencia';
+import { ACESSORIOS, APARENCIA, BARBAS, BRINCOS, CABECAS, CAMISAS, COMPANHIAS, CORES_CABELO, CORTES, IDADE_NAMORO, LUXOS, MANGAS, METAIS, PULSOS, type Acessorio, type Aparencia, type Luxo } from '../data/aparencia';
 import type { Carreira } from './carreira';
 import { conferir } from './conquistas';
 
-const LISTAS = { corte: CORTES, barba: BARBAS, cabeca: CABECAS, brinco: BRINCOS, camisa: CAMISAS, manga: MANGAS, companhia: COMPANHIAS, pulso: PULSOS } as const;
+const LISTAS = { corte: CORTES, barba: BARBAS, cabeca: CABECAS, brinco: BRINCOS, metal: METAIS, camisa: CAMISAS, manga: MANGAS, companhia: COMPANHIAS, pulso: PULSOS } as const;
 
 /** Troca o que não existe pelo padrão: um visual estranho no save não pode travar a carreira. */
 export function aparenciaValida(x: unknown): Aparencia {

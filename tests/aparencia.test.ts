@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as K from '../src/core/carreira';
 import { aparenciaValida, comprarAcessorio, luxo, mudarPele, mudarVisual } from '../src/core/aparencia';
-import { APARENCIA, LUXOS, type Luxo } from '../src/data/aparencia';
+import { APARENCIA, BARBAS, CORTES, LUXOS, TIPOS_BARBA, TIPOS_CORTE, type Luxo } from '../src/data/aparencia';
 
 const nova = () => K.novaCarreira({ nome: 'Tião', pe: 'direito', estilo: 'matador', seed: 7, acertos: 2 });
 describe('visual e luxo', () => {
@@ -42,5 +42,13 @@ describe('visual e luxo', () => {
     expect(K.carreiraValida(v)).toEqual(nova());
     const e = K.carreiraValida({ ...v, aparencia: { corte: 'x' }, luxos: ['jato', 'jato', 'nave'], usa: ['relogio', 'jato'] })!;
     expect([e.aparencia, e.luxos, e.usa]).toEqual([APARENCIA, ['jato'], ['jato']]);
+  });
+  it('brinco de save antigo vira ouro e a cor não custa nada', () => {
+    const antiga: Record<string, unknown> = { ...APARENCIA, brinco: 'argola' }; delete antiga.metal;
+    expect(aparenciaValida(antiga).metal).toBe('ouro'); expect(aparenciaValida({ ...antiga, metal: 'uranio' }).metal).toBe('ouro');
+    const c = nova(); expect(mudarVisual(c, { metal: 'azul' })).toMatchObject({ dinheiro: c.dinheiro, aparencia: { metal: 'azul' } });
+  });
+  it('todo corte e toda barba aparecem uma vez só no editor', () => {
+    for (const [tipos, todos] of [[TIPOS_CORTE, CORTES], [TIPOS_BARBA, BARBAS]] as const) { const k = Object.values(tipos).flatMap((t) => Object.keys(t)); expect(new Set(k).size).toBe(k.length); expect(k.sort()).toEqual(Object.keys(todos).sort()); }
   });
 });

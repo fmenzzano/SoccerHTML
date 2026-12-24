@@ -164,3 +164,8 @@
 - **Estilo de vida** (0 a 100) sai do que está em uso. Melhora patrocínio, cachê e a chance de namorar; em má fase, ostentar irrita a torcida.
 - **Namoro** a partir dos 18: ocupa espaço da semana, esfria sem encontro e, quando vai bem, devolve energia.
 - **Conta sem dinheiro** manda embora a equipe particular.
+
+## Rosto, cabelos e brincos
+- **Traço mais masculino**: queixo quadrado, pescoço largo, sobrancelha grossa e sem bochecha rosada. A companhia usa o rosto e o cabelo próprios.
+- **34 cortes em quatro grupos e 17 barbas em curta e longa.** As chaves antigas seguem valendo, então ninguém perde o visual.
+- **Brinco maior que na vida real**, com contorno e seis cores. A cor é de graça para quem tem o brinco. Em 3D ele não recebe sombra, para aparecer de longe.

@@ -459,9 +459,9 @@ test('visual: muda o cabelo e a faixa, namora só adulto e compra um item de lux
   await clica('Acessórios'); await semVazar();
   await clica('100% Jesus, R$ 400'); await clica('Comprar por R$ 400'); await clica('Fechar');
   await clica('Brilhante, R$ 3.000'); await clica('Agora não'); expect(await J(page, 'c.aparencia.brinco')).toBe('sem');
-  await clica('Brilhante, R$ 3.000'); await clica('Comprar por R$ 3.000'); await clica('Fechar'); await expect(page.getByRole('button', { name: 'Brilhante', exact: true })).toBeVisible();
+  await clica('Brilhante, R$ 3.000'); await clica('Comprar por R$ 3.000'); await clica('Fechar'); await expect(page.getByRole('button', { name: 'Brilhante', exact: true })).toBeVisible(); await clica('Azul neon'); await semVazar();
   await clica('Uniforme'); await clica('Para fora'); await clica('Comprida'); await semVazar();
-  expect(await J(page, 'c.aparencia')).toEqual({ corte: 'dreads', cor: 4, barba: 'cavanhaque', cabeca: 'jesus', brinco: 'brilhante', camisa: 'fora', manga: 'comprida', companhia: 'ninguem', pulso: 'livre' });
+  expect(await J(page, 'c.aparencia')).toEqual({ corte: 'dreads', cor: 4, barba: 'cavanhaque', cabeca: 'jesus', brinco: 'brilhante', metal: 'azul', camisa: 'fora', manga: 'comprida', companhia: 'ninguem', pulso: 'livre' });
   await clica('Vida'); await expect(page.locator('.casa main')).toContainText('a partir dos 18 anos'); await semVazar();
   await clica('Ver a loja'); await clica('Luxo'); await semVazar();
   await clica('R$ 2.500'); await clica('Comprar por R$ 2.500'); await clica('Fechar');
