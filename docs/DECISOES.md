@@ -19,7 +19,7 @@
 - **Na falta o goleiro demora 0,36 s a mais para reagir**, porque a barreira tapa a visão. Sem isso quase nenhuma falta entrava.
 - **O vento não entra na prévia.** O jogador compensa pela indicação na tela.
 - **Rebote dá um segundo chute, uma vez só.**
-- **O atleta some 0,1 s depois do contato** e volta na comemoração. Com a câmera baixa atrás da bola, o corpo taparia o voo.
+- **O atleta só some no replay.** A câmera do chute é alta e parada, então o corpo não tapa o voo.
 - **Clima por cenário:** parada de dia, rolando no fim de tarde, falta à noite. Chuva e estádio por divisão ficam para a carreira.
 
 ## Fase 2
@@ -180,3 +180,7 @@
 
 ## Mais visual
 - **45 cortes**, oito tons de pele, seis cores de olhos, sobrancelhas, tatuagens, gorro, máscara, capacete e pulseiras. Pele e tatuagem guardam posição ou chave própria, então visual antigo não muda.
+
+## Câmera do chute
+- **Fica parada no lugar do chute**, a pedido do autor: quem se mexe é a bola. Antes ela avançava, girava e mudava o zoom, e a bola sumia em até 45% do voo. Só recua, no máximo 7 m, depois de a bola bater em alguém e sair do quadro.
+- **O replay também é parado**, atrás de onde a bola vem e mais fechado no gol. Chute bloqueado termina a cena logo depois da batida.
