@@ -356,7 +356,7 @@ export function Partida() {
       <header><div className="placar-tv"><Escudo id={lados[0][0].id} tam={34} /><b>{lados[0][0].sigla}</b><strong key={`a${lados[0][1]}`} className={virou === lados[0][0] ? 'vira' : ''}>{lados[0][1]}</strong><i>{acabou ? 'Fim' : d ? 'Pên.' : `${p.min}'`}</i><strong key={`b${lados[1][1]}`} className={virou === lados[1][0] ? 'vira' : ''}>{lados[1][1]}</strong><b>{lados[1][0].sigla}</b><Escudo id={lados[1][0].id} tam={34} /></div>{d ? <Penaltis d={d} nos={eu.sigla} eles={el.sigla} /> : <Momento v={p.momento} />}</header>
       <div className="campo"><Campinho p={p} sit={sit} c1={eu.c1} r1={eu.c2} c2={c2} r2={r2} pele={c.pele} cabelo={CORES_CABELO[c.aparencia.cor]![1]} rapido={rapido} calmo={calmo} />
         {virou && <GolNaTv lados={lados} de={virou} nosso={virou === eu} quem={virou === eu ? v.colega : v.rival} />}{aberta !== null && <div className="sua-vez" role="status">É com você!</div>}
-        {!p.fim && aberta === null && !gol && <button className="acelerar" aria-pressed={rapido} aria-label="Acelerar narração" onClick={C.alternarRapido}>{rapido ? '1x' : '2x'}</button>}</div>
+        {!acabou && <div className="velocidade" role="group" aria-label="Velocidade do jogo">{[false, true].map((r) => <button key={String(r)} aria-pressed={rapido === r} onClick={() => C.velocidade(r)}>{r ? '2x' : '1x'}</button>)}</div>}</div>
       <ol className="narracao" aria-live="polite">{linhas.slice(-14).reverse().map((l, i) => (
         <li key={linhas.length - i} className={`${l.quem} ${l.gol ? 'gol-linha' : ''}`}><i>{l.tipo.startsWith('pen') ? '●' : `${l.min}'`}</i>{textoLinha(l.tipo, l.texto, { ...v, time: l.quem === 'nos' ? eu.nome : el.nome, nome: l.quem === 'nos' ? v.colega : v.rival })}</li>))}</ol>
       <Aviso />
