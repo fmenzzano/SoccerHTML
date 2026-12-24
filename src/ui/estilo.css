@@ -164,12 +164,14 @@ dd { margin: 0; font-weight: 800; text-align: right; }
 .cabeca p { font-size: 16px; line-height: 1.15; color: #d6deea; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .caixa { font-weight: 800; color: var(--sol); white-space: nowrap; }
 .casa main { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 12px 18px; display: flex; flex-direction: column; gap: 14px; }
-.casa nav { display: grid; grid-template-columns: repeat(5, 1fr); background: var(--noite-2); padding-bottom: env(safe-area-inset-bottom); }
-.casa nav button { position: relative; min-height: 60px; display: grid; justify-items: center; align-content: center; gap: 2px; font-size: 15px; color: #c3cee0; }
+.casa nav { display: grid; grid-template-columns: repeat(6, 1fr); background: var(--noite-2); padding-bottom: env(safe-area-inset-bottom); }
+.casa nav button { position: relative; min-height: 60px; display: grid; justify-items: center; align-content: center; gap: 2px; font-size: 14px; color: #c3cee0; }
 .casa nav [aria-current] { background: var(--sol); color: var(--tinta); font-weight: 800; }
 .casa nav u { position: absolute; top: 7px; right: calc(50% - 20px); width: 12px; height: 12px; border-radius: 50%; background: var(--brasa); border: 2px solid var(--noite-2); }
 .jornal { background: var(--papel); color: var(--tinta); padding: 12px 14px 14px; border-radius: 4px; }
 .jornal h2 { font-size: 30px; line-height: 1; margin-bottom: 6px; }
+/* Sem isto o Safari espreme o cartão e corta a segunda linha. */
+.casa main > * { flex: none; }
 .alerta { text-align: left; background: var(--brasa); color: var(--tinta); border-radius: 8px; padding: 10px 14px; min-height: 52px; }
 .alerta b { display: block; font-size: 22px; font-weight: 800; }
 .proximo > p { display: flex; justify-content: space-between; align-items: center; }
@@ -240,7 +242,7 @@ tr.eu i { color: var(--papel); background: var(--tinta); }
 .narracao li.gol-linha { background: var(--sol); color: var(--tinta); border-radius: 5px; padding: 4px 6px; font-weight: 800; }
 .narracao li.eles.gol-linha { background: var(--papel-2); }
 @keyframes chega { from { opacity: 0; transform: translateY(-10px); } }
-.sua-vez { position: absolute; left: 0; right: 0; top: 34%; padding: 10px 16px 14px; background: var(--sol); color: var(--tinta); font-size: 60px; line-height: 1; font-weight: 800; animation: entra 220ms cubic-bezier(.2, 1.3, .4, 1) both; }
+.sua-vez { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 66px + min(64vw, 30vh)); padding: 10px 16px 14px; background: var(--sol); color: var(--tinta); font-size: 60px; line-height: 1; font-weight: 800; animation: entra 220ms cubic-bezier(.2, 1.3, .4, 1) both; }
 .partida footer { padding: 10px 12px calc(env(safe-area-inset-bottom) + 12px); display: grid; gap: 9px; background: var(--noite-2); }
 .partida footer .grupo button { background: var(--noite); } .partida footer .grupo [aria-pressed='true'] { background: var(--sol); }
 .meus { display: flex; justify-content: space-between; font-size: 17px; }
@@ -256,3 +258,41 @@ tr.eu i { color: var(--papel); background: var(--tinta); }
 .outros li { display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 17px; }
 @media (max-height: 760px) { .folha { gap: var(--e3); } .campinho { max-height: 26vh; } .tons button { width: 44px; height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .campinho circle, .narracao li, .sua-vez, .barra b { animation: none !important; transition: none; } }
+
+.campinho { overflow: hidden; }
+.campinho g { transition: transform 420ms ease-in-out; }
+.campinho .mapa { transition-duration: 900ms; }
+.momento { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding: 6px 12px; background: #06142a; font-size: 15px; }
+.momento i { position: relative; height: 10px; border-radius: 5px; background: var(--noite-2); overflow: hidden; }
+.momento i::after { content: ''; position: absolute; left: calc(50% - 1px); top: 0; bottom: 0; width: 2px; background: var(--papel); }
+.momento i b { position: absolute; top: 0; bottom: 0; background: var(--mar); transition: width var(--medio); }
+.momento i b.baixo { background: var(--brasa); }
+.momento em { font-style: normal; min-width: 104px; text-align: right; }
+.partida footer .grupo .grito { background: var(--papel); color: var(--tinta); }
+.partida footer .grupo .secundario { font-size: 17px; font-weight: 800; }
+.camisa { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; }
+.camisa b { min-width: 44px; text-align: center; background: var(--sol); color: var(--tinta); border-radius: 6px; font-size: 26px; line-height: 36px; }
+.camisa span { margin-left: auto; font-weight: 600; font-size: 17px; color: #d6deea; }
+.partes { display: flex; flex-wrap: wrap; gap: 5px; }
+.cartela .partes li { display: block; padding: 3px 9px; font-weight: 600; font-size: 16px; color: #fff; background: var(--mar-escuro); }
+.cartela .partes li.menos { background: var(--brasa-escura); }
+.faixa-loja { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.faixa-loja small { font-size: 15px; font-weight: 600; color: #c3cee0; text-align: right; }
+.feito { color: #4fe0c8; }
+.situacoes { display: grid; gap: 12px; }
+.pratica { display: flex; align-items: center; gap: 12px; text-align: left; padding: 10px 12px 11px; background: var(--noite-2); border-radius: 8px; }
+.pratica span { flex: 1; } .pratica .icone { flex: none; color: var(--sol); }
+.pratica b { display: flex; align-items: center; gap: 8px; font-size: 21px; font-weight: 800; }
+.pratica em { font-style: normal; font-size: 14px; font-weight: 600; background: var(--brasa); color: var(--tinta); padding: 1px 8px; border-radius: 4px; }
+.aprender ol { display: grid; gap: 12px; } .aprender li b { display: block; font-size: 22px; font-weight: 800; color: var(--sol); }
+.pular { min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--noite); border: 2px solid var(--papel); font-weight: 800; }
+.licao { align-self: flex-start; background: var(--papel); color: var(--tinta); padding: 9px 14px; border-radius: 6px; font-size: 20px; }
+.guia { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.guia .mao { offset-rotate: 0deg; animation: arrasta 1.7s infinite cubic-bezier(.5, 0, .4, 1); }
+@media (max-height: 760px) { .partida footer { gap: 6px; padding-top: 7px; } .partida footer .grupo small { display: none; } .partida footer .grupo button { min-height: 44px; } .campinho { max-height: 24vh; } .narracao li:first-child { font-size: 19px; } }
+@media (prefers-reduced-motion: reduce) { .campinho g { transition: none; } }
+.tres-barras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.tres-barras .barra { grid-template-columns: auto auto; }
+.tres-barras .barra span { grid-column: 1; grid-row: 1; } .tres-barras .barra em { grid-column: 2; grid-row: 1; } .tres-barras .barra i { grid-column: 1 / -1; }
+@media (max-height: 760px) { .cartela.pos { gap: 8px; padding: 12px; } .cartela.pos .partes li { font-size: 15px; padding: 1px 7px; } .cartela.pos p { font-size: 18px; } .cartela.pos dl > div { padding-block: 3px; } }
+@media (max-height: 760px) { .aprender h1 { font-size: 28px; } .aprender ol { gap: 7px; } .aprender li { font-size: 17px; line-height: 1.15; } .aprender li b { font-size: 19px; } }

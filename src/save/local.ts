@@ -6,6 +6,8 @@ export interface Marca { gol: boolean; pontos: number }
 export interface Salvo {
   schemaVersion: 1;
   jaJogou: boolean;
+  /** Fez ou pulou o tutorial. */
+  tutorial: boolean;
   recorde: number;
   recordeGols: number;
   opcoes: { mudo: boolean; reduzir: boolean; maisTempo: boolean };
@@ -17,7 +19,7 @@ export interface Salvo {
 }
 
 export function salvoInicial(reduzir = false): Salvo {
-  return { schemaVersion: 1, jaJogou: false, recorde: 0, recordeGols: 0, opcoes: { mudo: false, reduzir, maisTempo: false }, desafio: null, carreira: null, mudou: 0 };
+  return { schemaVersion: 1, jaJogou: false, tutorial: false, recorde: 0, recordeGols: 0, opcoes: { mudo: false, reduzir, maisTempo: false }, desafio: null, carreira: null, mudou: 0 };
 }
 
 /** Aceita só o que reconhece; dado estranho volta ao padrão em vez de quebrar. */
@@ -31,6 +33,7 @@ export function validar(x: unknown, padrao = salvoInicial()): Salvo {
   return {
     schemaVersion: 1,
     jaJogou: s.jaJogou === true,
+    tutorial: s.tutorial === true,
     recorde: num(s.recorde),
     recordeGols: num(s.recordeGols),
     opcoes: { ...padrao.opcoes, ...(s.opcoes ?? {}) },

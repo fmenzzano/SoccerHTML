@@ -37,18 +37,20 @@ export function enquadrarPasse(s: Situacao, aspecto: number, q: Quadro): Quadro 
   const c = T.camera, bx = s.bola.x, bz = s.bola.z;
   const d = Math.hypot(bx, bz), ux = bx / d, uz = bz / d;
   let frente = 0, lado = 0, soma = 0;
+  // Do canto, a arquibancada fica logo atrás: chega mais perto da bola.
+  const recuo = Math.abs(bx) > 25 ? c.passeRecuo * 0.45 : c.passeRecuo;
   for (const m of s.companheiros!) {
     const l = (bx - m.x) * uz - (bz - m.z) * ux, f = (bx - m.x) * ux + (bz - m.z) * uz;
     frente = Math.max(frente, f); soma += l;
   }
   const meio = (soma / s.companheiros!.length) * 0.5;
-  const cx = bx + ux * c.passeRecuo - uz * meio, cz = bz + uz * c.passeRecuo + ux * meio;
+  const cx = bx + ux * recuo - uz * meio, cz = bz + uz * recuo + ux * meio;
   for (const m of s.companheiros!) {
     const rx = cx - m.x, rz = cz - m.z;
     lado = Math.max(lado, (Math.abs(rx * uz - rz * ux) + 1.6) / Math.hypot(rx * ux + rz * uz, c.passeAltura));
   }
   q.x = cx; q.y = c.passeAltura; q.z = cz;
-  const alvo = frente * 0.62 + c.passeRecuo;
+  const alvo = frente * 0.62 + recuo;
   q.ox = cx - ux * alvo; q.oy = 0; q.oz = cz - uz * alvo;
   const v = (Math.atan(lado / aspecto) * 360) / Math.PI;
   q.fov = Math.min(74, Math.max(c.passeAbertura, v));
