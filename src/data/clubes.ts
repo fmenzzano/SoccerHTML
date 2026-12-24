@@ -81,9 +81,10 @@ const S: Record<'A' | 'B' | 'C', L[]> = {
 };
 export const CLUBES: ClubeBase[] = (['A', 'B', 'C'] as const).flatMap((d) => S[d].map(([nome, sigla, cidade, c1, c2, arte, forca]) => ({ id: sigla, nome, sigla, cidade, c1, c2, arte, forca })));
 export const DIVISAO_INICIAL: Record<string, 'A' | 'B' | 'C'> = Object.fromEntries((['A', 'B', 'C'] as const).flatMap((d) => S[d].map((l) => [l[1], d])));
-export const clubeBase = (id: string): ClubeBase => CLUBES.find((c) => c.id === id) ?? estrangeiro(id)!;
+const POR_ID = new Map(CLUBES.map((c) => [c.id, c]));
+export const clubeBase = (id: string): ClubeBase => POR_ID.get(id) ?? estrangeiro(id)!;
 
-const NO_FEMININO = new Set(['Chapecoense', 'Ferroviária', 'Ponte Preta', 'Inter de Limeira', 'Universidad de Chile', 'Inter de Milão']);
+const NO_FEMININO = new Set(['Chapecoense', 'Ferroviária', 'Ponte Preta', 'Inter de Limeira', 'Universidad de Chile', 'Inter de Milão', 'Juventus', 'Roma', 'Lazio', 'Fiorentina', 'Atalanta', 'Udinese', 'Sampdoria', 'Cremonese', 'Carrarese', 'Juve Stabia', 'Virtus Entella', 'Real Sociedad', 'Académica', 'União de Leiria']);
 export const artigo = (nome: string): 'o' | 'a' => (NO_FEMININO.has(nome) ? 'a' : 'o');
 
 /** Clubes inventados das primeiras versões e o clube real que herda a carreira. */

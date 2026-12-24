@@ -2,7 +2,9 @@
 import { PARA_DEZ, PARA_FAIXA, media, meuClube, type Carreira } from './carreira';
 import { FASES, campanha } from './copa';
 import { fasesLib, grupoDe, vivoNaLib } from './liberta';
-import { VAGAS, classificar, type Clube } from './liga';
+import { fasesCh, vivoNaCh } from './champions';
+import { classificar, vagasDe, type Clube } from './liga';
+import { PAISES, paisDe } from '../data/europa';
 import { VIDA } from './vida';
 
 const lim = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -28,22 +30,24 @@ export interface Passo { id: string; titulo: string; ganha: string; itens: Item[
 const item = (nome: string, v: number, meta: number): Item => ({ nome, v: Math.max(0, Math.floor(v)), meta, feito: v >= meta });
 
 export function passos(c: Carreira): Passo[] {
-  const eu = meuClube(c), pos = classificar(c.clubes, eu.div).indexOf(eu) + 1, taca = (d: string) => c.historico.some((h) => h.titulo && h.div === d);
+  const eu = meuClube(c), pos = classificar(c.clubes, eu.div).indexOf(eu) + 1, p = paisDe(c.clube), br = p === 'BR', VAGAS = vagasDe(p), daqui = c.historico.filter((h) => paisDe(h.clube) === p);
+  const jaFora = c.passaporte.some((x) => x !== 'BR'), naCh = c.champions.clubes.includes(c.clube);
   const para = (q: typeof PARA_DEZ) => [item('Jogos no clube', c.jogosClube, q.jogos), item('Confiança do técnico', c.moral, q.moral), item('Amizade do elenco', c.elenco, q.elenco)];
   // Posição vira "quanto falta": 1 quando já está na zona.
   const zona = (n: number, nome: string): Item => ({ nome: `${nome} (hoje ${pos}º)`, v: Math.min(n, Math.max(0, n * 2 - pos)), meta: n, feito: eu.j > 0 && pos <= n });
-  const subir = (titulo: string, feito: boolean): Passo => ({ id: `sobe${titulo.at(-1)}`, titulo, ganha: 'Rivais mais fortes, salário e prêmios maiores.', itens: [eu.div === 'B' ? zona(6, 'Ficar entre os 6 primeiros') : zona(VAGAS, `Terminar entre os ${VAGAS} primeiros`)], feito });
+  const subir = (titulo: string, feito: boolean): Passo => ({ id: `sobe${titulo.at(-1)}`, titulo, ganha: 'Rivais mais fortes, salário e prêmios maiores.', itens: [eu.div === 'B' && br ? zona(6, 'Ficar entre os 6 primeiros') : zona(VAGAS, `Terminar entre os ${VAGAS} primeiros`)], feito });
   const dentro = !!grupoDe(c.liberta, c.clube), copa = campanha(c.copa, c.clube);
   return [
     ...(c.reserva ? [{ id: 'titular', titulo: 'Virar titular', ganha: 'Começa jogando e recebe o salário inteiro.', itens: [item('Confiança do técnico', c.moral, VIDA.titularMoral)], feito: false }] : []),
     { id: 'dez', titulo: 'Vestir a camisa 10', ganha: 'Faltas e pênaltis do time passam a ser seus.', itens: para(PARA_DEZ), feito: c.dez },
     { id: 'faixa', titulo: 'Virar capitão', ganha: 'Manda o companheiro correr e levanta o time no jogo.', itens: para(PARA_FAIXA), feito: c.capitao },
     ...(eu.div === 'C' ? [subir('Subir para a Série B', false)] : []),
-    { ...subir('Chegar à Série A', eu.div === 'A'), ...(eu.div === 'B' ? { ganha: 'Os dois primeiros sobem direto. Do 3º ao 6º, playoffs.' } : {}) },
-    { id: 'copa', titulo: 'Ganhar a Copa do Brasil', ganha: copa.vivo ? 'São seis jogos de mata-mata. Empatou, pênaltis.' : 'Seu clube caiu neste ano. No próximo tem mais.', itens: [item('Fases vencidas neste ano', copa.venceu, FASES.length)], feito: c.temporada.copa || c.historico.some((h) => h.copa) },
-    { id: 'campeao', titulo: 'Ser campeão brasileiro', ganha: 'O maior título do país e um lugar na história.', itens: [eu.div === 'A' ? zona(1, 'Terminar em 1º na Série A') : item('Jogar a Série A', 0, 1)], feito: taca('A') },
-    { id: 'liberta', titulo: 'Ganhar a Libertadores', ganha: !dentro ? 'Vaga para os seis primeiros da Série A e o campeão da Copa do Brasil.' : vivoNaLib(c.liberta, c.clube) ? 'Vocês estão nela. Grupo, oitavas, quartas, semifinal e final.' : 'Vocês caíram neste ano. É buscar a vaga de novo.', itens: [item('Estar na Libertadores', Number(dentro), 1), item('Fases vencidas neste ano', fasesLib(c.liberta, c.clube), 5)], feito: !!c.temporada.liberta || c.historico.some((h) => h.liberta) },
-    { id: 'mundial', titulo: 'Ganhar o Mundial', ganha: 'Dois jogos no fim do ano, só para o campeão da América.', itens: [item('Ser campeão da Libertadores no ano', Number(!!c.temporada.liberta), 1)], feito: !!c.temporada.mundial || c.historico.some((h) => h.mundial) },
+    { ...subir(br ? 'Chegar à Série A' : 'Chegar à 1ª divisão', eu.div === 'A'), id: 'sobeA', ...(eu.div === 'B' && br ? { ganha: 'Os dois primeiros sobem direto. Do 3º ao 6º, playoffs.' } : {}) },
+    { id: 'copa', titulo: `Ganhar a ${PAISES[p].copa}`, ganha: copa.vivo ? 'São seis jogos de mata-mata. Empatou, pênaltis.' : 'Seu clube caiu neste ano. No próximo tem mais.', itens: [item('Fases vencidas neste ano', copa.venceu, FASES.length)], feito: !!c.temporada.copa || daqui.some((h) => h.copa) },
+    { id: 'campeao', titulo: `Ser campeão ${PAISES[p].gentilico}`, ganha: 'O maior título do país e um lugar na história.', itens: [eu.div === 'A' ? zona(1, `Terminar em 1º na ${br ? 'Série A' : '1ª divisão'}`) : item(`Jogar a ${br ? 'Série A' : '1ª divisão'}`, 0, 1)], feito: daqui.some((h) => h.titulo && h.div === 'A') },
+    ...(br ? [{ id: 'europa', titulo: 'Jogar na Europa', ganha: 'Boa fase e fama trazem propostas. Você também pode se oferecer em Clubes.', itens: [item('Overall para um clube médio de lá', overall(c), 60)], feito: jaFora }] : []),
+    ...(!br ? [{ id: 'champions', titulo: 'Ganhar a Champions League', ganha: !naCh ? `Vaga para os ${PAISES[p].vagas} primeiros da 1ª divisão.` : vivoNaCh(c.champions, c.clube) ? 'Vocês estão nela. Fase de liga, oitavas, quartas, semifinal e final.' : 'Vocês caíram neste ano. É buscar a vaga de novo.', itens: [item('Estar na Champions', Number(naCh), 1), item('Fases vencidas neste ano', fasesCh(c.champions, c.clube), 5)], feito: !!c.temporada.champions || c.historico.some((h) => h.champions) }] : [{ id: 'liberta', titulo: 'Ganhar a Libertadores', ganha: !dentro ? 'Vaga para os seis primeiros da Série A e o campeão da Copa do Brasil.' : vivoNaLib(c.liberta, c.clube) ? 'Vocês estão nela. Grupo, oitavas, quartas, semifinal e final.' : 'Vocês caíram neste ano. É buscar a vaga de novo.', itens: [item('Estar na Libertadores', Number(dentro), 1), item('Fases vencidas neste ano', fasesLib(c.liberta, c.clube), 5)], feito: !!c.temporada.liberta || c.historico.some((h) => h.liberta) }]),
+    { id: 'mundial', titulo: 'Ganhar o Mundial', ganha: `Dois jogos no fim do ano, só para o campeão da ${br ? 'América' : 'Europa'}.`, itens: [item(`Ser campeão da ${br ? 'Libertadores' : 'Champions'} no ano`, Number(!!(br ? c.temporada.liberta : c.temporada.champions)), 1)], feito: !!c.temporada.mundial || c.historico.some((h) => h.mundial) },
   ];
 }
 export const proximoPasso = (c: Carreira) => passos(c).find((p) => !p.feito) ?? null;

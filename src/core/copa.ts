@@ -1,30 +1,34 @@
-/** Mata-mata: Copa do Brasil com os 64 clubes e playoffs de acesso da Série B. */
+/** Mata-mata: copa nacional (a do Brasil tem 64 clubes) e playoffs de acesso da Série B. */
 import { classificar, lambda, poisson, type Clube } from './liga';
 import type { Rng } from './rng';
+import type { Pais } from '../data/europa';
 import { GOLEADORES, estrangeiro } from '../data/mundo';
 
 export const FASES = ['Primeira fase', 'Segunda fase', 'Oitavas de final', 'Quartas de final', 'Semifinal', 'Final'] as const;
 /** Cada fase é jogada antes da rodada do campeonato com este índice. */
 export const DATAS = [2, 5, 8, 11, 14, 17] as const;
+/** Na Europa a temporada pode ter só 17 rodadas, e a Champions ocupa outras datas. */
+export const DATAS_EUROPA = [2, 5, 8, 10, 12, 15] as const;
+export const datasCopa = (p: Pais): readonly number[] => (p === 'BR' ? DATAS : DATAS_EUROPA);
 /** Bicho por passar de fase; o último é o da taça. */
 export const BICHO = [400, 700, 1500, 4000, 10000, 40000] as const;
 
 export interface Confronto { a: string; b: string; ga: number; gb: number; pen: [number, number] | null; passa: string }
-export interface Copa { fase: number; /** Mandante primeiro. */ chaves: [string, string][]; resultados: Confronto[][] }
+export interface Copa { fase: number; /** Mandante primeiro. */ chaves: [string, string][]; resultados: Confronto[][]; /** Entram na segunda fase. */ isentos?: string[] }
 
 export const baralhar = <X>(l: X[], rng: Rng): X[] => l.map((x) => [rng.next(), x] as const).sort((p, q) => p[0] - q[0]).map(([, x]) => x);
 
-/** Os 32 mais fortes só se encontram a partir da segunda fase; na primeira, o menor joga em casa. */
+/** Os 32 mais fortes só se encontram a partir da segunda fase; na primeira, o menor joga em casa. Com menos de 64 clubes, os maiores esperam a segunda. */
 export function novaCopa(cs: readonly Clube[], rng: Rng): Copa {
-  const o = [...cs].sort((a, b) => Number(b.div === 'A') - Number(a.div === 'A') || b.forca - a.forca).map((c) => c.id), m = o.length / 2;
+  const o = [...cs].sort((a, b) => Number(b.div === 'A') - Number(a.div === 'A') || b.forca - a.forca).map((c) => c.id), isentos = o.splice(0, 64 - cs.length), m = o.length / 2;
   const grandes = baralhar(o.slice(0, m), rng), menores = baralhar(o.slice(m), rng);
-  return { fase: 0, chaves: menores.map((x, i) => [x, grandes[i]!]), resultados: [] };
+  return { fase: 0, chaves: menores.map((x, i) => [x, grandes[i]!]), resultados: [], ...(isentos.length ? { isentos } : {}) };
 }
 
 /** Clube do Brasil ou de fora, no mesmo formato. */
 export function clubeDe(cs: readonly Clube[], id: string): Clube {
-  const f = estrangeiro(id);
-  return f ? { id, div: 'A', forca: f.forca, j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0, craque: -1 - (f.nome.length % GOLEADORES.length), gols: 0 } : cs.find((c) => c.id === id)!;
+  const meu = cs.find((c) => c.id === id), f = estrangeiro(id);
+  return meu ?? (f ? { id, div: 'A', forca: f.forca, j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0, craque: -1 - (f.nome.length % GOLEADORES.length), gols: 0 } : undefined!);
 }
 const de = clubeDe;
 /** Placar sem mexer na tabela do campeonato. */
@@ -42,13 +46,14 @@ export const chaveDe = (q: Copa, id: string) => q.chaves.find((x) => x.includes(
 /** Fecha a fase: o seu jogo entra pronto, os outros são sorteados, e quem passou forma as chaves novas. */
 export function passarFase(q: Copa, cs: readonly Clube[], rng: Rng, meu?: Confronto): Copa {
   const r = q.chaves.map(([a, b]) => (meu && meu.a === a && meu.b === b ? meu : decidir(de(cs, a), de(cs, b), rng)));
-  const vivos = baralhar(r.map((x) => x.passa), rng);
-  return { fase: q.fase + 1, resultados: [...q.resultados, r], chaves: vivos.length < 2 ? [] : Array.from({ length: vivos.length / 2 }, (_, i) => [vivos[i * 2]!, vivos[i * 2 + 1]!]) };
+  const vivos = baralhar([...r.map((x) => x.passa), ...(q.fase === 0 ? q.isentos ?? [] : [])], rng);
+  return { ...q, fase: q.fase + 1, resultados: [...q.resultados, r], chaves: vivos.length < 2 ? [] : Array.from({ length: vivos.length / 2 }, (_, i) => [vivos[i * 2]!, vivos[i * 2 + 1]!]) };
 }
 export const campeao = (q: Copa) => (q.fase >= FASES.length ? q.resultados.at(-1)![0]!.passa : null);
 /** Até onde um clube foi: fases vencidas e se ainda está dentro. */
 export function campanha(q: Copa, id: string): { venceu: number; vivo: boolean } {
-  return { venceu: q.resultados.filter((r) => r.some((x) => x.passa === id)).length, vivo: campeao(q) === id || !!chaveDe(q, id) };
+  const isento = !!q.isentos?.includes(id);
+  return { venceu: q.resultados.filter((r) => r.some((x) => x.passa === id)).length + Number(isento && q.fase > 0), vivo: campeao(q) === id || !!chaveDe(q, id) || (isento && q.fase === 0) };
 }
 
 // ---------- Playoffs da Série B ----------

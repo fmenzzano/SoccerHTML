@@ -3,6 +3,7 @@ import { banco, comprarBem, energiaNoJogo, livres, responder, responderQuiz, ass
 import { TREINO, acertarTreino, comecarTreino, precoTreino, travaTreino } from '../src/core/treino';
 import { CARROS, CASAS } from '../src/data/vida';
 import { ATRIBUTOS, aceitarProposta, comecarPartida, comprar, emCampo, encerrarPartida, proximoJogo, evoluir, media, meuClube, novaCarreira, type Carreira } from '../src/core/carreira';
+import { paisDe, type Pais } from '../src/data/europa';
 import { CHUTEIRAS } from '../src/data/chuteiras';
 import { janelaDrible, depoisDoDrible } from '../src/core/drible';
 import { criarRebote } from '../src/core/cenarios';
@@ -48,15 +49,16 @@ export function jogarChance(s: Situacao, a: Atributos, robo: Robo, rng: Rng): Et
   return etapasDe(g, false);
 }
 
-const SO = process.argv[4], EMPENHO = process.argv[5] as Postura | undefined;
+const SO = process.argv[4], EMPENHO = (process.argv[5] || undefined) as Postura | undefined, PAIS = (process.argv[6] ?? 'BR') as Pais;
 for (const robo of (['iniciante', 'medio', 'experiente'] as const).filter((r) => !SO || r === SO)) {
   for (const k of Object.keys(conta)) delete conta[k];
   const linhas = Array.from({ length: TEMP }, () => ({ m: 0, g: 0, a: 0, j: 0, din: 0, div: 0, nota: 0, sal: 0 }));
+  let chs = 0, naCh = 0, foraDoBrasil = 0, viagens = 0;
   let libs = 0, naLib = 0, mundiais = 0, copas = 0, fases = 0, playoffs = 0, subiuPlay = 0, pen = 0, jogosAno = 0;
   let treinos = 0, v = 0, e = 0, d = 0, tit = 0, nch = 0, reservas = 0, energias = 0;
   const fim = { conq: 0, casa: 0, carro: 0, tor: 0, patro: 0 };
   for (let i = 0; i < N; i++) {
-    let c: Carreira = novaCarreira({ nome: 'Robô', pe: 'direito', estilo: 'matador', seed: 500 + i, acertos: 2 });
+    let c: Carreira = novaCarreira({ nome: 'Robô', pe: 'direito', estilo: 'matador', seed: 500 + i, acertos: 2, pais: PAIS });
     const rng = new Rng(derivar(99, i));
     for (let t = 0; t < TEMP && !c.aposentado; t++) {
       while (c.ano === t + 1) {
@@ -99,9 +101,12 @@ for (const robo of (['iniciante', 'medio', 'experiente'] as const).filter((r) =>
       if (h.titulo) tit++;
       if (h.copa) copas++;
       if (h.liberta) libs++;
+      if (h.champions) chs++;
+      if (paisDe(h.clube) !== 'BR') { foraDoBrasil++; if (c.fimTemporada?.vaga) naCh++; }
       if (h.mundial) mundiais++;
-      if (c.fimTemporada?.vaga) naLib++;
+      if (c.fimTemporada?.vaga && paisDe(h.clube) === 'BR') naLib++;
     }
+    viagens += c.passaporte.length - 1;
     fim.conq += c.conquistas.length / N; fim.casa += c.casa / N; fim.carro += c.carro / N; fim.tor += c.torcida / N; fim.patro += (c.marcas.patrocinios ?? 0) / N;
   }
   const J = v + e + d;
@@ -110,6 +115,7 @@ for (const robo of (['iniciante', 'medio', 'experiente'] as const).filter((r) =>
   console.log(`treinos por jogo ${(treinos / J).toFixed(2)} | banco ${(reservas / J * 100).toFixed(1)}% | energia no apito ${(energias / J).toFixed(0)} | no fim: ${Object.entries(fim).map(([k, x]) => `${k} ${x.toFixed(1)}`).join(', ')}`);
   console.log(`copa: ${(fases / N / TEMP).toFixed(1)} fases por ano, ${copas} taças em ${N * TEMP} anos | ${pen} disputas de pênaltis | playoffs ${playoffs}, subiu em ${subiuPlay} | ${(jogosAno / N / TEMP).toFixed(1)} jogos por ano`);
   console.log(`Libertadores: vaga em ${naLib} de ${N * TEMP} anos, ${libs} títulos, ${mundiais} mundiais`);
+  console.log(`Europa: ${foraDoBrasil} anos lá, vaga na Champions em ${naCh}, ${chs} títulos | países novos por carreira ${(viagens / N).toFixed(1)}`);
   console.log('temp média gols/j assist/j nota  caixa  salário  %SérieA');
   linhas.forEach((l, i) => { if (l.j && [0, 1, 2, 4, 6, 8, 10, 11].includes(i)) console.log(String(i + 1).padStart(3), (l.m / l.j).toFixed(0).padStart(5), (l.g / l.j).toFixed(2).padStart(6), (l.a / l.j).toFixed(2).padStart(7), (l.nota / l.j).toFixed(1).padStart(6), (l.din / l.j).toFixed(0).padStart(9), (l.sal / l.j).toFixed(0).padStart(7), (l.div / l.j * 100).toFixed(0).padStart(5)); });
 }
