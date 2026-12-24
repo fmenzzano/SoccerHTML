@@ -328,7 +328,7 @@ function DisputaDaCarreira({ c }: { c: K.Carreira }) {
 export function DisputaDeExemplo() {
   const { disputa: p, clubes } = P.usePratica(), c = useMinha(), rapido = C.useCarreira((s) => s.rapido), calmo = L.useLoja((s) => s.salvo.opcoes.reduzir), [eu, el] = [clubeBase(clubes[0]), clubeBase(clubes[1])];
   if (!p) return null;
-  return <TelaDisputa key={p.seed} p={p} nos={{ base: eu, craque: c ? nomeCraque(K.meuClube(c).craque) : 'Juninho' }} eles={{ base: el, craque: 'Tião' }} eu={c?.nome ?? 'Camisa 7'} cores={C.coresRival(eu, el)} pele={c?.pele ?? 2} cabelo={CORES_CABELO[c?.aparencia.cor ?? 0]![1]} vel={60}
+  return <TelaDisputa key={p.seed} p={p} nos={{ base: eu, craque: c ? nomeCraque(K.meuClube(c).craque) : 'Juninho' }} eles={{ base: el, craque: 'Tião' }} eu={c?.nome ?? 'Camisa 10'} cores={C.coresRival(eu, el)} pele={c?.pele ?? 2} cabelo={CORES_CABELO[c?.aparencia.cor ?? 0]![1]} vel={60}
     rapido={rapido} calmo={calmo} titulo="Exemplo: nada aqui conta para a carreira." velocidade={C.velocidade} minuto={P.cobrancaDaDisputa} abrir={P.baterNaDisputa} sair={P.sairDaPratica}
     fim={<><button className="principal" onClick={P.denovoDisputa}>De novo</button><button className="texto" onClick={P.sairDaPratica}>Outras situações</button></>} />;
 }

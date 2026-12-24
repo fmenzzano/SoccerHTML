@@ -16,8 +16,8 @@ import * as L from './loja';
 
 export const NIVEIS = [['Fraco', 45], ['Médio', 66], ['Elite', 86]] as const;
 interface Estado { id: string; nivel: number; /** Atributos do seu jogador ou um atleta mediano. */ meus: boolean; tentativas: number; certos: number; passo: number; tentativa: number; acertou: boolean; volta: 'casa' | 'menu';
-  /** Disputa de exemplo: o jogo de mentira, o rival e o seu clube. */ disputa: Partida | null; clubes: [string, string] }
-export const usePratica = create<Estado>(() => ({ id: 'rolando', nivel: 45, meus: true, tentativas: 0, certos: 0, passo: 0, tentativa: 0, acertou: false, volta: 'menu', disputa: null, clubes: ['FER', 'ABC'] }));
+  /** Disputa de exemplo: o jogo de mentira, o rival e o seu clube. */ disputa: Partida | null; /** Como estava quando você foi bater: só muda depois de visto. */ placar: Partida | null; clubes: [string, string] }
+export const usePratica = create<Estado>(() => ({ id: 'rolando', nivel: 45, meus: true, tentativas: 0, certos: 0, passo: 0, tentativa: 0, acertou: false, volta: 'menu', disputa: null, placar: null, clubes: ['FER', 'ABC'] }));
 const { getState: ver, setState: mudar } = usePratica;
 
 const FIG = (pele: number, aparencia?: Aparencia): Figurino => ({ ...(aparencia ? { aparencia } : {}), nos: { camisa: '#ffc91f', calcao: '#123c8c', meiao: '#ffffff', numero: '#123c8c' }, eles: { camisa: '#6a35b8', calcao: '#6a35b8', meiao: '#ffffff', numero: '#ffffff' }, pele: pele % PELES.length, numero: 10, chuteira: CHUTEIRAS[0]!.cor, clima: 'tarde' });
@@ -58,10 +58,11 @@ export function baterNaDisputa(): void {
   const p = ver().disputa, c = C.atual(), [nos, rival] = ver().clubes;
   if (!p || p.aberta === null) return;
   const a = atributos();
+  mudar({ placar: p });
   L.montarPara(donoDisputa, 'situacao', situacaoDaChance(p, a.velocidade ?? 60), a, C.figurino(clubeBase(nos), clubeBase(rival), c?.pele ?? 2, c?.calcada ?? 'surrada', 'noite', 10, c?.aparencia));
 }
 const donoDisputa: L.Dono = {
-  driblou: () => undefined, mostrou: () => undefined,
+  driblou: () => undefined, mostrou: () => mudar({ placar: ver().disputa }),
   decidiu: (r) => { const p = ver().disputa; if (p && p.aberta !== null) mudar({ disputa: aplicarLance(p, etapasDe(r, false)) }); },
   proximo: () => L.por({ tela: 'disputa' }),
 };

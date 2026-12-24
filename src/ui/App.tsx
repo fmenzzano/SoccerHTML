@@ -10,7 +10,7 @@ import * as L from './loja';
 import * as C from './carreira';
 import { Aposentado, Casa, Contrato, Criar, FimTemporada, DisputaDeExemplo, Partida, PosJogo } from './Telas';
 import { Conta } from './Conta';
-import { Aprender, MaoGuia, TelaSituacoes, TopoPratica } from './Situacoes';
+import { Aprender, MaoGuia, TelaSituacoes, PlacarPenaltis, TopoPratica } from './Situacoes';
 import * as P from './pratica';
 import { TUTORIAL, pratica } from '../data/situacoes';
 import { clubeBase } from '../data/clubes';
@@ -117,8 +117,9 @@ function PlacarLance() {
   const p = C.useCarreira((s) => s.antes), c = L.useLoja((s) => s.salvo.carreira);
   if (!p || !c) return null;
   const eu = clubeBase(c.clube).sigla, el = clubeBase(proximoJogo(c).rival.id).sigla;
+  if (p.disputa) return <PlacarPenaltis p={p} nos={eu} eles={el} />;
   const [a, ga, b, gb] = p.mandante ? [eu, p.nos, el, p.eles] : [el, p.eles, eu, p.nos];
-  return <div className="chapa lance"><span>{a}</span><b>{ga}</b><b>{gb}</b><span>{b}</span><i>{p.disputa ? 'Pên.' : `${p.min}'`}</i>{!p.disputa && <u className={p.energia < 55 ? 'cansado' : ''} role="img" aria-label={`Energia: ${Math.round(p.energia)}%`}><s style={{ width: `${p.energia}%` }} /></u>}</div>;
+  return <div className="chapa lance"><span>{a}</span><b>{ga}</b><b>{gb}</b><span>{b}</span><i>{p.min}'</i><u className={p.energia < 55 ? 'cansado' : ''} role="img" aria-label={`Energia: ${Math.round(p.energia)}%`}><s style={{ width: `${p.energia}%` }} /></u></div>;
 }
 function MarcasTreino() {
   const { k, i, marcas } = C.useCarreira((s) => s.treino), fim = L.useLoja((s) => s.resultado !== null);
