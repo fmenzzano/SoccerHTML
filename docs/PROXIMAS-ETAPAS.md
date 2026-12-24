@@ -253,7 +253,7 @@ Um atleta sem dinheiro, exausto e brigado com todos volta a ser titular em até 
 
 Pós-jogo em dois passos curtos, com barras animadas; Perfil com overall e anel de evolução; Jornada com passos, clubes e contrato; pedido para jogar em outro clube e recusa de proposta; chuteiras em lista única; uma tela com pergunta para cada atividade da semana; abertura do jogo e transições entre telas.
 
-**Pedido para depois: jogadores reais nos elencos** (por exemplo, Neymar no Santos). Nome e imagem de atleta têm dono: antes de publicar, decidir entre licença, apelidos inventados ou uso só pessoal.
+**Jogadores reais viraram craques com apelido inventado** (`src/data/craques.ts`), porque nome e imagem de atleta têm dono e o jogo é público.
 
 ## 13. Etapa 3: Copa do Brasil e playoffs, como ficou
 

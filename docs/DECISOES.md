@@ -68,3 +68,8 @@
 - **Gols de Copa e playoff contam na carreira, não na artilharia** do campeonato, porque os rivais também não somam os deles.
 - **Durante os playoffs ninguém negocia**: trocar de clube ali deixaria a vaga sem dono.
 - **Quem troca de clube pode jogar a Copa pelo novo.** A regra real proíbe; aqui seria punição difícil de explicar.
+
+## Craques com apelido
+- **Apelido inventado no lugar do nome do atleta**, escolha do autor. Só onde a presença do ídolo em dezembro de 2026 foi confirmada o apelido brinca com ele; nos outros clubes brinca com o clube. Nada de nome, foto, rosto ou número real.
+- **Craque pesa na artilharia e na narração, não na força.** A força do clube já conta o elenco inteiro.
+- **Entre temporadas eles trocam de clube ou param**, para o mundo não ficar igual por vinte anos.

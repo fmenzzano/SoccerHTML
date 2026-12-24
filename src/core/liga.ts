@@ -1,4 +1,5 @@
 import { CLUBES, DIVISAO_INICIAL } from '../data/clubes';
+import { craqueInicial, ehCraque } from '../data/craques';
 import type { Rng } from './rng';
 
 export type Divisao = 'A' | 'B' | 'C';
@@ -20,7 +21,7 @@ export interface Clube {
 }
 
 export function novoMundo(rng: Rng): Clube[] {
-  return CLUBES.map((c) => ({ id: c.id, div: DIVISAO_INICIAL[c.id]!, forca: c.forca, ...zero(), craque: rng.inteiro(0, 29) }));
+  return CLUBES.map((c) => { const comum = rng.inteiro(0, 29); return { id: c.id, div: DIVISAO_INICIAL[c.id]!, forca: c.forca, ...zero(), craque: craqueInicial(c.id) ?? comum }; });
 }
 const zero = () => ({ j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0, gols: 0 });
 
@@ -56,11 +57,14 @@ export function lancarPlacar(a: Clube, b: Clube, ga: number, gb: number): void {
   if (ga > gb) { a.v++; b.d++; } else if (ga < gb) { b.v++; a.d++; } else { a.e++; b.e++; }
 }
 
+/** Craque de nome faz uma fatia maior dos gols do time. */
+export function golsDoCraque(c: Clube, gols: number, rng: Rng): void {
+  for (let i = 0; i < gols; i++) if (rng.next() < (ehCraque(c.craque) ? 0.55 : 0.42)) c.gols++;
+}
 export function simularJogo(a: Clube, b: Clube, rng: Rng): [number, number] {
   const ga = poisson(lambda(a.forca, b.forca, true), rng), gb = poisson(lambda(b.forca, a.forca, false), rng);
   lancarPlacar(a, b, ga, gb);
-  for (let i = 0; i < ga; i++) if (rng.next() < 0.45) a.gols++;
-  for (let i = 0; i < gb; i++) if (rng.next() < 0.45) b.gols++;
+  golsDoCraque(a, ga, rng); golsDoCraque(b, gb, rng);
   return [ga, gb];
 }
 
@@ -75,7 +79,12 @@ export function virarTemporada(cs: Clube[], rng: Rng, playoffs: readonly string[
   for (const c of cs) {
     c.forca = Math.round(Math.max(34, Math.min(90, c.forca + (meio[c.div] - c.forca) * 0.08 + rng.entre(-2.5, 2.5))));
     Object.assign(c, zero());
-    if (rng.next() < 0.3) c.craque = rng.inteiro(0, 29);
+    if (!ehCraque(c.craque) && rng.next() < 0.3) c.craque = rng.inteiro(0, 29);
+  }
+  // Mercado da bola: o craque troca de lugar com o goleador de outro clube grande, ou para de jogar.
+  for (const c of cs.filter((x) => ehCraque(x.craque) && rng.next() < 0.25)) {
+    const destinos = cs.filter((x) => x !== c && x.div === 'A'), d = destinos[rng.inteiro(0, destinos.length - 1)]!;
+    if (rng.next() < 0.2) c.craque = rng.inteiro(0, 29); else [c.craque, d.craque] = [d.craque, c.craque];
   }
   return { sobem: sobem.map((c) => c.id), caem: caem.map((c) => c.id), campeoes };
 }

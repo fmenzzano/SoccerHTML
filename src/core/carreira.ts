@@ -1,6 +1,7 @@
 import { chuteira } from '../data/chuteiras';
 import { CLUBES, HERDEIRO } from '../data/clubes';
-import { RODADAS, caiEm, classificar, lancarPlacar, novoMundo, playoffEm, rodada, simularJogo, sobeEm, virarTemporada, type Clube, type Divisao } from './liga';
+import { craqueInicial } from '../data/craques';
+import { RODADAS, caiEm, classificar, golsDoCraque, lancarPlacar, novoMundo, playoffEm, rodada, simularJogo, sobeEm, virarTemporada, type Clube, type Divisao } from './liga';
 import { craque, nota, novaPartida, partesDaNota, passou, placarPenaltis, type ItemNota, type Numeros, type Partida, type Peso, type Posicao } from './partida';
 import { Rng, derivar } from './rng';
 import type { Atributos } from './tipos';
@@ -75,6 +76,8 @@ export interface Carreira {
   reserva: boolean;
   proxAumento: number;
   propostas: Proposta[];
+  /** Os clubes já têm os craques de apelido. */
+  craques?: true;
   copa: Copa;
   /** Só existe enquanto você disputa o acesso no mata-mata. */
   playoff: Playoff | null;
@@ -127,7 +130,7 @@ export function novaCarreira(o: { nome: string; pe: Carreira['pe']; estilo: Esti
   const fracos = clubes.filter((c) => c.div === 'B').sort((a, b) => a.forca - b.forca).slice(0, 4);
   const clube = fracos.find((c) => c.id === o.clube) ?? fracos[lim(o.acertos - 1, 0, 3)]!;
   return {
-    versao: 1, seed: o.seed, nome: o.nome, pe: o.pe, estilo: o.estilo, pele: o.pele ?? 2, ficha: fichaInicial(o.estilo), pontos: Math.ceil(o.acertos / 2), xp: 0, idade: 16,
+    versao: 1, craques: true, seed: o.seed, nome: o.nome, pe: o.pe, estilo: o.estilo, pele: o.pele ?? 2, ficha: fichaInicial(o.estilo), pontos: Math.ceil(o.acertos / 2), xp: 0, idade: 16,
     clube: clube.id, clubes, ano: 1, rodada: 0, energia: 100, dinheiro: 500, salario: salarioBase(clube.forca), fama: 3, moral: 45 + o.acertos * 4, elenco: ELENCO_NOVO, jogosClube: 0, dez: false, capitao: false, posicao: 'meio',
     chuteiras: ['surrada'], calcada: 'surrada', ...vidaNova(), ...semPedido, proxAumento: 6, propostas: [],
     copa: novaCopa(clubes, new Rng(derivar(o.seed, 9001))), playoff: null,
@@ -163,7 +166,8 @@ export function carreiraValida(x: unknown): Carreira | null {
 }
 
 /** Save de antes da Copa entra nela no ponto em que o ano está; jogo em andamento continua sendo do campeonato. */
-function comCopa(c: Carreira): Carreira | null {
+function comCopa(c0: Carreira): Carreira | null {
+  const c = c0.craques ? c0 : { ...c0, craques: true as const, clubes: c0.clubes.map((x) => ({ ...x, craque: craqueInicial(x.id) ?? x.craque })) };
   if (c.copa) return Array.isArray(c.copa.chaves) && Array.isArray(c.copa.resultados) && (!c.playoff || Array.isArray(c.playoff.chaves)) ? c : null;
   return andarCopa({ ...c, playoff: null, copa: novaCopa(c.clubes, new Rng(derivar(c.seed, 9000 + c.ano))) }, !!c.partida);
 }
@@ -246,8 +250,7 @@ export function encerrarPartida(c0: Carreira): Carreira {
     if (fase === 1) mata = { ida: sou ? [m, r] : [r, m], passou: c.playoff.chaves.map(quemSobe).includes(eu.id) };
   } else {
     if (mandante) lancarPlacar(eu, rival, p.nos, p.eles); else lancarPlacar(rival, eu, p.eles, p.nos);
-    for (let i = 0; i < p.nos - p.eu.gols; i++) if (rng.next() < 0.45) eu.gols++;
-    for (let i = 0; i < p.eles; i++) if (rng.next() < 0.45) rival.gols++;
+    golsDoCraque(eu, p.nos - p.eu.gols, rng); golsDoCraque(rival, p.eles, rng);
   }
   if (liga) for (const d of ['A', 'B', 'C'] as const) {
     const ids = c.clubes.filter((x) => x.div === d).map((x) => x.id);

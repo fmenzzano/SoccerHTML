@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { PELES } from '../scene/palco';
-import { APELIDOS, clubeBase } from '../data/clubes';
+import { clubeBase } from '../data/clubes';
+import { ehCraque, nomeCraque } from '../data/craques';
 import { CHUTEIRAS } from '../data/chuteiras';
 import { NOME_ATRIBUTO, NOME_ESTILO, NOME_PESO, dinheiro, textoLinha, textoNoticia } from '../data/textos';
 import * as K from '../core/carreira';
@@ -151,7 +152,7 @@ function Proximo() {
   const ids = j.mandante ? [c.clube, j.rival.id] : [j.rival.id, c.clube];
   const d = j.rival.forca - eu.forca, n = d < -8 ? 0 : d < -3 ? 1 : d <= 3 ? 2 : d <= 8 ? 3 : 4;
   const [a0, b0] = [eu, j.rival], regra = regraDoJogo(c);
-  const linhas: [string, (x: typeof eu) => number][] = [...(a0.div === b0.div ? [['Posição', (x) => posicaoNaTabela(c, x.id)] as [string, (x: typeof eu) => number]] : []), ...(regra ? [] : [['Pontos', pontos], ['Vitórias', (x) => x.v]] as [string, (x: typeof eu) => number][]), ['Gols feitos', (x) => x.gp], ['Gols sofridos', (x) => x.gc], ['Força do time', (x) => x.forca]];
+  const linhas: [string, (x: typeof eu) => number][] = [...(a0.div === b0.div ? [['Posição', (x) => posicaoNaTabela(c, x.id)] as [string, (x: typeof eu) => number]] : []), ...(regra ? [] : [['Pontos', pontos]] as [string, (x: typeof eu) => number][]), ['Gols feitos', (x) => x.gp], ['Gols sofridos', (x) => x.gc], ['Força do time', (x) => x.forca]];
   const [a, b] = ids.map((id) => c.clubes.find((x) => x.id === id)!) as [typeof eu, typeof eu];
   return (
     <section className="proximo">
@@ -159,7 +160,7 @@ function Proximo() {
       {banco && <p className="previsao banco">{MOTIVO[banco]}</p>}
       {regra && <p className="regra">{regra}</p>}
       <div className="duelo">{ids.map((id) => <div key={id}><Escudo id={id} tam={78} /><b>{clubeBase(id).nome}</b><small>{a0.div !== b0.div ? `${SERIE(c.clubes.find((x) => x.id === id)!.div)}, ` : ''}{id === ids[0] ? (a0.div === b0.div ? 'Em casa' : 'em casa') : a0.div === b0.div ? 'Visitante' : 'fora'}</small></div>)}</div>
-      <table className="comparar"><tbody>{linhas.map(([nome, f]) => <tr key={nome}><td>{f(a)}{nome === 'Posição' && 'º'}</td><th scope="row">{nome}</th><td>{f(b)}{nome === 'Posição' && 'º'}</td></tr>)}</tbody></table>
+      <table className="comparar"><tbody><tr className="nomes"><td>{nomeCraque(a.craque)}</td><th scope="row">Craque</th><td>{nomeCraque(b.craque)}</td></tr>{linhas.map(([nome, f]) => <tr key={nome}><td>{f(a)}{nome === 'Posição' && 'º'}</td><th scope="row">{nome}</th><td>{f(b)}{nome === 'Posição' && 'º'}</td></tr>)}</tbody></table>
       <div className="dificuldade"><span>Dificuldade</span><i aria-hidden="true">{NIVEL_JOGO.map((x, i) => <u key={x} className={i <= n ? 'on' : ''} />)}</i><b>{NIVEL_JOGO[n]}</b></div>
       <Barra v={e} baixo={V.VIDA.bancoEnergia} rotulo={`Sua energia no jogo${extra.length ? `, com ${extra.join(' e ')}` : ''}`} />
       <button className="principal preso" onClick={C.jogar}>Jogar</button>
@@ -174,7 +175,7 @@ function Tabela() {
   const abas = <div className="grupo quatro">{(['A', 'B', 'C', 'copa'] as const).map((d) => <button key={d} aria-pressed={d === aba} onClick={() => setAba(d)}><b>{d === 'copa' ? 'Copa' : SERIE(d)}</b></button>)}</div>;
   if (aba === 'copa') return <>{abas}<Copa /></>;
   const t = classificar(c.clubes, div);
-  const art = [...c.clubes.filter((x) => x.div === div).map((x) => ({ n: APELIDOS[x.craque]!, id: x.id, g: x.gols, eu: false })), ...(div === minhaDiv ? [{ n: c.nome, id: c.clube, g: c.temporada.gols - (c.temporada.fora ?? 0), eu: true }] : [])].sort((a, b) => b.g - a.g || Number(b.eu) - Number(a.eu)).slice(0, 5);
+  const art = [...c.clubes.filter((x) => x.div === div).map((x) => ({ n: nomeCraque(x.craque), id: x.id, g: x.gols, eu: false, astro: ehCraque(x.craque) })), ...(div === minhaDiv ? [{ n: c.nome, id: c.clube, g: c.temporada.gols - (c.temporada.fora ?? 0), eu: true, astro: false }] : [])].sort((a, b) => b.g - a.g || Number(b.eu) - Number(a.eu)).slice(0, 5);
   return (
     <>
       {abas}
@@ -185,7 +186,7 @@ function Tabela() {
             <td><i>{i + 1}</i><Escudo id={x.id} tam={20} />{clubeBase(x.id).nome}</td><td>{pontos(x)}</td><td>{x.j}</td><td>{x.v}</td><td>{x.gp - x.gc}</td></tr>))}</tbody></table>
       <p className="legenda">{div !== 'A' && <span className="sobe">Sobe</span>}{div === 'B' && <span className="joga">Playoff</span>}{div !== 'C' && <span className="cai">Cai</span>}</p>
       <h2>Artilharia</h2>
-      <ol className="artilharia">{art.map((a) => <li key={a.id + String(a.eu)} className={a.eu ? 'eu' : ''}><Escudo id={a.id} tam={20} />{a.n}<b>{a.g}</b></li>)}</ol>
+      <ol className="artilharia">{art.map((a) => <li key={a.id + String(a.eu)} className={a.eu ? 'eu' : ''}><Escudo id={a.id} tam={20} />{a.n}{a.astro && <Icone nome="estrela" />}<b>{a.g}</b></li>)}</ol>
     </>
   );
 }
@@ -306,7 +307,7 @@ export function Partida() {
   const sit = useMemo(() => (c && p && p.aberta !== null ? situacaoDaChance(p, K.emCampo(c, p.energia).velocidade) : null), [c, p]);
   if (!c || !p) return null;
   const { rival } = K.proximoJogo(c), eu = clubeBase(c.clube), el = clubeBase(rival.id), k = K.meuClube(c), [c2, r2] = C.coresRival(eu, el);
-  const v = { eu: c.nome, nos: eu.nome, eles: el.nome, colega: APELIDOS[k.craque]!, rival: APELIDOS[rival.craque]! };
+  const v = { eu: c.nome, nos: eu.nome, eles: el.nome, colega: nomeCraque(k.craque), rival: nomeCraque(rival.craque) };
   const lados = p.mandante ? [[eu, p.nos], [el, p.eles]] as const : [[el, p.eles], [eu, p.nos]] as const;
   return (
     <div className="partida">

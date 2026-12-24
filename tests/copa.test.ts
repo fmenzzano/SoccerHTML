@@ -3,6 +3,7 @@ import * as K from '../src/core/carreira';
 import { DATAS, FASES, campeao, chaveDe, novaCopa, novoPlayoff, passarFase, passarPlayoff, quemSobe, simularPlayoffs, soma } from '../src/core/copa';
 import { classificar, novoMundo, virarTemporada } from '../src/core/liga';
 import { aplicarLance, avancar, decidida, passou, placarPenaltis, type Disputa, type Partida } from '../src/core/partida';
+import { CRAQUES, ehCraque, nomeCraque } from '../src/data/craques';
 import { Rng } from '../src/core/rng';
 
 const nova = (seed = 7) => K.novaCarreira({ nome: 'Tião', pe: 'direito', estilo: 'matador', seed, acertos: 2 });
@@ -71,6 +72,22 @@ describe('Copa do Brasil', () => {
       for (let i = 0; i < 8; i++) c = { ...jogar(c, true), propostas: [] };
       expect(c.rodada).toBeGreaterThan(5);
     }
+  });
+});
+
+describe('craques', () => {
+  it('cada um começa no seu clube, sem repetir, e segue único depois de vinte temporadas', () => {
+    const rng = new Rng(4), cs = novoMundo(rng), astros = () => cs.map((c) => c.craque).filter(ehCraque);
+    expect(astros()).toHaveLength(CRAQUES.length); expect(nomeCraque(cs.find((c) => c.id === 'SAN')!.craque)).toBe('Moicano');
+    expect(new Set(CRAQUES.map(([, n]) => n)).size).toBe(CRAQUES.length);
+    let mudou = false;
+    for (let i = 0; i < 20; i++) { virarTemporada(cs, rng, simularPlayoffs(cs, rng)); expect(new Set(astros()).size).toBe(astros().length); for (const c of cs) expect(nomeCraque(c.craque)).toBeTruthy(); mudou ||= cs.find((c) => c.id === 'SAN')!.craque !== 100; }
+    expect(mudou).toBe(true); expect(astros().length).toBeGreaterThan(5);
+  });
+  it('save antigo recebe os craques uma vez só', () => {
+    const c = nova(), velho = JSON.parse(JSON.stringify({ ...c, clubes: c.clubes.map((x) => ({ ...x, craque: 3 })) })); delete velho.craques;
+    const d = K.carreiraValida(velho)!; expect(ehCraque(d.clubes.find((x) => x.id === 'COR')!.craque)).toBe(true);
+    const e = { ...d, clubes: d.clubes.map((x) => ({ ...x, craque: 5 })) }; expect(K.carreiraValida(e)!.clubes.every((x) => x.craque === 5)).toBe(true);
   });
 });
 

@@ -1,5 +1,5 @@
 /**
- * Clubes do Campeonato Brasileiro de 2027. Só nome, cidade e cores: os escudos são desenhos nossos e os jogadores são fictícios.
+ * Clubes do Campeonato Brasileiro de 2027. Só nome, cidade e cores: os escudos são desenhos nossos e os jogadores são fictícios (craques em `craques.ts`).
  * Trocar todos os nomes é mexer só neste arquivo; as regras usam a sigla.
  */
 export type Arte = 'listras' | 'cintos' | 'faixa' | 'peito' | 'metade' | 'liso';
