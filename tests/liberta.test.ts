@@ -28,7 +28,7 @@ describe('Libertadores', () => {
   });
   it('32 clubes, um brasileiro por grupo, três jogos cada, dois passam e sobra um campeão', () => {
     for (let s = 0; s < 40; s++) {
-      const rng = new Rng(s), cs = novoMundo(rng);
+      const rng = new Rng(s), cs = novoMundo();
       let l = novaLiberta(BRASIL_2027, rng);
       expect(new Set(l.grupos.flat()).size).toBe(32);
       for (const g of l.grupos) expect(g.filter((x) => (BRASIL_2027 as readonly string[]).includes(x))).toHaveLength(1);
@@ -42,7 +42,7 @@ describe('Libertadores', () => {
     }
   });
   it('vagas: campeões entram, sempre oito, e os seis primeiros nunca ficam fora', () => {
-    const cs = novoMundo(new Rng(1)), t = classificar(cs, 'A').map((c) => c.id);
+    const cs = novoMundo(), t = classificar(cs, 'A').map((c) => c.id);
     expect(vagasBrasil(cs, [null, null])).toEqual(t.slice(0, 8));
     const v = vagasBrasil(cs, ['xRIV', 'ILI']); expect(v).toHaveLength(8); expect(v).toContain('ILI'); expect(v).not.toContain('xRIV'); for (const id of t.slice(0, 6)) expect(v).toContain(id);
     expect(vagasBrasil(cs, ['ILI', 'ASA']).filter((x) => t.slice(0, 6).includes(x))).toHaveLength(6);

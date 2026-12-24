@@ -253,7 +253,7 @@ Um atleta sem dinheiro, exausto e brigado com todos volta a ser titular em até 
 
 Pós-jogo em dois passos curtos, com barras animadas; Perfil com overall e anel de evolução; Jornada com passos, clubes e contrato; pedido para jogar em outro clube e recusa de proposta; chuteiras em lista única; uma tela com pergunta para cada atividade da semana; abertura do jogo e transições entre telas.
 
-**Jogadores reais viraram paródias que apontam para eles** (`src/data/craques.ts`), a pedido do autor. O jogo é público: se alguém reclamar, sai do ar.
+**Jogadores com nome real** (`src/data/elencos.ts`), a pedido do autor. O jogo é público: se alguém reclamar, sai do ar.
 
 ## 13. Etapa 3: Copa do Brasil e playoffs, como ficou
 

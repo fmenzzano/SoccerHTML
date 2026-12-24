@@ -1,7 +1,7 @@
 /** O que merece uma bolinha: algo novo que você pode fazer agora. Some quando você vê, ou quando resolve. */
 import { CHUTEIRAS } from '../data/chuteiras';
 import { CARROS, CASAS } from '../data/vida';
-import { ATRIBUTOS, custoPonto, janelaAberta, meuClube, todos, type Carreira } from './carreira';
+import { ATRIBUTOS, custoPonto, janelaAberta, meuClube, contratam, type Carreira } from './carreira';
 import { DRIBLES, melhorDrible } from './drible';
 import { interesse } from './jornada';
 import { artilharia, melhores } from './premios';
@@ -25,7 +25,7 @@ export function avisos(c: Carreira): Aviso[] {
   // No começo da carreira não há o que pedir: espera alguns jogos com números para mostrar.
   if (c.rodada >= c.proxAumento && c.temporada.jogos >= 3) por('aumento', 'jornada', 'contrato', 'Hora de falar de salário', 'Já dá para pedir aumento', `${c.ano}.${c.proxAumento}`);
   if (!c.playoff && !c.mundial && !c.candidatura && c.rodada >= c.proxCandidatura && c.temporada.jogos >= 3) {
-    const eu = meuClube(c), querem = todos(c).filter((k) => k.forca >= eu.forca + 4 && janelaAberta(c, k.id) && interesse(c, k).tipo === 'titular').sort((a, b) => b.forca - a.forca);
+    const eu = meuClube(c), querem = contratam(c).filter((k) => k.forca >= eu.forca + 4 && janelaAberta(c, k.id) && interesse(c, k).tipo === 'titular').sort((a, b) => b.forca - a.forca);
     if (querem[0]) por('clubes', 'jornada', 'clubes', 'Clube maior aceita você', `${querem.length === 1 ? 'Um clube' : `${querem.length} clubes`} mais ${querem.length === 1 ? 'forte' : 'fortes'} de olho`, `${c.ano}.${querem[0].id}`);
   }
   if (c.rodada >= 5) {

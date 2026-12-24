@@ -12,7 +12,8 @@ import { Paises } from './Paises';
 import { Foto } from './Visual';
 import { CONQUISTAS } from '../core/conquistas';
 import { artigo, clubeBase } from '../data/clubes';
-import { nomeCraque } from '../data/craques';
+import { nomeJogador, SETORES, posicaoDe } from '../data/jogadores';
+import { overDe } from '../core/elenco';
 import { DICA_ATRIBUTO, NOME_ATRIBUTO, dinheiro } from '../data/textos';
 import { Patrocinio } from './Atleta';
 import { Falta } from './Barras';
@@ -26,17 +27,17 @@ import * as L from './loja';
 const useMinha = () => L.useLoja((s) => s.salvo.carreira)!;
 
 export function Perfil() {
-  const c = useMinha(), aberto = C.useCarreira((x) => x.explica), e = K.emCampo(c, 100), t = K.totais(c), s = c.temporada, v = 2 * Math.PI * 44, o = caminhoOverall(c.ficha);
+  const c = useMinha(), aberto = C.useCarreira((x) => x.explica), e = K.emCampo(c, 100), t = K.totais(c), s = c.temporada, v = 2 * Math.PI * 44, o = caminhoOverall(c.ficha), mais = K.maisOverall(c);
   return (
     <>
       <button className="abre-visual" onClick={() => C.irAba('visual')} aria-label="Mudar visual"><Foto c={c} /><b>Mudar visual</b></button>
       <section className="perfil-topo">
         <Camisa clube={c.clube} nome={c.nome} numero={c.dez ? 10 : C.NUMERO_NOVATO} capitao={c.capitao} />
-        <button className="anel" aria-expanded={aberto} onClick={() => C.explicarOverall(!aberto)}><svg viewBox="0 0 104 104" role="img" aria-label={`Overall ${o.hoje}. ${Math.round(o.quanto * 100)}% do caminho até ${o.hoje + 1}`}><circle cx="52" cy="52" r="44" /><circle className="cheio" cx="52" cy="52" r="44" strokeDasharray={`${o.quanto * v} ${v}`} /></svg><b>{o.hoje}</b><span>Overall</span></button>
+        <button className="anel" aria-expanded={aberto} onClick={() => C.explicarOverall(!aberto)}><svg viewBox="0 0 104 104" role="img" aria-label={`Overall ${o.hoje}. ${Math.round(o.quanto * 100)}% do caminho até ${o.hoje + 1}`}><circle cx="52" cy="52" r="44" /><circle className="cheio" cx="52" cy="52" r="44" strokeDasharray={`${o.quanto * v} ${v}`} /></svg><b>{o.hoje}{mais > 0 && <sup>+{mais}</sup>}</b><span>Overall</span></button>
       </section>
       {aberto ? <section className="como-sobe"><h2>Como sobe o overall</h2>
         <p>Ele é a média dos seus sete atributos. {o.faltam === 1 ? 'Falta 1 ponto' : `Faltam ${o.faltam} pontos`} de atributo para chegar a <b>{o.hoje + 1}</b>.</p>
-        <ul><li><b>Treinando</b>Cada atributo tem o seu treino.</li><li><b>Jogando</b>Gol melhora finalização e força. Falta, a curva. Passe, drible e pênalti, o atributo deles.</li><li><b>Com pontos livres</b>Boas notas dão pontos para pôr onde quiser.</li></ul>
+        <ul><li><b>Treinando</b>Cada atributo tem o seu treino.</li><li><b>Jogando</b>Gol melhora finalização e força. Falta, a curva. Passe, drible e pênalti, o atributo deles.</li><li><b>Com pontos livres</b>Boas notas dão pontos para pôr onde quiser.</li><li><b>Com itens</b>Chuteira e itens de performance somam por cima, no número verde. Os clubes olham só o seu overall.</li></ul>
         <button className="principal" onClick={() => C.irAba('treinos')}>Ver treinos</button></section>
         : <button className="texto como-link" onClick={() => C.explicarOverall()}>Como sobe o overall?</button>}
       <div className={`saldo ${c.pontos ? 'tem-ponto' : ''}`}><b>{c.pontos}</b> {c.pontos === 1 ? 'ponto livre' : 'pontos livres'}<i className="prox-ponto" role="img" aria-label={`Próximo ponto livre: ${Math.round((c.xp / K.XP_PONTO) * 100)}%`}><s style={{ width: `${(c.xp / K.XP_PONTO) * 100}%` }} /></i></div>
@@ -49,6 +50,7 @@ export function Perfil() {
         );
       })}</ul>
       <button className="botao-semana" onClick={() => C.irAba('treinos')}><Icone nome="chuteira" /><span><b>Treinar</b>Escolha o atributo que quer melhorar</span></button>
+      <button className="botao-semana" onClick={() => C.irAba('tabela', 'ranking')}><Icone nome="estrela" /><span><b>Ranking de jogadores</b>Os melhores do mundo e o seu lugar</span></button>
       <button className="botao-semana" onClick={() => C.irAba('trofeus')}><Icone nome="taca" /><span><b>Sala de troféus</b>{c.conquistas.length} de {CONQUISTAS.length} conquistas</span></button>
       <button className="botao-semana" onClick={() => C.abrirConta()}><Icone nome="nuvem" /><span><b>Salvar em arquivo</b>Levar a carreira para outro aparelho</span></button>
       <section><h2>Seus dribles</h2><Repertorio a={K.emCampo(c, 100)} /></section>
@@ -113,7 +115,7 @@ function Clubes() {
         const q = interesse(c, k), b = clubeBase(k.id), sel = aberto === k.id, tem = c.propostas.some((p) => p.clube === k.id);
         return (
           <li key={k.id} className={`${q.tipo} ${sel ? 'aberto' : ''}`}><button aria-expanded={sel} onClick={() => setAberto(sel ? '' : k.id)}><Escudo id={k.id} tam={30} /><span><b>{b.nome}</b><small>{DIZ[q.tipo]}</small></span><em>{exige(k.forca)}</em></button>
-            {sel && <div><p>Craque do time: <b>{nomeCraque(k.craque)}</b></p>{q.tipo === 'meu' ? <p>Você já joga aqui.</p> : q.tipo === 'longe' ? <p>Faltam {q.falta} de overall para eles ouvirem você.</p> : <>
+            {sel && <div><ul className="destaques">{[...k.elenco].sort((x, y) => overDe(k, y) - overDe(k, x)).slice(0, 4).map((j) => <li key={j[0]}><b>{overDe(k, j)}</b>{nomeJogador(j[0])}<small>{SETORES[posicaoDe(j[0])]}</small></li>)}</ul>{q.tipo === 'meu' ? <p>Você já joga aqui.</p> : q.tipo === 'longe' ? <p>Faltam {q.falta} de overall para eles ouvirem você.</p> : <>
               <p>{q.tipo === 'titular' ? 'Aceitam você como titular.' : 'Podem dizer não. Se aceitarem, você começa no banco até convencer o técnico.'} O técnico de agora não vai gostar do pedido.</p>
               <button className="secundario" disabled={!!c.playoff || !!c.mundial || !!c.candidatura || espera > 0 || tem || !K.janelaAberta(c, k.id)} onClick={() => { setAberto(''); C.pedir(k.id); }}>{c.playoff || c.mundial ? 'Só depois da decisão' : tem ? 'Já fez proposta' : !K.janelaAberta(c, k.id) ? 'Outro país, só na próxima temporada' : c.candidatura ? 'Espere a resposta do outro pedido' : espera > 0 ? `Novo pedido daqui a ${espera} ${espera === 1 ? 'jogo' : 'jogos'}` : 'Pedir para jogar aqui'}</button></>}</div>}</li>
         );

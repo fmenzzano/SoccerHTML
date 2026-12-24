@@ -7,7 +7,7 @@ import { aplicarLance, avancar, type Partida } from '../src/core/partida';
 import { passos } from '../src/core/jornada';
 import { Rng } from '../src/core/rng';
 import { textoNoticia } from '../src/data/textos';
-import { nomeCraque } from '../src/data/craques';
+import { nomeJogador } from '../src/data/jogadores';
 import { CLUBES_EUROPA, EUROPA_2027, EUROPEUS, LISTA_PAISES, OUTROS_CHAMPIONS, PAISES, paisDe, type Pais, type PaisEuropeu } from '../src/data/europa';
 
 const nova = (pais: Pais = 'BR', seed = 7) => K.novaCarreira({ nome: 'Tião', pe: 'direito', estilo: 'matador', seed, acertos: 2, pais });
@@ -22,7 +22,7 @@ function jogar(c: K.Carreira, placar?: [number, number]): K.Carreira {
   return K.encerrarPartida({ ...c, partida: p });
 }
 const sem = (c: K.Carreira): K.Carreira => ({ ...c, propostas: [] });
-const ligas = (rng: Rng) => Object.fromEntries(EUROPEUS.map((p) => [p, novoPais(p, rng)])) as Record<PaisEuropeu, Clube[]>;
+const ligas = () => Object.fromEntries(EUROPEUS.map((p) => [p, novoPais(p)])) as Record<PaisEuropeu, Clube[]>;
 const oferta = (c: K.Carreira, clube: string, validade = 12): K.Carreira => ({ ...c, propostas: [{ clube, salario: 5000, validade }] });
 
 describe('ligas da Europa', () => {
@@ -40,22 +40,22 @@ describe('ligas da Europa', () => {
   });
   it('vinte anos de cada liga: divisões do mesmo tamanho, três sobem, três caem, e gigante segue gigante', () => {
     for (const p of EUROPEUS) {
-      const rng = new Rng(3), cs = novoPais(p, rng), n = cs.filter((c) => c.div === 'A').length;
+      const rng = new Rng(3), cs = novoPais(p), n = cs.filter((c) => c.div === 'A').length;
       for (let ano = 1; ano <= 20; ano++) {
         jogarAte(cs, 5, ano, rng); expect(cs.every((c) => c.j === 5)).toBe(true);
         jogarAte(cs, rodadasDe(p), ano, rng); expect(cs.every((c) => c.j === rodadasDe(p))).toBe(true);
         const { sobem, caem } = virarTemporada(cs, rng, [], p);
         expect([sobem.length, caem.length, cs.filter((c) => c.div === 'A').length]).toEqual([3, 3, n]);
-        for (const c of cs) { expect(c.forca).toBeLessThanOrEqual(93); expect(nomeCraque(c.craque)).toBeTruthy(); }
+        for (const c of cs) { expect(c.forca).toBeLessThanOrEqual(93); expect(nomeJogador(c.craque)).toBeTruthy(); }
       }
     }
-    const rng = new Rng(8), fr = novoPais('FRA', rng);
+    const rng = new Rng(8), fr = novoPais('FRA');
     for (let ano = 1; ano <= 15; ano++) { jogarAte(fr, 17, ano, rng); virarTemporada(fr, rng, [], 'FRA'); }
     expect(classificar(fr, 'A').sort((a, b) => b.forca - a.forca).slice(0, 5).map((c) => c.id)).toContain('FRA.PSG');
   });
   it('copa nacional: os maiores entram na segunda fase e as seis fases dão um campeão', () => {
     for (const p of EUROPEUS) {
-      const rng = new Rng(5), cs = novoPais(p, rng);
+      const rng = new Rng(5), cs = novoPais(p);
       let q = novaCopa(cs, rng);
       const maior = q.isentos![0]!;
       expect(q.chaves.length).toBe(cs.length - 32); expect(q.isentos!.length + q.chaves.length * 2).toBe(cs.length);
@@ -71,7 +71,7 @@ describe('ligas da Europa', () => {
 describe('Champions', () => {
   it('36 clubes, quatro jogos cada, dois em casa, ninguém contra o próprio país nem duas vezes', () => {
     for (let s = 0; s < 60; s++) {
-      const rng = new Rng(s), l = ligas(rng), cs = Object.values(l).flat();
+      const rng = new Rng(s), l = ligas(), cs = Object.values(l).flat();
       let q = novaChampions(s % 2 ? EUROPA_2027 : vagasEuropa(l, 'ING.LIN'), cs, rng);
       expect(new Set(q.clubes).size).toBe(36);
       const js = q.agenda.flat();
@@ -87,7 +87,7 @@ describe('Champions', () => {
     }
   });
   it('vagas: o campeão entra no lugar do último do país dele', () => {
-    const l = ligas(new Rng(1)), base = vagasEuropa(l, null), com = vagasEuropa(l, 'POR.AMR');
+    const l = ligas(), base = vagasEuropa(l, null), com = vagasEuropa(l, 'POR.AMR');
     expect(base).toHaveLength(23); expect(com).toHaveLength(23); expect(com).toContain('POR.AMR'); expect(com.filter((x) => paisDe(x) === 'POR')).toContain(classificar(l.POR, 'A')[0]!.id);
     expect(vagasEuropa(l, 'xRIV')).toEqual(base);
   });
@@ -99,7 +99,7 @@ describe('carreira na Europa', () => {
     for (const p of LISTA_PAISES) {
       let c = nova(p);
       expect(K.meuPais(c)).toBe(p); expect(K.meuClube(c).div).toBe('B'); expect(Object.keys(c.fora)).toHaveLength(6);
-      expect(K.clubesIniciais(7, p).every((x) => paisDe(x.id) === p)).toBe(true);
+      expect(K.clubesIniciais(p).every((x) => paisDe(x.id) === p)).toBe(true);
       let liga = 0;
       while (c.ano === 1) { const { comp } = K.proximoJogo(c); if (comp === 'liga') liga++; c = sem(jogar(c)); if (c.ano === 1) expect(c.clubes.every((x) => x.j === c.rodada)).toBe(true); }
       expect(liga).toBe(rodadasDe(p)); expect(c.historico[0]!.clube).toBe(c.clube); expect(c.champions.clubes).toHaveLength(36); expect(c.champions.fase).toBe(0);

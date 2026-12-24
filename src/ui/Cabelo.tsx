@@ -20,7 +20,7 @@ const Bolhas = ({ q, cor }: { q: readonly (readonly [number, number, number])[];
 const Mecha = ({ d, cor, fio }: { d: string; cor: string; fio?: string }) => <><path d={d} fill={cor} {...T} />{fio && <Fios cor={cor} d={fio} />}</>;
 const LADEIRA = [[29.5, 24, 5.4], [26.5, 32, 5.8], [25, 41, 6], [25, 50, 6], [27, 59, 5.8], [32, 66, 5]] as const;
 
-export function CabeloAtras({ a, cor, ela }: Q) {
+export function CabeloAtras({ a, cor, id, ela }: Q) {
   const esc = tom(cor, -0.28);
   switch (ela ? 'ela' : a.corte) {
     case 'black': return <><Bolhas q={BLACK} cor={cor} /><circle cx="50" cy="24" r="22" fill={cor} /></>;
@@ -39,6 +39,9 @@ export function CabeloAtras({ a, cor, ela }: Q) {
     case 'coque': return <><circle cx="50" cy="5" r="8.6" fill={cor} {...T} /><Fios cor={cor} d="M45 5Q48 0 54 1M47 8Q53 9 55 4" /></>;
     case 'presos': return <>{['M46 12Q38 2 31-3', 'M54 12Q62 2 69-3', 'M48 11Q44-1 41-8', 'M52 11Q56-1 59-8', 'M50 11Q50-2 50-10'].map((d) => <Corda key={d} d={d} cor={cor} />)}</>;
     case 'dreads': return <Dois>{['M36 20Q27 40 30 64', 'M33 24Q22 42 24 60', 'M40 20Q34 46 36 68'].map((d) => <Corda key={d} d={d} cor={esc} />)}</Dois>;
+    case 'contas': return <><CabeloAtras a={{ ...a, corte: 'trancas' }} cor={cor} id={id} /><Dois>{[['#ffc91f', 32, 66], ['#ff3b30', 32, 60], ['#fff6e0', 37, 68], ['#2f8bff', 37, 62]].map(([k, x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="2.7" fill={String(k)} {...T} strokeWidth="1.3" />)}</Dois></>;
+    case 'trancamoicano': return <>{['M47 8Q43-2 45-9', 'M53 8Q57-2 55-9', 'M50 8V-10'].map((d) => <Corda key={d} d={d} cor={cor} l={4.6} />)}</>;
+    case 'blackalto': return <Bolhas q={[[37, 8, 6], [41, -1, 6.4], [50, -4.5, 6.6], [59, -1, 6.4], [63, 8, 6]]} cor={cor} />;
     case 'trancas': return <Dois>{['M34 40Q31 52 32 66', 'M38 44Q36 56 37 68'].map((d) => <Corda key={d} d={d} cor={esc} l={3.6} />)}</Dois>;
     default: return null;
   }
@@ -48,6 +51,17 @@ export function CabeloFrente({ a, cor, id, ela }: Q) {
   switch (ela ? 'ela' : a.corte) {
     case 'baixo': return <><path d={CAPA} fill={cor} {...T} /><path d="M38 17Q50 11 62 17" fill="none" stroke={tom(cor, 0.2)} strokeWidth="2.4" strokeLinecap="round" strokeDasharray=".1 4" /></>;
     case 'degrade': return <><Lados cor={cor} id={id} /><path d="M35.5 22.5Q32 7 50 6.5T64.5 22.5Q57 20.5 50 20.5T35.5 22.5Z" fill={cor} {...T} /><Fios cor={cor} l={2} d="M41 12.5h.1M46 10h.1M52 10.5h.1M58 12h.1M44 16h.1M50 15h.1M56 16h.1" /></>;
+    case 'raio': return <><CabeloFrente a={{ ...a, corte: 'degrade' }} cor={cor} id={id} /><path d="M66.5 15.5l-3.200 5.200 4.300.400-3.200 5.800" fill="none" stroke="#fff6e0" strokeWidth="1.900" strokeLinejoin="round" strokeLinecap="round" /></>;
+    case 'listras': return <><CabeloFrente a={{ ...a, corte: 'degrade' }} cor={cor} id={id} /><path d="M61.500 12.500L68 17.500M62.500 16.800L69 21.800M64 21.200L69.500 26" stroke="#f6dcbc" strokeWidth="1.600" strokeLinecap="round" /></>;
+    case 'undercut': return <><Lados cor={cor} id={id} /><path d="M34.500 22.500Q29 4 48 .500 67-3 71 11 74 22 69.500 32 67.500 23 60.500 17.500 50 13 42 16.500 37.500 18.500 34.500 22.500Z" fill={cor} {...T} /><Fios cor={cor} d="M39 14Q46 5 60 6M45 11.500Q56 8 66 18M52 11Q62 13 68 25" /></>;
+    case 'frances': return <><Lados cor={cor} id={id} /><path d="M34 27Q29 7 50 5.500T66 27L62 23.500 58.500 29.500 54 24 50 30 46 24 41.500 29.500 38 23.500Z" fill={cor} {...T} /><Fios cor={cor} d="M39 19Q40 12 45 9M46 20Q46 13 49 9M54 20Q54 13 52 9M61 19Q60 12 56 9" /></>;
+    case 'cachodegrade': return <><Lados cor={cor} id={id} /><Bolhas q={[[38, 17, 4.600], [43, 11, 5.200], [50, 8.500, 5.600], [57, 11, 5.200], [62, 17, 4.600], [42, 20.500, 4], [50, 18, 5], [58, 20.500, 4], [46, 22.500, 3.600], [54, 22.500, 3.600]]} cor={cor} /></>;
+    case 'ondas': return <><path d={CAPA} fill={cor} {...T} /><path d="M37 21Q43 16 50 19T63 21M38.500 16.500Q44 12 50 14.500T61.500 16.500M42.500 12.500Q46 10 50 11.300T57.500 12.500" fill="none" stroke={tom(cor, 0.3)} strokeWidth="1.500" strokeLinecap="round" /></>;
+    case 'tigela': return <><path d="M29.500 39Q24 5 50 4.500T70.500 39L67 37Q67.500 31.500 65.500 28.500 50 25.500 34.500 28.500 32.500 31.500 33 37Z" fill={cor} {...T} /><Fios cor={cor} d="M37 24Q38 13 46 9M44.500 23Q45 14 49 9M55.500 23Q55 14 51 9M63 24Q62 13 54 9" /></>;
+    case 'emo': return <><path d="M30.500 38Q25 6 50 4.500T69.500 36L66.500 33.500Q66 25 60 19.500 55 25 47 29.500 39 34 34 43 32 45.500 30.500 38Z" fill={cor} {...T} /><Fios cor={cor} d="M58 14Q48 24 35 35M53 11Q42 18 33 31M62 13Q66 20 67.500 28" /></>;
+    case 'contas': return <CabeloFrente a={{ ...a, corte: 'trancas' }} cor={cor} id={id} />;
+    case 'trancamoicano': return <><Lados cor={cor} id={id} /><path d="M41 23Q38 10 50 7.500T59 23Q50 19 41 23Z" fill={cor} {...T} /><path d="M45.500 19.500Q45 13 47.500 9.500M50 18.500V9M54.500 19.500Q55 13 52.500 9.500" fill="none" stroke={tom(cor, 0.34)} strokeWidth="1.300" strokeDasharray="2.200 1.200" /></>;
+    case 'blackalto': return <><Lados cor={cor} id={id} /><path d="M34.500 24.500Q31 0 50-1T65.500 24.500Q50 19.500 34.500 24.500Z" fill={cor} /><path d="M34.500 24.500Q50 19.500 65.500 24.500" fill="none" {...T} strokeWidth="1.800" /><Fios cor={cor} l={1.800} d="M41 3h.1M48 0h.1M55 2h.1M60 8h.1M39 12h.1M46 9h.1M53 10h.1M60 16h.1M44 16h.1M51 16h.1" /></>;
     case 'lado': return <><Lados cor={cor} id={id} /><path d="M35 23Q30 7 48 5 66 3 68.5 20 69 26 67.5 30 66 23.5 59 22 48 21.5 42 14.5 40 20.5 35 23Z" fill={cor} {...T} /><Fios cor={cor} d="M44 12Q54 7 62 15M43.5 14Q52 19 63 19" /></>;
     case 'topete': return <><Lados cor={cor} id={id} /><path d="M35 23.5Q28 5 43 0 60-6 67 5 70 15 65 24 59 17 50 18 41 18 35 23.5Z" fill={cor} {...T} /><Fios cor={cor} d="M39 15Q38 6 48 3M45 14Q47 5 58 3M53 14Q58 8 64 11" /></>;
     case 'cascao': return <><path d={CAPA} fill={cor} opacity=".32" /><path d="M38 24Q37 12.5 50 12T62 24Q57 28.5 50 28.5T38 24Z" fill={cor} {...T} /><Fios cor={cor} l={1.8} d="M44 18h.1M50 16.5h.1M56 18h.1M47 22h.1M53 22h.1" /></>;

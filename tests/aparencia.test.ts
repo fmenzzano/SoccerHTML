@@ -11,7 +11,7 @@ describe('visual e luxo', () => {
     expect(aparenciaValida({ corte: 'toString', cor: 99, barba: 3 })).toEqual(APARENCIA); expect(aparenciaValida(null)).toEqual(APARENCIA);
   });
   it('o tom de pele muda depois de criar, dentro da lista', () => {
-    expect(mudarPele(nova(), 4).pele).toBe(4); for (const x of [-1, 5, 1.5, NaN]) expect(mudarPele(nova(), x).pele).toBe(2);
+    expect(mudarPele(nova(), 4).pele).toBe(4); for (const x of [-1, 8, 1.5, NaN]) expect(mudarPele(nova(), x).pele).toBe(2);
   });
   it('acessório se compra uma vez e já sai no corpo; sem comprar, não veste', () => {
     let c: K.Carreira = { ...nova(), dinheiro: 500 };

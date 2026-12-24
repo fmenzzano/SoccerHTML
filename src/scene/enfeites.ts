@@ -2,6 +2,11 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CORES_CABELO, METAIS, type Aparencia } from '../data/aparencia';
 
+/** Cortes que em campo usam o volume de outro; o que muda é a pintura. */
+export const VOLUME_DE: Partial<Record<Aparencia['corte'], Aparencia['corte']>> = { listras: 'degrade', raio: 'degrade', frances: 'crop', ondas: 'baixo', cachodegrade: 'cacheado', undercut: 'topete', emo: 'lado', blackalto: 'blackbaixo', contas: 'trancas', trancamoicano: 'moicano' };
+/** Cobrem a cabeça: o cabelo alto some por baixo. */
+export const COBRE = new Set<Aparencia['cabeca']>(['bandana', 'touca', 'capacete']);
+
 /**
  * O que só o seu jogador usa: cortes especiais, barba, brinco, faixa e camisa para fora.
  * Fica fora das malhas instanciadas porque é um atleta só. Espaço da cabeça: frente é -z.
@@ -80,6 +85,8 @@ export class Enfeites {
     const TRILHOS = [-0.11, -0.066, -0.022, 0.022, 0.066, 0.11];
     por('nago', junto(calota(0.159), ...TRILHOS.map((x) => trilho(x, 0.009))), this.cabelo);
     por('trancao', junto(calota(0.16), ...TRILHOS.map((x) => trilho(x, 0)), ...Array.from({ length: 9 }, (_, k) => mecha((k - 4) * 0.36, 0.34, 0.0165, 0.1))), this.cabelo);
+    // Contas coloridas na ponta de cada trança.
+    ['#ffc91f', '#ff3b30', '#ffffff', '#2f8bff', '#ffc91f'].forEach((cor, i) => por('contas', junto(...[0, 1].map((n) => { const g = new THREE.SphereGeometry(0.021, 10, 8); g.translate(0, -0.165 + n * 0.036, 0.172); g.rotateY((i - 2) * 0.3); return g; })), mat(cor)));
     por('trancao', junto(...Array.from({ length: 9 }, (_, k) => { const g = new THREE.CylinderGeometry(0.021, 0.021, 0.022, 8); g.rotateX(0.1); g.translate(0, 0.045 - 0.32, 0.186); g.rotateY((k - 4) * 0.36); return g; })), ouro);
     por('rasta', junto(calota(0.166), ...Array.from({ length: 15 }, (_, k) => mecha((k - 7) * 0.27, k % 2 ? 0.36 : 0.43, 0.022, 0.12)), ...Array.from({ length: 10 }, (_, k) => mecha((k - 4.5) * 0.33, 0.2, 0.021, 0.3, 0.12))), this.cabelo);
     por('rasta', (() => { const g = new THREE.TorusGeometry(0.168, 0.016, 8, 34); g.rotateX(Math.PI / 2 + 0.16); g.translate(0, 0.076, 0.006); return g; })(), mat('#d92b2b'));
@@ -106,15 +113,21 @@ export class Enfeites {
     por('argola', anel(0.026, 0.0095), this.metal); por('argolao', anel(0.042, 0.011), this.metal);
     por('brilhante', par((s) => { const g = new THREE.OctahedronGeometry(0.023); g.translate(s * 0.168, -0.034, 0.004); return g; }), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
     por('brilhante', par((s) => { const g = new THREE.TorusGeometry(0.0215, 0.006, 6, 14); g.rotateY(Math.PI / 2); g.translate(s * 0.166, -0.034, 0.004); return g; }), this.metal);
+    por('duplo', par((s) => { const g = new THREE.SphereGeometry(0.0165, 10, 8), h = new THREE.SphereGeometry(0.0145, 10, 8); g.translate(s * 0.166, -0.036, 0.004); h.translate(s * 0.168, 0.004, 0.02); return mergeGeometries([g, h])!; }), this.metal);
+    por('pena', par((s) => { const g = new THREE.SphereGeometry(0.02, 10, 10); g.scale(0.45, 2.1, 1); g.translate(s * 0.168, -0.078, 0.004); return g; }), this.metal);
     por('cruz', par((s) => { const a = new THREE.BoxGeometry(0.014, 0.078, 0.017), b = new THREE.BoxGeometry(0.014, 0.017, 0.05); a.translate(s * 0.167, -0.074, 0.004); b.translate(s * 0.167, -0.062, 0.004); return mergeGeometries([a, b])!; }), this.metal);
     // Faixa fechada em cima e embaixo: de costas não aparece o vão entre ela e a cabeça.
     const fita = (alt: number) => { const g = new THREE.LatheGeometry([[0.148, -alt], [0.174, -alt], [0.179, -alt * 0.6], [0.179, alt * 0.6], [0.174, alt], [0.148, alt]].map(([r, y]) => new THREE.Vector2(r, y)), 32); g.rotateX(0.14); g.translate(0, 0.066, 0.004); return g; };
-    por('faixa', fita(0.03), branco); por('jesus', fita(0.036), branco); por('tiara', fita(0.013), mat('#16181f'));
+    por('faixa', fita(0.03), branco); por('jesus', fita(0.036), branco); por('preta', fita(0.03), mat('#23262f')); por('neon', fita(0.03), mat('#c6ff2e')); por('tiara', fita(0.013), mat('#16181f'));
     const letra = new THREE.CylinderGeometry(0.1815, 0.1815, 0.058, 40, 1, true); letra.rotateX(0.14); letra.translate(0, 0.066, 0.004);
     por('jesus', letra, new THREE.MeshBasicMaterial({ map: letreiro('100% JESUS') }));
     const pano = new THREE.SphereGeometry(0.18, 18, 8, 0, Math.PI * 2, 0, Math.PI * 0.46); pano.rotateX(0.22); pano.translate(0, 0.022, 0.006);
     const ponta = (s: number) => { const g = new THREE.ConeGeometry(0.03, 0.13, 6); g.scale(1, 1, 0.4); g.rotateZ(s * 0.5); g.translate(s * 0.035, -0.03, 0.182); return g; };
     por('bandana', mergeGeometries([pano, ponta(-1), ponta(1)])!, mat('#d92b2b'));
+    // Gorro com barra e pompom; capacete com a tira do queixo.
+    por('touca', pano.clone(), mat('#1f4fb5')); por('touca', fita(0.032), mat('#ffc91f'));
+    const pompom = new THREE.SphereGeometry(0.04, 12, 10); pompom.translate(0, 0.215, 0.05); por('touca', pompom, mat('#ffc91f'));
+    por('capacete', pano.clone(), mat('#23262f')); por('capacete', (() => { const g = new THREE.TorusGeometry(0.172, 0.009, 6, 30, Math.PI); g.rotateZ(Math.PI); g.rotateX(0.16); g.translate(0, 0.02, -0.012); return g; })(), mat('#101a2b'));
 
     const torno = (q: [number, number][], achata = 1, seg = 20) => { const g = new THREE.LatheGeometry(new THREE.SplineCurve(q.map(([r, y]) => new THREE.Vector2(r, y))).getPoints(q.length * 3).map((v) => v.setX(Math.max(0, v.x))), seg); g.scale(1, 1, achata); g.computeVertexNormals(); return g; };
     // Camisa solta: cai reta por cima do calção, com a barra dobrada para dentro.
@@ -131,15 +144,18 @@ export class Enfeites {
     if (!a) { this.esconder(); return; }
     const cor = CORES_CABELO[a.cor]![1];
     this.cabelo.color.set(cor); this.barba.color.set(cor); this.raspado.color.set(pele).lerp(COR.set(cor), 0.55); this.camisa.color.set(camisa); this.metal.color.set(METAIS[a.metal]);
+    const alto = a.corte === 'blackalto', contas = a.corte === 'contas';
+    a = { ...a, corte: VOLUME_DE[a.corte] ?? a.corte, pulso: a.pulso === 'escura' || a.pulso === 'fitas' ? 'munhequeira' : a.pulso };
     const usa = new Set<string>([a.corte, a.barba, a.cabeca, a.brinco, a.camisa, a.manga, a.pulso]);
     // A bandana amassa o cabelo alto: por baixo dela fica só o que sai pelos lados.
-    const solto = a.cabeca !== 'bandana' || ['black', 'dreads', 'longo', 'mullet', 'rabo', 'trancas', 'liso', 'juba', 'surfista', 'meiopreso', 'trancao', 'rasta', 'nago'].includes(a.corte);
+    const solto = !COBRE.has(a.cabeca) || ['black', 'dreads', 'longo', 'mullet', 'rabo', 'trancas', 'liso', 'juba', 'surfista', 'meiopreso', 'trancao', 'rasta', 'nago'].includes(a.corte);
     for (const [k, x] of this.pecas) x.visible = usa.has(k) && (solto || k !== a.corte) && !(soVolume && ((x as THREE.Mesh).material === this.raspado || ['degrade', 'lado', 'topete', 'cascao', 'risco', 'social'].includes(k)));
     // Faixa por cima do black power precisa dar a volta nele.
     const black = a.corte === 'black', volume = black ? 1.25 : a.corte === 'cacheado' || a.corte === 'juba' ? 1.13 : a.corte === 'dreads' || a.corte === 'rasta' || a.corte === 'twists' ? 1.1 : a.corte === 'blackbaixo' || a.corte === 'espetado' ? 1.08 : a.corte === 'trancas' ? 1.03 : 1;
-    for (const [k, x] of this.pecas) if (k === 'faixa' || k === 'jesus' || k === 'bandana' || k === 'tiara') { const b = black && k === 'bandana'; x.scale.set(b ? 1.38 : volume, b ? 1.53 : 1, b ? 1.38 : volume); x.position.z = black ? 0.03 : 0; }
+    for (const [k, x] of this.pecas) if (CABECA.has(k)) { const b = black && COBRE.has(k as Aparencia['cabeca']); x.scale.set(b ? 1.38 : volume, b ? 1.53 : 1, b ? 1.38 : volume); x.position.z = black ? 0.03 : 0; }
     // A cabeça do atleta novo é mais estreita e funda que a bola do boneco simples: cada peça encosta nela.
-    if (soVolume) for (const [k, x] of this.pecas) { const [l, f] = k === 'faixa' || k === 'jesus' || k === 'tiara' ? [0.865, 0.89] : k === 'argola' || k === 'argolao' || k === 'ponto' || k === 'cruz' || k === 'brilhante' ? [0.9, 1] : [0.89, 0.92], aba = CABECA.has(k); x.scale.set(aba ? x.scale.x * l : l, x.scale.y, aba ? x.scale.z * f : f); }
+    for (const [k, x] of this.pecas) { if (k === 'blackbaixo') x.scale.y = alto ? 1.5 : 1; if (k === 'contas') x.visible = contas; }
+    if (soVolume) for (const [k, x] of this.pecas) { const [l, f] = CABECA.has(k) && !COBRE.has(k as Aparencia['cabeca']) ? [0.865, 0.89] : k === 'argola' || k === 'argolao' || k === 'ponto' || k === 'cruz' || k === 'brilhante' || k === 'duplo' || k === 'pena' ? [0.9, 1] : [0.89, 0.92], aba = CABECA.has(k); x.scale.set(aba ? x.scale.x * l : l, x.scale.y, aba ? x.scale.z * f : f); }
   }
   esconder(): void { for (const g of [this.cabeca, this.corpo, ...this.bracos]) g.visible = false; }
   posicionar(cabeca: THREE.Matrix4 | null, corpo?: THREE.Matrix4): void {
@@ -150,7 +166,7 @@ export class Enfeites {
   /** `k`: lado x 2, mais 1 no antebraço. */
   braco(k: number, m: THREE.Matrix4): void { if (this.vestido) { this.bracos[k]!.matrix.copy(m); this.bracos[k]!.visible = true; } }
 }
-const COR = new THREE.Color(), CABECA = new Set(['faixa', 'jesus', 'tiara', 'bandana']);
+const COR = new THREE.Color(), CABECA = new Set(['faixa', 'jesus', 'tiara', 'bandana', 'preta', 'neon', 'touca', 'capacete']);
 
 /** Texto na testa e na nuca, porque a câmera do chute fica atrás. */
 function letreiro(texto: string): THREE.CanvasTexture {

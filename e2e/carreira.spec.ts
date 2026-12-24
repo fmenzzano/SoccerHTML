@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { LEVE, arrastar, fase } from './apoio';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { ORDEM_PELES } from '../src/data/aparencia';
 import * as K from '../src/core/carreira';
 import { aplicarLance, avancar } from '../src/core/partida';
 
@@ -455,13 +456,14 @@ test('visual: muda o cabelo e a faixa, namora só adulto e compra um item de lux
   await page.locator('nav').getByRole('button', { name: /Perfil/ }).click();
   await semVazar(); await clica('Mudar visual');
   await clica('Dreads'); await clica('Platinado'); await semVazar();
-  await clica('Rosto'); await clica('Tom 5'); await clica('Cavanhaque'); await semVazar(); expect(await J(page, 'c.pele')).toBe(4);
+  await clica('Rosto'); await clica('Tom 5'); await clica('Cavanhaque'); await semVazar(); expect(await J(page, 'c.pele')).toBe(ORDEM_PELES[4]);
+  await clica('Grossa'); await clica('Olhos: Verde');
   await clica('Acessórios'); await semVazar();
   await clica('100% Jesus, R$ 400'); await clica('Comprar por R$ 400'); await clica('Fechar');
   await clica('Brilhante, R$ 3.000'); await clica('Agora não'); expect(await J(page, 'c.aparencia.brinco')).toBe('sem');
   await clica('Brilhante, R$ 3.000'); await clica('Comprar por R$ 3.000'); await clica('Fechar'); await expect(page.getByRole('button', { name: 'Brilhante', exact: true })).toBeVisible(); await clica('Azul neon'); await semVazar();
   await clica('Uniforme'); await clica('Para fora'); await clica('Comprida'); await semVazar();
-  expect(await J(page, 'c.aparencia')).toEqual({ corte: 'dreads', cor: 4, barba: 'cavanhaque', cabeca: 'jesus', brinco: 'brilhante', metal: 'azul', camisa: 'fora', manga: 'comprida', companhia: 'ninguem', pulso: 'livre' });
+  expect(await J(page, 'c.aparencia')).toEqual({ corte: 'dreads', cor: 4, barba: 'cavanhaque', cabeca: 'jesus', brinco: 'brilhante', metal: 'azul', camisa: 'fora', manga: 'comprida', companhia: 'ninguem', pulso: 'livre', olhos: 'verde', sobrancelha: 'grossa', tatuagem: 'limpa' });
   await clica('Vida'); await expect(page.locator('.casa main')).toContainText('a partir dos 18 anos'); await semVazar();
   await clica('Ver a loja'); await clica('Luxo'); await semVazar();
   await clica('R$ 2.500'); await clica('Comprar por R$ 2.500'); await clica('Fechar');
@@ -516,7 +518,7 @@ test('fim do ano: prêmios, janela de transferências e artilharia na tabela', a
   await page.locator('.fica').getByRole('button', { name: 'Renovar' }).click();
   expect(await page.evaluate('window.__jogo.loja.ler().salvo.carreira.salario')).toBe(novo);
   await page.locator('nav button', { hasText: 'Tabela' }).click();
-  for (const aba of ['Artilharia', 'Notas']) { await page.getByRole('button', { name: aba }).click(); await expect(page.getByRole('button', { name: aba })).toHaveAttribute('aria-pressed', 'true'); }
+  for (const aba of ['Gols', 'Notas']) { await page.getByRole('button', { name: aba }).click(); await expect(page.getByRole('button', { name: aba })).toHaveAttribute('aria-pressed', 'true'); }
 });
 
 test('arquivo da carreira: salva num aparelho e abre em outro vazio', async ({ page, browser }, info) => {
@@ -588,5 +590,31 @@ test('patrimônio: compra negócio, vende, aplica, contrata, e o namoro ocupa um
   await expect(page.getByText('Noite boa com Bia.')).toBeVisible();
   expect(await J(page, '[c.namoro.afeto, c.semana.feitas.join()]')).toEqual([66, 'sair']);
   await expect(page.getByRole('button', { name: /Sair com Bia/ })).toBeDisabled();
+  expect(erros).toEqual([]);
+});
+
+test('performance e ranking: item soma no overall, isotônico na loja, jogadores reais com filtro', async ({ page }, info) => {
+  const erros = vigiar(page), semVazar = async () => expect(await page.evaluate(`document.querySelector('.casa main').scrollWidth - document.querySelector('.casa main').clientWidth`)).toBe(0);
+  const c = { ...K.novaCarreira({ nome: 'Tião', pe: 'direito', estilo: 'matador', seed: 11, acertos: 2 }), dinheiro: 60_000, energia: 50 }, antes = K.maisOverall(c);
+  await page.goto(`./?teste=1${LEVE}`); await fase(page, 'mira');
+  await page.evaluate(`(() => { const g = window.__jogo; g.loja.salvar({ tutorial: true, jaJogou: true, carreira: ${JSON.stringify(c)} }); g.carreira.abrir('inicio'); g.carreira.irAba('loja'); })()`);
+  await page.getByRole('button', { name: 'Performance' }).click(); await semVazar();
+  await page.getByRole('button', { name: /Isotônico/ }).click(); expect(await J(page, 'c.energia')).toBeGreaterThan(50);
+  await page.getByRole('button', { name: 'R$ 5.000', exact: true }).click();
+  await page.getByRole('button', { name: 'Comprar por R$ 5.000' }).click();
+  await page.getByRole('button', { name: 'Fechar', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Faltam 5' })).toBeDisabled();
+  await page.screenshot({ path: `.shots/${info.project.name}-performance.png`, scale: 'css' });
+  await page.locator('nav button', { hasText: 'Perfil' }).click();
+  await expect(page.locator('main sup', { hasText: `+${antes + 3}` }).first()).toBeVisible();
+  await page.getByRole('button', { name: /Ranking de jogadores/ }).click(); await semVazar();
+  await expect(page.getByText('Kylian Mbappé')).toBeVisible();
+  await expect(page.locator('.ranking .eu')).toContainText('Tião');
+  await page.getByLabel('Onde').selectOption('BR'); await semVazar();
+  await expect(page.getByText('Neymar', { exact: false }).first()).toBeVisible();
+  await expect(page.getByText('Kylian Mbappé')).toHaveCount(0);
+  await page.getByLabel('Posição').selectOption('G');
+  await expect(page.locator('.ranking li').first()).toContainText('goleiro');
+  await page.screenshot({ path: `.shots/${info.project.name}-ranking.png`, scale: 'css' });
   expect(erros).toEqual([]);
 });

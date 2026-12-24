@@ -169,3 +169,14 @@
 - **Traço mais masculino**: queixo quadrado, pescoço largo, sobrancelha grossa e sem bochecha rosada. A companhia usa o rosto e o cabelo próprios.
 - **34 cortes em quatro grupos e 17 barbas em curta e longa.** As chaves antigas seguem valendo, então ninguém perde o visual.
 - **Brinco maior que na vida real**, com contorno e seis cores. A cor é de graça para quem tem o brinco. Em 3D ele não recebe sombra, para aparecer de longe.
+
+## Jogadores reais, ranking e performance
+- **Elencos reais, com nome de verdade**, tirados da Wikipédia em dezembro de 2026. O overall é estimativa nossa: um dicionário para os conhecidos e, para o resto, a força do clube com o tamanho do artigo. Clube sem elenco publicado usa nomes inventados.
+- **Todo gol simulado tem dono**, em todas as ligas. O overall do ano oscila no máximo de -2 a +3 conforme os gols (ou os gols sofridos, para defesa e goleiro) comparados ao esperado; na virada do ano só uma parte vira definitiva, e a idade pesa a partir dos 31.
+- **Craque quase não troca de time**: os gigantes só negociam entre si, e raramente.
+- **O ranking fica na Tabela**, com atalho no Perfil.
+- **O bônus aparece como +N ao lado do overall** e vale dentro de campo. A ficha não muda, então proposta, vaga de titular e ranking continuam usando o overall de verdade.
+- **Itens de performance contam só jogos em que você entra**, no máximo dois juntos, e cada um tem espera para repetir: dinheiro ajuda numa final, não no ano todo.
+
+## Mais visual
+- **45 cortes**, oito tons de pele, seis cores de olhos, sobrancelhas, tatuagens, gorro, máscara, capacete e pulseiras. Pele e tatuagem guardam posição ou chave própria, então visual antigo não muda.

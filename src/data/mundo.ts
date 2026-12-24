@@ -40,9 +40,19 @@ export const RESTO = criar([
   ['Al-Ahli', 'AHL', 'Jidá', 'Arábia Saudita', '#0f7a48', '#ffffff', 'liso', 77],
   ['Auckland FC', 'AUC', 'Auckland', 'Nova Zelândia', '#1f6fd0', '#17171b', 'metade', 60],
 ]);
-export const ESTRANGEIROS: readonly Estrangeiro[] = [...AMERICA, ...RESTO, ...Object.values(CLUBES_EUROPA).flat(), ...OUTROS_CHAMPIONS];
+/** Não disputam nada contra você: entram no ranking por causa de quem joga lá. */
+export const ASTROS = criar([
+  ['Inter Miami', 'MIA', 'Miami', 'Estados Unidos', '#f4a6c0', '#17171b', 'liso', 76],
+  ['Al-Nassr', 'NSR', 'Riade', 'Arábia Saudita', '#f5cf1b', '#1c4fae', 'liso', 77],
+  ['Al-Hilal', 'HIL', 'Riade', 'Arábia Saudita', '#1c3fa8', '#ffffff', 'liso', 79],
+  ['Al-Ittihad', 'ITT', 'Jidá', 'Arábia Saudita', '#f2c21d', '#17171b', 'listras', 76],
+  ['Los Angeles FC', 'LAF', 'Los Angeles', 'Estados Unidos', '#17171b', '#c9a227', 'liso', 73],
+  ['Ajax', 'AJA', 'Amsterdã', 'Holanda', '#f6f6f6', '#d3172e', 'peito', 77],
+  ['Celtic', 'CEL', 'Glasgow', 'Escócia', '#f6f6f6', '#0f8a4a', 'cintos', 74],
+  ['Beşiktaş', 'BSK', 'Istambul', 'Turquia', '#f4f4f4', '#17171b', 'listras', 77],
+]);
+export const ESTRANGEIROS: readonly Estrangeiro[] = [...AMERICA, ...RESTO, ...ASTROS, ...Object.values(CLUBES_EUROPA).flat(), ...OUTROS_CHAMPIONS];
 /** Códigos que os saves de antes da Etapa 5 podem ter na final do Mundial. */
 const ANTIGOS: Record<string, string> = { xPSG: 'FRA.PSG', xRMA: 'ESP.RMA', xFCB: 'ESP.BAR', xMCI: 'ING.MCI', xARS: 'ING.ARS', xBAY: 'ALE.BAY', xIMI: 'ITA.INT' };
 const POR_ID = new Map(ESTRANGEIROS.map((c) => [c.id, c]));
 export const estrangeiro = (id: string) => POR_ID.get(ANTIGOS[id] ?? id);
-export const GOLEADORES = ['Chino', 'Pibe', 'Matías', 'Nico', 'Tano', 'Lautaro', 'Colo', 'Facu', 'Rulo', 'Beto', 'Santi', 'Pancho'];

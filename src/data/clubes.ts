@@ -1,5 +1,5 @@
 /**
- * Clubes do Campeonato Brasileiro de 2027. Só nome, cidade e cores: os escudos são desenhos nossos e os jogadores são fictícios (craques em `craques.ts`).
+ * Clubes do Campeonato Brasileiro de 2027. Só nome, cidade e cores: os escudos são desenhos nossos. Os jogadores estão em `elencos.ts`.
  * Trocar todos os nomes é mexer só neste arquivo; as regras usam a sigla.
  */
 import { estrangeiro } from './mundo';
@@ -93,5 +93,3 @@ export const HERDEIRO: Record<string, string> = {
   RMA: 'REM', CER: 'GOI', ILH: 'CRI', MOG: 'BSP', MAN: 'CRB', VAL: 'ATH', LOC: 'FER', VIA: 'OPE', TAB: 'ILI', UNO: 'SBE',
   PAN: 'GOT', BOT: 'AMA', SDU: 'CAX', DUN: 'MAR', RPA: 'GUA', CAI: 'LON', ALG: 'BPB', GAR: 'UBE', LAG: 'ASA', FRO: 'YPI',
 };
-
-export const APELIDOS = ['Juninho', 'Tião', 'Caíque', 'Wellington', 'Dudu', 'Renan', 'Marquinhos', 'Baiano', 'Éder', 'Kauã', 'Luan', 'Thales', 'Gérson', 'Nenê', 'Paulinho', 'Everton', 'Biro', 'Rominho', 'Jefferson', 'Alê', 'Cacá', 'Maicon', 'Davi', 'Zé Carlos', 'Índio', 'Betinho', 'Neto', 'Ramon', 'Vítor', 'Lucão'];
