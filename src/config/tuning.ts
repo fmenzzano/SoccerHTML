@@ -93,11 +93,11 @@ export const PADRAO = {
   },
   /** A partida narrada. */
   jogo: {
-    lances: 5.7,
+    lances: 6.8,
     minimo: 2.4,
     maximo: 11,
     /** Quanto o empenho muda o número de lances: poupando, um a cada 30 minutos; dando tudo, um a cada 10. */
-    ritmo: { poupar: 0.48, normal: 1, tudo: 1.36 },
+    ritmo: { poupar: 0.41, normal: 1, tudo: 1.36 },
     gasto: { poupar: 0.17, normal: 0.27, tudo: 0.42 },
     /** Energia de cada lance seu. */
     gastoLance: 0.8,
@@ -107,14 +107,16 @@ export const PADRAO = {
     esforco: { recuado: 0.88, meio: 1, avancado: 1.12 },
     exposicao: { recuado: 0.78, meio: 1, avancado: 1.22 },
     /** Fração dos gols que saem sem você. */
-    golsTime: 0.45,
-    golsRival: 1.05,
+    golsTime: 0.8,
+    golsRival: 1.2,
     /** Força do Momento sobre gols dos dois lados e sobre os seus lances. */
     momentoNosso: 0.007,
     momentoDeles: 0.012,
     momentoLances: 0.0035,
     /** Chance de gol no contra-ataque depois de uma bola perdida. */
     contra: 0.13,
+    /** Chance de gol do time depois que você ganha o meio-campo. */
+    embalo: 0.12,
     /** Momento inicial em casa por ponto de torcida acima ou abaixo de 50. */
     torcida: 0.3,
   },

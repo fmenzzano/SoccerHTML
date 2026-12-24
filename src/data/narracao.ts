@@ -24,7 +24,8 @@ export function narrar(r: Resultado, s: Situacao): { titulo: string; sub: string
     case 'trave': return { titulo: 'NA TRAVE!', sub: r.causa };
     case 'fora': return { titulo: 'PRA FORA!', sub: r.causa };
     case 'bloqueio': return { titulo: 'TRAVADO!', sub: r.causa };
-    case 'recebido': return { titulo: 'BOM PASSE!', sub: 'Chegou no pé.' };
+    case 'recebido': if (s.meio) return s.tipo === 'drible' ? { titulo: 'PASSOU!', sub: 'O marcador ficou para trás e o time sobe.' } : { titulo: 'BOA BOLA!', sub: 'O time parte para o ataque.' };
+      return { titulo: 'BOM PASSE!', sub: 'Chegou no pé.' };
     case 'interceptado': return { titulo: 'INTERCEPTADO!', sub: r.causa };
     case 'impedido': return { titulo: 'IMPEDIDO!', sub: r.causa };
     case 'desarme': return { titulo: 'PERDEU A BOLA!', sub: r.causa };
@@ -33,6 +34,8 @@ export function narrar(r: Resultado, s: Situacao): { titulo: string; sub: string
   }
 }
 
+/** Nome e instrução do que se vê em campo. */
+export const cenario = (s: Situacao) => (s.meio ? (s.tipo === 'drible' ? { nome: 'Drible no meio', como: 'Espere o bote e saia para o outro lado' } : { nome: 'Passe no meio', como: 'Arraste até um companheiro livre' }) : CENARIOS[s.tipo]);
 export const CENARIOS = {
   parada: { nome: 'Bola parada', como: 'Com calma: escolha o canto e solte o dedo' },
   rolando: { nome: 'Bola rolando', como: 'Arraste quando o anel encostar na bola' },

@@ -148,6 +148,7 @@ export class Estadio {
     const a = Math.acos((CAMPO.areaProf - CAMPO.penalti) / 9.15);
     const arco = new THREE.RingGeometry(9.15 - L / 2, 9.15 + L / 2, 48, 1, -Math.PI / 2 - a, a * 2);
     arco.rotateX(-Math.PI / 2); arco.translate(0, 0, CAMPO.penalti); gs.push(arco);
+    const centro = new THREE.RingGeometry(9.15 - L / 2, 9.15 + L / 2, 48); centro.rotateX(-Math.PI / 2); centro.translate(0, 0, CAMPO.comprimento / 2); gs.push(centro);
     const m = new THREE.Mesh(mergeGeometries(gs)!, new THREE.MeshLambertMaterial({ color: '#f3f8ea', transparent: true, opacity: 0.92, depthWrite: false }));
     m.position.y = 0.012; m.receiveShadow = true; m.renderOrder = 2;
     this.grupo.add(m);

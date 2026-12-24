@@ -36,6 +36,8 @@ export interface Situacao {
   companheiros?: Companheiro[];
   /** Capitão pode mandar um companheiro correr antes do passe. */
   capitao?: boolean;
+  /** Lance de meio-campo: acaba no passe ou no drible, e o time segue o ataque. */
+  meio?: boolean;
   /** Quem recebe devolve na frente, e o chute é seu. */
   tabela?: boolean;
   /** Escanteio: na cobrança não existe impedimento, e a câmera olha da bandeirinha. */

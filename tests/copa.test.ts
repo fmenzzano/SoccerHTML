@@ -12,7 +12,11 @@ function jogar(c: K.Carreira, gol: boolean, placar?: [number, number]): K.Carrei
   c = K.comecarPartida(c);
   let p: Partida = c.partida!;
   while (!p.fim) {
-    if (placar && p.min === 89 && p.aberta === null && !p.disputa) p = { ...p, nos: placar[0], eles: placar[1], prox: 99, contra: false };
+    if (placar && p.min === 89 && p.aberta === null && !p.disputa) {
+      p = { ...p, nos: placar[0], eles: placar[1], prox: 99, contra: false, embalo: false };
+      // O último minuto também pode ter gol: usa um sorteio em que ele passa em branco.
+      for (let q = avancar(p); q.nos !== placar[0] || q.eles !== placar[1]; q = avancar(p)) p = { ...p, seed: p.seed + 1 };
+    }
     p = avancar(p);
     if (p.aberta !== null) p = aplicarLance(p, [{ tipo: 'chute', gol, destaques: [], quase: false }]);
   }
