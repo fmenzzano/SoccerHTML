@@ -104,6 +104,8 @@ test('desafio completo, com página fechada no meio', async ({ page, context }, 
 test('amostra do boneco novo: baixa, joga os dois lances e troca de corpo no mesmo lance', async ({ page, context }, info) => {
   const cdp = await context.newCDPSession(page), pedidos: string[] = [];
   page.on('request', (r) => { if (r.url().includes('atleta.bin')) pedidos.push(r.url()); });
+  // Internet lenta de propósito.
+  await page.route('**/atleta.bin', async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); await r.continue(); });
   const erros = await abrir(page);
   await fase(page, 'mira');
   await page.evaluate('window.__jogo.loja.salvar({ tutorial: true })');
@@ -111,9 +113,11 @@ test('amostra do boneco novo: baixa, joga os dois lances e troca de corpo no mes
   // Quem não abre a amostra não paga o download.
   expect(pedidos).toEqual([]);
   await page.locator('.amostra').getByRole('button', { name: /^Chute/ }).click();
+  // O lance anterior também está em 'mira': só vale depois que o boneco baixou e montou.
+  await expect(page.getByText('Baixando o boneco novo')).toBeVisible();
+  await page.waitForFunction('window.__jogo.palco.modelo !== null', null, { timeout: 45_000 });
   await fase(page, 'mira');
   expect(pedidos).toHaveLength(1);
-  expect(await J(page, 'palco.modelo !== null')).toBe(true);
   await page.screenshot({ path: `.shots/${info.project.name}-amostra.png`, scale: 'css' });
   await arrastar(page, cdp, { x: 0.62, y: 0.36 }, 180);
   await fase(page, 'festa', 'fim');
