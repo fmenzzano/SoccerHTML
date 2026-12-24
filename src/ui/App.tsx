@@ -15,6 +15,7 @@ import * as P from './pratica';
 import { TUTORIAL, pratica } from '../data/situacoes';
 import { clubeBase } from '../data/clubes';
 import { proximoJogo } from '../core/carreira';
+import { Aviso } from './Atleta';
 import { TREINO } from '../core/treino';
 import { NOME_ATRIBUTO } from '../data/textos';
 
@@ -102,6 +103,7 @@ function Jogo() {
       {resultado && sit && fase !== 'replay' && <Manchete />}
       {fase === 'replay' && <button className="replay" onClick={() => L.obterPalco()?.encerrar()}><b>Replay</b> toque para pular</button>}
       {fase === 'fim' && resultado && <Depois />}
+      {modo === 'partida' && <Aviso />}
     </>
   );
 }
