@@ -461,3 +461,6 @@ tr.eu i { color: var(--papel); background: var(--tinta); }
 .passa-fase { display: flex; align-items: center; justify-content: space-between; } .passa-fase button { width: 48px; height: 44px; border-radius: 8px; background: var(--noite-2); font-size: 28px; line-height: 1; } .passa-fase button:disabled { opacity: .3; }
 .penaltis { display: grid; gap: 5px; padding: 7px 14px 10px; background: var(--noite-2); } .penaltis p { display: flex; align-items: center; gap: 8px; justify-content: center; } .penaltis b { width: 46px; font-weight: 800; } .penaltis i { width: 20px; height: 20px; border-radius: 50%; background: #06142a; } .penaltis .foi { background: var(--mar); animation: bate 320ms cubic-bezier(.2, 1.8, .4, 1); } .penaltis .perdeu { background: var(--brasa); animation: bate 320ms cubic-bezier(.2, 1.8, .4, 1); } .penaltis .minha { outline: 2px solid var(--sol); outline-offset: 2px; } .penaltis strong { width: 24px; text-align: right; font-weight: 800; font-size: 22px; line-height: 1; }
 .cartela .detalhe { text-align: center; font-weight: 800; } .tacas { font-style: normal; display: flex; align-items: center; gap: 5px; color: var(--sol); }
+
+.artilharia .icone { width: 17px; height: 17px; color: var(--sol); margin-left: 5px; } .artilharia .eu .icone { color: inherit; }
+.comparar .nomes td { font-size: 17px; line-height: 1.05; }
