@@ -1,8 +1,8 @@
 # Camisa 10
 
-Jogo web de carreira de futebol para celular, em português do Brasil. Documento completo: `docs/GDD.md`.
+Jogo web de carreira de futebol para celular, em português do Brasil. Direção atual: `docs/PLANO.md`. Pedido original: `docs/GDD.md` (onde discordarem, vale o plano).
 
-**Fase atual: 1 (laboratório de chute).** A Fase 2 só começa depois que o autor calibrar o chute no celular com `?debug=1` e liberar.
+**Fase atual: 2 (carreira jogável).** Partida narrada em texto; a cena 3D só abre quando a bola chega no jogador.
 
 **Prioridade em conflito:** sensação do chute > fluidez > clareza na tela > profundidade da carreira > quantidade de conteúdo.
 
@@ -11,6 +11,7 @@ Jogo web de carreira de futebol para celular, em português do Brasil. Documento
 - `npm run dev`: desenvolvimento
 - `npm run check`: lint, tipos, testes de unidade e build
 - `npm run e2e`: Playwright em 390×844 e 360×740, contra o build (rode `npm run build` antes). Capturas em `.shots/`
+- `npx tsx scripts/carreiras.ts [carreiras] [temporadas] [iniciante|medio|experiente]`: robôs jogam carreiras inteiras. Rode um processo por nível, em paralelo
 - `npm run sim`: 10.000 chutes por cenário; compara com as metas e reescreve `docs/BALANCEAMENTO.md`
 
 ## Arquitetura
@@ -21,6 +22,10 @@ Jogo web de carreira de futebol para celular, em português do Brasil. Documento
 - `src/save/`, `src/audio/`, `src/data/` (textos), `src/config/tuning.ts` (todo número de balanceamento), `src/config/app.ts` (nome do jogo e URL).
 
 `core/lance.ts` simula o lance inteiro quando o dedo solta e grava os quadros. A cena só reproduz a gravação. Isso garante replay idêntico, resultado salvo antes da animação e as mesmas regras para jogador e robôs.
+
+`core/liga.ts` (tabela), `core/partida.ts` (relógio e lances) e `core/carreira.ts` (dinheiro, evolução, propostas) são funções puras: recebem estado e devolvem estado. `ui/carreira.ts` grava a cada passo e `ui/Telas.tsx` desenha. Cuidado: o Windows não separa maiúsculas em nome de arquivo.
+
+Login: `src/config/nuvem.ts` vazio esconde a conta. O SQL com RLS está em `supabase/migrations/`.
 
 Coordenadas: metros, origem no centro do gol sobre a linha, x para a direita de quem ataca, y para cima, z para dentro do campo.
 

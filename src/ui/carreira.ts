@@ -1,0 +1,173 @@
+import { chuteira } from '../data/chuteiras';
+import { clubeBase, type ClubeBase } from '../data/clubes';
+import * as K from '../core/carreira';
+import { criarSituacao } from '../core/cenarios';
+import { criarDrible } from '../core/drible';
+import { aplicarLance, avancar, etapasDe, situacaoDaChance, type Partida, type Postura } from '../core/partida';
+import { criarPasse } from '../core/passe';
+import { derivar } from '../core/rng';
+import type { Etapa, Resultado, Situacao } from '../core/tipos';
+import type { Figurino, Uniforme } from '../scene/palco';
+import { som } from '../audio/som';
+import { create } from 'zustand';
+import * as L from './loja';
+
+export interface Rascunho { nome: string; pe: 'direito' | 'esquerdo'; estilo: K.Estilo; pele: number }
+export type Aba = 'inicio' | 'evoluir' | 'tabela' | 'loja' | 'contrato';
+export const TESTES = 4;
+
+interface Estado {
+  rascunho: Rascunho;
+  seed: number;
+  teste: { i: number; marcas: boolean[] };
+  aba: Aba;
+  /** Partida como estava antes do lance: é o placar que se mostra até o desfecho. */
+  antes: Partida | null;
+  etapas: Etapa[];
+  rapido: boolean;
+}
+export const useCarreira = create<Estado>(() => ({
+  rascunho: { nome: '', pe: 'direito', estilo: 'matador', pele: 2 }, seed: 1, teste: { i: 0, marcas: [] }, aba: 'inicio', antes: null, etapas: [], rapido: false,
+}));
+const { getState: ver, setState: mudar } = useCarreira;
+
+export const atual = () => L.ler().salvo.carreira;
+const gravar = (carreira: K.Carreira | null) => L.salvar({ carreira, jaJogou: true });
+const com = (f: (c: K.Carreira) => K.Carreira) => { const c = atual(); if (c) gravar(f(c)); som.toque(); };
+
+// ---------- Uniformes ----------
+
+const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const dist = (a: string, b: string) => { const x = rgb(a), y = rgb(b); return Math.hypot(x[0]! - y[0]!, x[1]! - y[1]!, x[2]! - y[2]!); };
+const vestir = (c: ClubeBase, reserva = false): Uniforme => (reserva ? { camisa: c.c2, calcao: c.c1, meiao: c.c2, numero: c.c1 } : { camisa: c.c1, calcao: c.c2, meiao: c.c1, numero: c.c2 });
+function figurino(nos: ClubeBase, eles: ClubeBase, pele: number, calcada: string, clima?: Figurino['clima']): Figurino {
+  let e = vestir(eles);
+  if (dist(nos.c1, eles.c1) < 130) e = dist(nos.c1, eles.c2) > 130 ? vestir(eles, true) : { camisa: '#e9e9ee', calcao: '#23262f', meiao: '#e9e9ee', numero: '#23262f' };
+  return { nos: vestir(nos), eles: e, pele, numero: 10, chuteira: chuteira(calcada).cor, ...(clima ? { clima } : {}) };
+}
+
+// ---------- Criação e teste ----------
+
+export function abrirCriacao(): void { mudar({ seed: L.novaSeed() }); L.por({ tela: 'criar' }); som.toque(); }
+export const editar = (r: Partial<Rascunho>) => mudar({ rascunho: { ...ver().rascunho, ...r } });
+export const nomeLimpo = (n: string) => n.replace(/\s+/g, ' ').trim().slice(0, 16);
+
+const TESTE = { clube: 'UNO', rival: 'PAN' };
+function lanceTeste(): void {
+  const { seed, teste, rascunho } = ver(), s = derivar(seed, 50 + teste.i);
+  const sits: Situacao[] = [criarSituacao('rolando', s, 34), criarPasse('passe', s, 34, 45), criarDrible(s, 34), criarSituacao('falta', s, 34)];
+  L.montarPara(donoTeste, 'teste', sits[teste.i]!, { ...K.fichaInicial(rascunho.estilo), pe: rascunho.pe }, figurino(clubeBase(TESTE.clube), clubeBase(TESTE.rival), rascunho.pele, 'surrada', 'dia'));
+}
+export function comecarTeste(): void { mudar({ teste: { i: 0, marcas: [] }, seed: ver().seed }); lanceTeste(); }
+const marcar = (ok: boolean) => { const t = ver().teste, marcas = t.marcas.slice(0, t.i); marcas[t.i] = ok; mudar({ teste: { ...t, marcas } }); };
+const donoTeste: L.Dono = {
+  // No drible o que vale é passar pelo marcador; o chute depois é brinde.
+  driblou: marcar,
+  decidiu: (r: Resultado) => { if (ver().teste.i !== 2) marcar(r.gol || r.desfecho === 'recebido'); },
+  mostrou: () => undefined,
+  proximo: () => {
+    const t = ver().teste;
+    if (t.i + 1 < TESTES) { mudar({ teste: { ...t, i: t.i + 1 } }); lanceTeste(); return; }
+    assinar();
+  },
+};
+export function assinar(clube?: string): void {
+  const { rascunho, seed, teste } = ver();
+  const acertos = clube ? 0 : teste.marcas.filter(Boolean).length;
+  gravar(K.novaCarreira({ ...rascunho, nome: nomeLimpo(rascunho.nome), seed, acertos, ...(clube ? { clube } : {}) }));
+  mudar({ aba: 'inicio' });
+  L.por({ tela: 'contrato' });
+  som.apito();
+}
+
+// ---------- Casa ----------
+
+/** Abre a carreira onde ela parou. */
+export function abrir(aba: Aba = 'inicio'): void {
+  const c = atual();
+  if (!c) { abrirCriacao(); return; }
+  mudar({ aba });
+  L.por({ tela: c.partida ? 'partida' : c.posJogo ? 'posjogo' : c.fimTemporada ? 'temporada' : c.aposentado ? 'fim' : 'casa' });
+  som.toque();
+}
+export const irAba = (aba: Aba) => { mudar({ aba }); som.toque(); };
+export const evoluir = (k: K.Atributo) => com((c) => K.evoluir(c, k));
+export const comprar = (id: string) => com((c) => K.comprar(c, id));
+export const aceitar = (i: number) => { com((c) => K.aceitarProposta(c, i)); mudar({ aba: 'inicio' }); };
+export const aumento = () => { com(K.pedirAumento); mudar({ aba: 'inicio' }); };
+export const sair = () => { com(K.pedirSaida); mudar({ aba: 'inicio' }); };
+export const apagar = () => { gravar(null); L.irParaMenu(); };
+
+export function treinar(): void {
+  const c = atual()!;
+  const s = criarSituacao('falta', derivar(c.seed, 3000 + c.ano * 100 + c.rodada), 45);
+  const eu = clubeBase(c.clube);
+  L.montarPara({
+    driblou: () => undefined, mostrou: () => undefined,
+    decidiu: (r) => gravar(K.treinar(c, r.gol)),
+    proximo: () => abrir(),
+  }, 'treinoClube', s, K.emCampo(c), figurino(eu, { ...eu, c1: '#ff8a3c', c2: '#23262f' }, c.pele, c.calcada, 'tarde'));
+}
+
+// ---------- Partida ----------
+
+export function jogar(): void {
+  const c = atual()!;
+  gravar(K.comecarPartida(c));
+  mudar({ antes: null, etapas: [] });
+  L.por({ tela: 'partida' });
+  som.liberar(); som.apito();
+}
+export function postura(p: Postura): void { const c = atual(); if (c?.partida) gravar({ ...c, partida: { ...c.partida, postura: p } }); som.toque(); }
+export const alternarRapido = () => { mudar({ rapido: !ver().rapido }); som.toque(); };
+
+/** Um minuto de jogo. */
+export function minuto(): void {
+  const c = atual();
+  if (!c?.partida || c.partida.fim || c.partida.aberta !== null) return;
+  const a = c.partida, p = avancar(a);
+  const u = p.linhas.length > a.linhas.length ? p.linhas[p.linhas.length - 1]! : null;
+  if (u?.tipo === 'golNosso') som.gol(); else if (u?.tipo === 'golDeles') som.uuh(); else if (u?.tipo === 'perigo') som.uuh();
+  else if (u?.tipo === 'intervalo' || u?.tipo === 'fim') som.apito(); else if (u?.tipo === 'chance') som.ponto(4);
+  gravar({ ...c, partida: p });
+}
+
+export function abrirChance(): void {
+  const c = atual();
+  if (!c?.partida || c.partida.aberta === null) return;
+  const p = c.partida, a = K.emCampo(c, p.energia);
+  mudar({ antes: p, etapas: [] });
+  const { rival } = K.proximoJogo(c);
+  const clima = (['dia', 'tarde', 'noite'] as const)[(c.rodada + c.ano) % 3]!;
+  L.montarPara(donoPartida, 'partida', situacaoDaChance(p, a.velocidade), a, figurino(clubeBase(c.clube), clubeBase(rival.id), c.pele, c.calcada, clima));
+}
+
+/** Grava já com o resultado: fechar a página não dá segunda chance. */
+function aplicar(etapas: Etapa[]): void {
+  const c = atual(), a = ver().antes;
+  if (c && a) gravar({ ...c, partida: aplicarLance(a, etapas) });
+}
+const donoPartida: L.Dono = {
+  driblou: (ok) => { const e: Etapa[] = [{ tipo: 'drible', ok }]; mudar({ etapas: e }); aplicar(e); },
+  // No rebote o segundo chute substitui o primeiro na conta.
+  decidiu: (r) => {
+    const t = L.ler().sit!.tipo;
+    aplicar([...ver().etapas, ...etapasDe(r, t === 'passe' || t === 'lancamento')]);
+  },
+  mostrou: () => { mudar({ antes: atual()!.partida }); },
+  proximo: () => { mudar({ antes: null, etapas: [] }); L.por({ tela: 'partida' }); },
+};
+
+export function terminar(): void {
+  const c = atual();
+  if (!c?.partida?.fim) return;
+  gravar(K.encerrarPartida(c));
+  L.por({ tela: 'posjogo' });
+  som.toque();
+}
+export function seguir(): void {
+  const c = atual()!;
+  if (c.posJogo) gravar({ ...c, posJogo: null });
+  else if (c.fimTemporada) gravar({ ...c, fimTemporada: null });
+  abrir();
+}

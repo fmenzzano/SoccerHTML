@@ -9,10 +9,15 @@ const D: Record<string, string> = {
   seta: 'M3 12h17M14 6l6 6-6 6',
   parada: 'M3 20h18M12 9a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 3v3M5 5l2 2M19 5l-2 2',
   rolando: 'M2 20h20M15 8a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM2 9h6M4 13h3M3 5h9',
+  subir: 'M4 20V14M10 20V10M16 20V5M12 8l4-4 4 4',
+  tabela: 'M4 5h16v14H4zM4 10h16M4 14.5h16M10 5v14',
+  chuteira: 'M3 7l5 3 4-3 1 4c2 2 7 1 8 5v2H3zM6 18v2M11 18v2M17 18v2',
+  chuteiraCheia: 'M3 7l5 3 4-3 1 4c2 2 7 1 8 5v2H3zM6 18v2M11 18v2M17 18v2',
+  nuvem: 'M7 18h10a4 4 0 0 0 .6-7.9A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z',
   falta: 'M3 21V9M8 21V9M13 21V9M3 6.5v0M8 6.5v0M13 6.5v0M17 21c5-6 5-12-1-17M16 4l5 0M16 4l1 5',
 };
 export function Icone({ nome }: { nome: string }) {
-  return <svg className="icone" viewBox="0 0 24 24" aria-hidden="true"><path d={D[nome]} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+  return <svg className="icone" viewBox="0 0 24 24" aria-hidden="true"><path d={D[nome]} fill={nome.endsWith('Cheia') ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
 export function Continuar({ texto, aoTocar }: { texto: string; aoTocar: () => void }) {
   return <button className="principal" onClick={aoTocar}>{texto}</button>;

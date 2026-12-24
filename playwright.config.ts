@@ -6,7 +6,8 @@ const gl = process.env.CI
 export default defineConfig({
   testDir: 'e2e',
   timeout: 90_000,
-  workers: 2,
+  workers: process.env.CI ? 2 : 3,
+  fullyParallel: true,
   use: { baseURL: 'http://localhost:4173/SoccerHTML/', hasTouch: true, isMobile: true, launchOptions: gl, locale: 'pt-BR' },
   projects: [
     { name: '390x844', use: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 } },

@@ -21,3 +21,10 @@
 - **Rebote dá um segundo chute, uma vez só.**
 - **O atleta some 0,1 s depois do contato** e volta na comemoração. Com a câmera baixa atrás da bola, o corpo taparia o voo.
 - **Clima por cenário:** parada de dia, rolando no fim de tarde, falta à noite. Chuva e estádio por divisão ficam para a carreira.
+
+## Fase 2
+- **Resultado gravado antes da animação, também na partida.** Fechar a página no meio do lance não dá segunda chance.
+- **Lançamento se decide no ponto de queda.** Quando valia quem alcançava a bola mais alta, o mesmo lado ganhava sempre; agora ganha quem chega primeiro ao lugar, e a mira importa.
+- **No passe certo o companheiro finaliza sozinho**, com o nível do time. O jogador assiste ao resultado do próprio passe.
+- **Clubes fictícios continuam.** Madureira e Ferroviária foram exemplo do autor; o pedido original proíbe nomes reais.
+- **Supabase por `fetch`, sem biblioteca.** São cinco chamadas, e o pacote pesaria no carregamento.

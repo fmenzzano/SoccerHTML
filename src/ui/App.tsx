@@ -7,6 +7,11 @@ import { carregar, salvoInicial } from '../save/local';
 import { Palco } from '../scene/palco';
 import { Continuar, Icone } from './Icone';
 import * as L from './loja';
+import * as C from './carreira';
+import { Aposentado, Casa, Contrato, Criar, FimTemporada, Partida, PosJogo } from './Telas';
+import { Conta } from './Conta';
+import { clubeBase } from '../data/clubes';
+import { proximoJogo } from '../core/carreira';
 
 const PARAMS = new URLSearchParams(location.search);
 const DEBUG = PARAMS.get('debug') === '1';
@@ -20,11 +25,11 @@ export function App() {
   const semContexto = L.useLoja((s) => s.semContexto);
 
   useEffect(() => {
-    const p = new Palco(canvas.current!, { decidiu: L.decidiu, mostrou: L.mostrou, acabou: () => undefined, fase: L.mudarFase, dica: L.mostrarDica, arraste: L.mudarArraste, contexto: L.mudarContexto }, TESTE && PARAMS.has('leve'));
+    const p = new Palco(canvas.current!, { decidiu: L.decidiu, mostrou: L.mostrou, driblou: L.driblou, acabou: () => undefined, fase: L.mudarFase, dica: L.mostrarDica, arraste: L.mudarArraste, contexto: L.mudarContexto }, TESTE && PARAMS.has('leve'));
     p.debug = DEBUG;
     p.qualidadeFixa = TESTE && PARAMS.has('fixa');
     L.definirPalco(p);
-    if (TESTE) (window as unknown as Record<string, unknown>).__jogo = { palco: p, loja: L, T };
+    if (TESTE) (window as unknown as Record<string, unknown>).__jogo = { palco: p, loja: L, carreira: C, T };
     let vivo = true;
     const reduzir = matchMedia('(prefers-reduced-motion: reduce)').matches;
     // A fonte entra nos números das camisas e nas placas; não vale travar o jogo por ela.
@@ -39,6 +44,13 @@ export function App() {
       {tela === 'jogo' && <Jogo />}
       {tela === 'menu' && <Menu />}
       {tela === 'placar' && <Placar />}
+      {tela === 'criar' && <Criar />}
+      {tela === 'contrato' && <Contrato />}
+      {tela === 'casa' && <Casa />}
+      {tela === 'partida' && <Partida />}
+      {tela === 'posjogo' && <PosJogo />}
+      {tela === 'temporada' && <FimTemporada />}
+      {tela === 'fim' && <Aposentado />}
       {semContexto && <div className="aviso" role="status">Recuperando a imagem…</div>}
       {DEBUG && <Suspense fallback={null}><Painel /></Suspense>}
       <div className="deitado">Vire o celular em pé para jogar</div>
@@ -60,10 +72,10 @@ function Jogo() {
       <header className="topo">
         {modo === 'desafio' ? <Tabela /> : modo === 'treino' && sit ? (
           <div className="chapa"><b>{s.gols}/{s.tentativas}</b><span>{CENARIOS[s.treino].nome}</span></div>
-        ) : <div className="marca">{APP.nome}</div>}
+        ) : modo === 'partida' ? <PlacarLance /> : modo === 'teste' ? <MarcasTeste /> : modo === 'treinoClube' ? <div className="chapa"><span>Treino do clube</span></div> : <div className="marca">{APP.nome}</div>}
         <div className="botoes">
           <Mudo />
-          {modo !== 'primeiro' && <button className="redondo" onClick={L.irParaMenu} aria-label="Voltar ao menu"><Icone nome="casa" /></button>}
+          {(modo === 'desafio' || modo === 'treino') && <button className="redondo" onClick={L.irParaMenu} aria-label="Voltar ao menu"><Icone nome="casa" /></button>}
         </div>
       </header>
       {mirando && sit && (
@@ -80,6 +92,21 @@ function Jogo() {
       {fase === 'fim' && resultado && <Depois />}
     </>
   );
+}
+
+function PlacarLance() {
+  const p = C.useCarreira((s) => s.antes), c = L.useLoja((s) => s.salvo.carreira);
+  if (!p || !c) return null;
+  const eu = clubeBase(c.clube).sigla, el = clubeBase(proximoJogo(c).rival.id).sigla;
+  const [a, ga, b, gb] = p.mandante ? [eu, p.nos, el, p.eles] : [el, p.eles, eu, p.nos];
+  return <div className="chapa lance"><span>{a}</span><b>{ga}</b><b>{gb}</b><span>{b}</span><i>{p.min}'</i></div>;
+}
+function MarcasTeste() {
+  const { i, marcas } = C.useCarreira((s) => s.teste), fim = L.useLoja((s) => s.resultado !== null);
+  return <div className="tabela"><div className="chapa"><span>Teste, lance {i + 1} de {C.TESTES}</span></div><ol>{Array.from({ length: C.TESTES }, (_, k) => {
+    const m = k < i || fim ? marcas[k] : undefined;
+    return <li key={k} className={m === undefined ? (k === i ? 'vez' : '') : m ? 'gol' : 'nao'}>{m === undefined ? k + 1 : <Icone nome={m ? 'bola' : 'x'} />}</li>;
+  })}</ol></div>;
 }
 
 function Tabela() {
@@ -100,9 +127,10 @@ function Tabela() {
 
 function Manchete() {
   const { resultado, sit } = L.useLoja();
-  const n = narrar(resultado!, sit!);
+  const colega = L.obterPalco()?.vezDoColega;
+  const n = !colega ? narrar(resultado!, sit!) : resultado!.gol ? { titulo: 'ASSISTÊNCIA!', sub: 'Passe seu, gol do companheiro.' } : { titulo: 'QUASE!', sub: 'O passe foi bom. A finalização, não.' };
   const c = resultado!.comando;
-  const selo = sit!.temAnel && resultado!.desfecho !== 'desarme'
+  const selo = !colega && sit!.temAnel && resultado!.desfecho !== 'desarme'
     ? { perfeito: 'Contato perfeito', bom: 'Bom contato', ruim: c.atrasoContato < 0 ? 'Pegou cedo' : 'Pegou tarde' }[c.contato] : null;
   return (
     <div className={`manchete ${resultado!.gol ? 'feliz' : 'triste'}`} role="status">
@@ -116,7 +144,7 @@ function Manchete() {
 function Depois() {
   const { modo, marcas, pontos, resultado } = L.useLoja();
   const acabou = modo === 'desafio' && marcas.length >= CHUTES;
-  const texto = modo === 'primeiro' ? (resultado!.gol ? 'Encarar 10 chutes' : 'Chutar de novo') : acabou ? 'Ver resultado' : 'Próximo chute';
+  const texto = modo === 'partida' ? 'Voltar ao jogo' : modo === 'treinoClube' ? 'Voltar ao clube' : modo === 'teste' ? (C.useCarreira.getState().teste.i + 1 < C.TESTES ? 'Próximo lance' : 'Ouvir o técnico') : modo === 'primeiro' ? (resultado!.gol ? 'Começar a carreira' : 'Chutar de novo') : acabou ? 'Ver resultado' : 'Próximo chute';
   return (
     <div className="depois" onClick={L.proximo}>
       {pontos && pontos.itens.length > 0 && (
@@ -140,6 +168,9 @@ function Dedo() {
 function Menu() {
   const { salvo } = L.useLoja();
   const [opcoes, abrir] = useState(false);
+  const [conta, setConta] = useState(false);
+  const c = salvo.carreira;
+  if (conta) return <Conta fechar={() => setConta(false)} />;
   const d = salvo.desafio;
   return (
     <div className="menu">
@@ -148,8 +179,9 @@ function Menu() {
         {salvo.recorde > 0 && <p className="recorde"><Icone nome="taca" />Recorde <b>{salvo.recorde}</b> pontos, <b>{salvo.recordeGols}</b> gols</p>}
       </div>
       <div className="canto"><Mudo /><button className="redondo" onClick={() => abrir(true)} aria-label="Opções"><Icone nome="ajuste" /></button></div>
-      {opcoes ? <Opcoes fechar={() => abrir(false)} /> : (
+      {opcoes ? <Opcoes fechar={() => abrir(false)} conta={() => { abrir(false); setConta(true); }} /> : (
         <div className="acoes">
+          <button className="principal" onClick={() => C.abrir()}>{c ? <>Continuar com {c.nome}<small>{clubeBase(c.clube).nome}, ano {c.ano}</small></> : 'Começar carreira'}</button>
           <h2>Treino livre</h2>
           <div className="figurinhas">
             {(['parada', 'rolando', 'falta'] as const).map((t) => (
@@ -158,18 +190,19 @@ function Menu() {
           </div>
           {d ? (
             <>
-              <button className="principal" onClick={() => L.comecarDesafio(true)}>Continuar no chute {d.marcas.length + 1}</button>
+              <button className="secundario" onClick={() => L.comecarDesafio(true)}>Continuar no chute {d.marcas.length + 1}</button>
               <button className="texto" onClick={() => L.comecarDesafio()}>Começar outro desafio</button>
             </>
-          ) : <button className="principal" onClick={() => L.comecarDesafio()}>Desafio: 10 chutes</button>}
+          ) : <button className="secundario" onClick={() => L.comecarDesafio()}>Desafio: 10 chutes</button>}
         </div>
       )}
     </div>
   );
 }
 
-function Opcoes({ fechar }: { fechar: () => void }) {
-  const o = L.useLoja((s) => s.salvo.opcoes);
+function Opcoes({ fechar, conta }: { fechar: () => void; conta: () => void }) {
+  const o = L.useLoja((s) => s.salvo.opcoes), c = L.useLoja((s) => s.salvo.carreira);
+  const [certeza, setCerteza] = useState(false);
   const linha = (k: 'mudo' | 'reduzir' | 'maisTempo', t: string, d: string, ligado: boolean) => (
     <button className="opcao" role="switch" aria-checked={ligado} onClick={() => L.opcao(k)}><span><b>{t}</b>{d}</span><i>{ligado ? 'Sim' : 'Não'}</i></button>
   );
@@ -179,6 +212,8 @@ function Opcoes({ fechar }: { fechar: () => void }) {
       {linha('mudo', 'Som', 'Torcida, chute e apito', !o.mudo)}
       {linha('reduzir', 'Menos movimento', 'Câmera parada e sem tremor', o.reduzir)}
       {linha('maisTempo', 'Mais tempo', 'O anel aceita uma margem maior', o.maisTempo)}
+      <button className="opcao" onClick={conta}><span><b>Guardar a carreira</b>Continuar em outro aparelho</span><Icone nome="nuvem" /></button>
+      {c && <button className="texto" onClick={() => { if (certeza) { C.apagar(); fechar(); } else setCerteza(true); }}>{certeza ? `Confirmar: apagar ${c.nome} para sempre` : 'Apagar carreira'}</button>}
       <button className="principal" onClick={fechar}>Pronto</button>
     </div>
   );
