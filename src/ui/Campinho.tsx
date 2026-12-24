@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { Partida } from '../core/partida';
 import type { Situacao } from '../core/tipos';
 import { PELES } from '../scene/palco';
-import { EU, Jogada, VISTA, type Desfecho } from './jogada';
+import { EU, Jogada, TUNEL, VISTA, type Desfecho } from './jogada';
 
 const TINTA = '#101a2b', CAL = 'rgb(255 246 224 / .7)';
 interface Cores { c1: string; r1: string; c2: string; r2: string }
@@ -33,6 +33,15 @@ function rede(x: CanvasRenderingContext2D, lado: 0 | 1, forca: number, t: number
   x.strokeStyle = '#fff'; x.lineWidth = 0.8; x.beginPath(); x.moveTo(fundo, 27.8); x.lineTo(fundo, 36.2); x.stroke();
 }
 
+/** Boca do vestiário, que aparece no apito final. */
+function tunel(x: CanvasRenderingContext2D, k: number): void {
+  x.save(); x.globalAlpha = k; x.translate(TUNEL.x, TUNEL.y);
+  x.fillStyle = '#101a2b'; x.beginPath(); x.roundRect(-5.4, -0.6, 10.8, 9, 1.2); x.fill();
+  const g = x.createLinearGradient(0, 0, 0, 7); g.addColorStop(0, '#33466b'); g.addColorStop(1, '#0b1526'); x.fillStyle = g; x.fillRect(-4.4, 0, 8.8, 9);
+  x.fillStyle = '#ffc91f'; for (const s of [-1, 1]) x.fillRect(s * 4.9 - 0.4, -0.6, 0.8, 3.4);
+  x.restore();
+}
+
 /** Jogador visto de cima: pés que andam, ombros com a camisa e a cabeça. */
 function boneco(x: CanvasRenderingContext2D, q: { x: number; y: number; vx: number; vy: number; passo: number; giro: number }, cor: string, borda: string, pele: string, cabelo: string, tam = 1): void {
   const vel = Math.min(1, Math.hypot(q.vx, q.vy) / 9), p = Math.sin(q.passo) * 1.25 * vel;
@@ -59,6 +68,7 @@ export function Campinho({ p, sit, pele, cabelo, rapido, calmo, ...cores }: Core
   useEffect(() => {
     const j = (jogo.current ??= new Jogada({ p, sit }));
     j.cena = { p, sit };
+    if (p.fim) j.encerrar();
     if (p.min === visto.current) return;
     visto.current = p.min;
     for (const l of p.linhas.slice(-3)) {
@@ -95,19 +105,25 @@ export function Campinho({ p, sit, pele, cabelo, rapido, calmo, ...cores }: Core
       x.drawImage(fundo, VISTA.x - 20, -20, VISTA.l + 40, VISTA.a + 40);
       rede(x, 0, j.rede && j.ladoRede === 0 ? j.rede : 0, t); rede(x, 1, j.rede && j.ladoRede === 1 ? j.rede : 0, t);
       if (j.rede > 0.45 && !c) { x.strokeStyle = `rgb(255 255 255 / ${(j.rede - 0.45) * 1.5})`; x.lineWidth = 1; x.beginPath(); x.arc(j.ladoRede ? 1 : 99, 32, (1 - j.rede) * 42, 0, Math.PI * 2); x.stroke(); }
+      if (j.apito >= 0) tunel(x, Math.min(1, j.apito * 2));
       const q = j.cena.p, banco = q.min < q.entra, eu = j.times[0][EU]!;
-      if (!banco) { const o = 0.5 + Math.sin(t * 5) * 0.5; x.strokeStyle = `rgb(255 201 31 / ${0.95 - o * 0.5})`; x.lineWidth = 0.6; x.beginPath(); x.arc(eu.x, eu.y, 3 + o * (j.cena.sit ? 2.2 : 0.7), 0, Math.PI * 2); x.stroke(); }
+      if (!banco && !(j.apito >= 0 && eu.y > TUNEL.y)) { const o = 0.5 + Math.sin(t * 5) * 0.5; x.strokeStyle = `rgb(255 201 31 / ${0.95 - o * 0.5})`; x.lineWidth = 0.6; x.beginPath(); x.arc(eu.x, eu.y, 3 + o * (j.cena.sit ? 2.2 : 0.7), 0, Math.PI * 2); x.stroke(); }
       const gente = j.times.flatMap((time, l) => time.map((g, i) => ({ g, l, i }))).sort((a, b) => a.g.y - b.g.y);
       for (const { g, l, i } of gente) {
+        // Quem entra no túnel some no escuro.
+        const some = j.apito >= 0 ? 1 - Math.max(0, Math.min(1, (g.y - TUNEL.y + 0.5) / 2.5)) : 1; if (some <= 0) continue; x.globalAlpha = some;
+        // Quem ganhou comemora pulando no meio do campo.
+        const venceu = j.apito >= 0 && j.apito < 1.2 && (l ? q.eles > q.nos : q.nos > q.eles), pulo = venceu && !c ? 1 + Math.abs(Math.sin(t * 8 + i)) * 0.28 : 1;
         const sou = !l && i === EU && !banco;
-        if (sou) boneco(x, g, k.c1, k.r1, PELES[minha]!, meu, 1.25);
-        else boneco(x, g, i === 0 ? (l ? '#8a5cf0' : '#12c2ae') : l ? k.c2 : k.c1, i === 0 ? TINTA : l ? k.r2 : k.r1, PELES[(i * 3 + l * 2 + q.seed) % PELES.length]!, i % 4 ? '#1b1512' : '#8a5a2b');
+        if (sou) boneco(x, g, k.c1, k.r1, PELES[minha]!, meu, 1.25 * pulo);
+        else boneco(x, g, i === 0 ? (l ? '#8a5cf0' : '#12c2ae') : l ? k.c2 : k.c1, i === 0 ? TINTA : l ? k.r2 : k.r1, PELES[(i * 3 + l * 2 + q.seed) % PELES.length]!, i % 4 ? '#1b1512' : '#8a5a2b', pulo);
       }
+      x.globalAlpha = 1; const foi = j.apito >= 0 && eu.y > TUNEL.y;
       const b = j.bola;
       x.lineCap = 'round'; for (let i = 1; i < j.rastro.length; i++) { const a = j.rastro[i - 1]!, z = j.rastro[i]!; if (Math.hypot(a.x - z.x, a.y - z.y) < 0.25) continue; x.strokeStyle = `rgb(255 255 255 / ${(i / j.rastro.length) * 0.5})`; x.lineWidth = (i / j.rastro.length) * 1.3; x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(z.x, z.y); x.stroke(); }
       x.fillStyle = 'rgb(6 20 30 / .35)'; x.beginPath(); x.ellipse(b.x + 0.4 + b.z * 0.2, b.y + 0.6, 1, 0.75, 0, 0, Math.PI * 2); x.fill();
       x.fillStyle = '#fff'; x.strokeStyle = TINTA; x.lineWidth = 0.4; x.beginPath(); x.arc(b.x, b.y - b.z, 1.1 + b.z * 0.07, 0, Math.PI * 2); x.fill(); x.stroke();
-      if (!banco) estrela(x, eu.x, eu.y - 5 + Math.sin(t * 5) * 0.35, 1.7);
+      if (!banco && !foi) estrela(x, eu.x, eu.y - 5 + Math.sin(t * 5) * 0.35, 1.7);
       papeis = papeis.filter((f) => f.vida > 0);
       for (const f of papeis) { const h = Math.min(0.05, 1 / 60) * (r ? 1.9 : 1); f.vida -= h; f.x += f.vx * h; f.y += f.vy * h; f.vx *= 0.965; f.vy = f.vy * 0.965 + 0.2; f.giro += h * 9; x.save(); x.translate(f.x, f.y); x.rotate(f.giro); x.globalAlpha = Math.min(1, f.vida * 1.6); x.fillStyle = f.cor; x.fillRect(-0.8, -0.45, 1.6, 0.9); x.restore(); }
     };

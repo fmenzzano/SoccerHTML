@@ -9,6 +9,8 @@ export const VISTA = { x: -3, l: 106, a: 64 };
 /** Do minuto do gol até a bola bater na rede, em ms. O placar só vira depois. */
 export const ATE_A_REDE = 1250;
 export const EU = 6;
+/** Boca do túnel, na lateral de baixo, à direita. */
+export const TUNEL = { x: 84, y: 62 };
 type Lado = 0 | 1;
 export interface Jogador { x: number; y: number; vx: number; vy: number; passo: number; giro: number }
 interface Voo { x0: number; y0: number; x1: number; y1: number; t: number; dura: number; alto: number; lado: Lado; i: number }
@@ -34,6 +36,10 @@ export class Jogada {
   private espera = 0.4;
   private roteiro: { lado: Lado; fim: Desfecho; i: number; etapa: number; t: number; y: number } | null = null;
   private t = 0;
+  /** Segundos desde o apito final. */
+  apito = -1;
+  private acabou = false;
+  private fila: number[] = [];
   private sorteio: number;
 
   constructor(public cena: Cena) {
@@ -45,8 +51,22 @@ export class Jogada {
   /** Sorteio próprio da encenação: não interfere no do jogo. */
   private acaso(): number { this.sorteio = (this.sorteio * 16807) % 2147483647; return this.sorteio / 2147483647; }
 
+  /** Fim de jogo: param, se juntam perto da lateral e saem andando para o túnel, no canto de baixo. */
+  encerrar(): void { this.acabou = true; }
+  private apitar(): void {
+    this.apito = 0; this.festa = null; this.voo = null; this.dono = null; this.bola.z = 0;
+    // Quem está mais perto do túnel puxa a fila.
+    const todos = this.times.flatMap((time, l) => time.map((q, i) => ({ k: l * 11 + i, d: Math.hypot(q.x - TUNEL.x, q.y - TUNEL.y) }))).sort((a, b) => a.d - b.d);
+    todos.forEach((q, n) => { this.fila[q.k] = n; });
+  }
+  private saida(lado: Lado, i: number): [number, number] {
+    const n = this.fila[lado * 11 + i]!, vai = this.apito - 0.9 - n * 0.035;
+    // Cada um no seu lugar da roda, em duas voltas, e depois a fila de dois em dois.
+    if (vai < 0) { const fora = n % 2, a = (n / 22) * Math.PI * 2; return [70 + Math.cos(a) * (fora ? 11 : 6), 44 + Math.sin(a) * (fora ? 9.5 : 5)]; }
+    return [TUNEL.x + (n % 2 ? 1.9 : -1.9), TUNEL.y + 6];
+  }
   finalizar(lado: Lado, fim: Desfecho): void {
-    if (this.cena.sit) return;
+    if (this.cena.sit || this.apito >= 0) return;
     this.festa = null;
     this.roteiro = { lado, fim, i: 8 + Math.floor(this.acaso() * 3), etapa: 0, t: 0, y: 32 + (this.acaso() - 0.5) * 24 };
     this.passar(lado, this.roteiro.i, 0.5, this.naArea(this.roteiro));
@@ -54,6 +74,7 @@ export class Jogada {
   private naArea(r: { lado: Lado; y: number }): [number, number] { return [r.lado ? 16 : 84, r.y]; }
 
   private lugar(lado: Lado, i: number): [number, number] {
+    if (this.apito >= 0) return this.saida(lado, i);
     const { p, sit } = this.cena, s = lado ? -1 : 1;
     if (sit) {
       if (!lado && i === EU) { const [x, y] = noMapa(sit.bola); return [x - 2.6, y]; }
@@ -96,7 +117,9 @@ export class Jogada {
   }
 
   passo(dt: number): void {
-    this.t += dt;
+    this.t += dt; if (this.apito >= 0) this.apito += dt;
+    // Um gol no último minuto termina de ser visto antes.
+    else if (this.acabou && !this.roteiro && !(this.festa && this.festa.t < 1.4)) this.apitar();
     const { sit } = this.cena, b = this.bola, r = this.roteiro;
     if (this.rede > 0) this.rede = Math.max(0, this.rede - dt * 0.9);
     if (this.festa) { this.festa.t += dt; if (this.festa.t > 2.6) { this.festa = null; b.x = 50; b.y = 32; this.dono = { lado: 0, i: 9 }; this.espera = 0.5; } }
@@ -130,7 +153,7 @@ export class Jogada {
     }
     // Quem está mais perto aperta quem tem a bola.
     const perto = (lado: Lado) => { let m = 1, d = 1e9; this.times[lado].forEach((q, i) => { const e = Math.hypot(q.x - b.x, q.y - b.y); if (i && e < d) { d = e; m = i; } }); return m; };
-    const cacador: [number, number] = this.festa || sit || r ? [-1, -1] : [perto(0), perto(1)];
+    const cacador: [number, number] = this.festa || sit || r || this.apito >= 0 ? [-1, -1] : [perto(0), perto(1)];
     this.times.forEach((time, l) => time.forEach((q, i) => {
       const lado = l as Lado;
       let [x, y] = this.lugar(lado, i);
@@ -139,15 +162,17 @@ export class Jogada {
       else if (v && !sit && v.lado === lado && v.i === i && !r) { x = v.x1; y = v.y1; }
       else if (this.dono?.lado === lado && this.dono.i === i && i) x += lado ? -6 : 6;
       else if (cacador[lado] === i && this.dono?.lado !== lado) { x = b.x + (lado ? 2 : -2); y = b.y; }
-      const w = r || sit ? 5.2 : 2.7, ax = (x - q.x) * w * w - q.vx * 2 * w, ay = (y - q.y) * w * w - q.vy * 2 * w;
+      const w = r || sit ? 5.2 : this.apito >= 0 ? 3.4 : 2.7, ax = (x - q.x) * w * w - q.vx * 2 * w, ay = (y - q.y) * w * w - q.vy * 2 * w;
       q.vx += ax * dt; q.vy += ay * dt;
-      const vel = Math.hypot(q.vx, q.vy), max = r || sit ? 44 : 19;
+      // Na saída ninguém anda por cima de ninguém.
+      if (this.apito >= 0) for (const o of [...this.times[0], ...this.times[1]]) { const dx = q.x - o.x, dy = q.y - o.y, d = Math.hypot(dx, dy); if (d > 0.01 && d < 3.4) { const f = ((3.4 - d) * 60 * dt) / d; q.vx += dx * f; q.vy += dy * f; } }
+      const vel = Math.hypot(q.vx, q.vy), max = r || sit ? 44 : this.apito >= 0 ? 27 : 19;
       if (vel > max) { q.vx *= max / vel; q.vy *= max / vel; }
       q.x += q.vx * dt; q.y += q.vy * dt; q.passo += Math.min(vel, max) * dt * 1.15;
       const quer = vel > 1.5 ? Math.atan2(q.vy, q.vx) : Math.atan2(b.y - q.y, b.x - q.x), dif = Math.atan2(Math.sin(quer - q.giro), Math.cos(quer - q.giro));
       q.giro += dif * (1 - Math.exp(-dt * 9));
     }));
-    const k = 1 - Math.exp(-dt * 4.5), alvo: [number, number, number] = sit ? [...noMapa(sit.bola), 1.55] : r ? [r.lado ? 14 : 86, 32, 1.22] : [50, 32, 1];
+    const k = 1 - Math.exp(-dt * 4.5), alvo: [number, number, number] = this.apito >= 0 ? [72, 47, 1.35] : sit ? [...noMapa(sit.bola), 1.55] : r ? [r.lado ? 14 : 86, 32, 1.22] : [50, 32, 1];
     this.zoom += (alvo[2] - this.zoom) * k; this.foco[0] += (alvo[0] - this.foco[0]) * k; this.foco[1] += (alvo[1] - this.foco[1]) * k;
     this.rastro.push({ x: b.x, y: b.y - b.z }); if (this.rastro.length > 12) this.rastro.shift();
   }
