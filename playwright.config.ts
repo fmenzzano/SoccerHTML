@@ -1,5 +1,8 @@
 import { defineConfig } from '@playwright/test';
-const gl = { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] };
+// No CI não há placa de vídeo: desenho por software e cena leve (ver LEVE em e2e/apoio.ts).
+const gl = process.env.CI
+  ? { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }
+  : { channel: 'msedge', args: ['--ignore-gpu-blocklist', '--enable-gpu', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : [])] };
 export default defineConfig({
   testDir: 'e2e',
   timeout: 90_000,
