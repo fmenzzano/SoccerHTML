@@ -1,46 +1,94 @@
-/** Clubes inventados em cidades reais. Desenho do escudo: listras, faixa, metade ou liso. */
-export interface ClubeBase { id: string; nome: string; sigla: string; cidade: string; c1: string; c2: string; arte: 'listras' | 'faixa' | 'metade' | 'liso'; forca: number }
-type L = [string, string, string, string, string, ClubeBase['arte'], number];
+/**
+ * Clubes do Campeonato Brasileiro de 2027. Só nome, cidade e cores: os escudos são desenhos nossos e os jogadores são fictícios.
+ * Trocar todos os nomes é mexer só neste arquivo; as regras usam a sigla.
+ */
+export type Arte = 'listras' | 'cintos' | 'faixa' | 'peito' | 'metade' | 'liso';
+export interface ClubeBase { id: string; nome: string; sigla: string; cidade: string; c1: string; c2: string; arte: Arte; forca: number }
+type L = [string, string, string, string, string, Arte, number];
 const S: Record<'A' | 'B' | 'C', L[]> = {
   A: [
-    ['Bandeirante Imperial', 'BAN', 'São Paulo', '#b3202a', '#ffffff', 'faixa', 84],
-    ['Guanabara Real', 'GUA', 'Rio de Janeiro', '#0f2f7a', '#7cc7ef', 'metade', 83],
-    ['Serra Alta', 'SER', 'Belo Horizonte', '#101014', '#f2f2f2', 'listras', 80],
-    ['Pampa Gaúcho', 'PAM', 'Porto Alegre', '#1263b0', '#101014', 'listras', 78],
-    ['Farol da Barra', 'FAR', 'Salvador', '#1d4fc4', '#e02a2a', 'faixa', 74],
-    ['Araucária', 'ARA', 'Curitiba', '#0a6b3d', '#ffffff', 'liso', 73],
-    ['Jangadeiro', 'JAN', 'Fortaleza', '#e8482a', '#ffc91f', 'metade', 71],
-    ['Capibaribe', 'CAP', 'Recife', '#c81f3f', '#101014', 'listras', 69],
-    ['Planalto Central', 'PLA', 'Brasília', '#f2c21a', '#0a5a36', 'faixa', 67],
-    ['Porto do Café', 'CAF', 'Santos', '#5a3420', '#f3e3c2', 'liso', 65],
+    ['Flamengo', 'FLA', 'Rio de Janeiro', '#c8102e', '#14110f', 'cintos', 86],
+    ['Palmeiras', 'PAL', 'São Paulo', '#0a6b3d', '#ffffff', 'liso', 85],
+    ['Cruzeiro', 'CRU', 'Belo Horizonte', '#1546a8', '#ffffff', 'liso', 82],
+    ['Fluminense', 'FLU', 'Rio de Janeiro', '#7d1735', '#0b6b45', 'listras', 79],
+    ['Bahia', 'BAH', 'Salvador', '#1a56c4', '#e02a2a', 'peito', 78],
+    ['Grêmio', 'GRE', 'Porto Alegre', '#2a8fd4', '#14181f', 'listras', 77],
+    ['Atlético-MG', 'CAM', 'Belo Horizonte', '#17171b', '#f4f4f4', 'listras', 77],
+    ['São Paulo', 'SAO', 'São Paulo', '#f4f4f4', '#d11f2d', 'peito', 77],
+    ['Corinthians', 'COR', 'São Paulo', '#f2f2f2', '#17171b', 'liso', 77],
+    ['Athletico-PR', 'CAP', 'Curitiba', '#c4162a', '#17171b', 'faixa', 76],
+    ['Santos', 'SAN', 'Santos', '#fafafa', '#26262c', 'listras', 75],
+    ['Vasco', 'VAS', 'Rio de Janeiro', '#17171b', '#f4f4f4', 'faixa', 75],
+    ['Bragantino', 'RBB', 'Bragança Paulista', '#f4f4f4', '#c2143a', 'cintos', 74],
+    ['Mirassol', 'MIR', 'Mirassol', '#f5cf1b', '#0c6b3c', 'liso', 72],
+    ['Fortaleza', 'FOR', 'Fortaleza', '#1f4fb5', '#d8232f', 'cintos', 72],
+    ['Vitória', 'VIT', 'Salvador', '#d3182b', '#17171b', 'cintos', 69],
+    ['Coritiba', 'CFC', 'Curitiba', '#f4f4f4', '#0d6b43', 'peito', 69],
+    ['Juventude', 'JUV', 'Caxias do Sul', '#11804a', '#f4f4f4', 'listras', 67],
+    ['Novorizontino', 'NOV', 'Novo Horizonte', '#f2b91d', '#17171b', 'listras', 66],
+    ['Vila Nova', 'VIL', 'Goiânia', '#d41f2c', '#ffffff', 'liso', 65],
   ],
   B: [
-    ['Rio-Mar', 'RMA', 'Belém', '#0b5d57', '#f4ead2', 'metade', 63],
-    ['Cerrado Vivo', 'CER', 'Goiânia', '#0c7a45', '#ffc91f', 'metade', 61],
-    ['Ilha Azul', 'ILH', 'Florianópolis', '#1f7fd1', '#ffffff', 'listras', 59],
-    ['Mogiana', 'MOG', 'Campinas', '#0e4d2f', '#ffffff', 'metade', 57],
-    ['Mandacaru', 'MAN', 'Natal', '#d43a2a', '#ffffff', 'liso', 55],
-    ['Vale do Aço', 'VAL', 'Ipatinga', '#4a5560', '#ffb020', 'faixa', 53],
-    ['Locomotiva', 'LOC', 'Araraquara', '#7a1f38', '#f4ead2', 'listras', 50],
-    ['Viaduto', 'VIA', 'Rio de Janeiro', '#ffc91f', '#123c8c', 'metade', 48],
-    ['Tabatinga', 'TAB', 'Taubaté', '#2563c9', '#f4f4f4', 'faixa', 47],
-    ['União Operária', 'UNO', 'Sorocaba', '#d9261c', '#101014', 'metade', 46],
+    ['Internacional', 'INT', 'Porto Alegre', '#cf1426', '#ffffff', 'liso', 68],
+    ['Botafogo', 'BOT', 'Rio de Janeiro', '#1b1b20', '#f4f4f4', 'listras', 68],
+    ['Sport', 'SPT', 'Recife', '#c9142a', '#17171b', 'cintos', 62],
+    ['Ceará', 'CEA', 'Fortaleza', '#17171b', '#f4f4f4', 'listras', 62],
+    ['Goiás', 'GOI', 'Goiânia', '#0c7a45', '#ffffff', 'liso', 60],
+    ['Remo', 'REM', 'Belém', '#14285c', '#ffffff', 'liso', 59],
+    ['Chapecoense', 'CHA', 'Chapecó', '#138a4b', '#ffffff', 'peito', 59],
+    ['Atlético-GO', 'ACG', 'Goiânia', '#c8182c', '#17171b', 'listras', 59],
+    ['Criciúma', 'CRI', 'Criciúma', '#f4c81e', '#17171b', 'faixa', 58],
+    ['Cuiabá', 'CUI', 'Cuiabá', '#0f7a48', '#f3c622', 'metade', 56],
+    ['Náutico', 'NAU', 'Recife', '#d11c2e', '#ffffff', 'listras', 55],
+    ['CRB', 'CRB', 'Maceió', '#d4202e', '#ffffff', 'peito', 54],
+    ['Santa Cruz', 'STA', 'Recife', '#17171b', '#d6202e', 'cintos', 54],
+    ['Operário-PR', 'OPE', 'Ponta Grossa', '#1b1b20', '#ffffff', 'metade', 53],
+    ['Athletic', 'ATH', 'São João del-Rei', '#f4f4f4', '#1b1b20', 'faixa', 52],
+    ['São Bernardo', 'SBE', 'São Bernardo do Campo', '#f2c21d', '#17171b', 'peito', 51],
+    ['Botafogo-SP', 'BSP', 'Ribeirão Preto', '#d2202e', '#f4f4f4', 'faixa', 50],
+    ['Maringá', 'MGA', 'Maringá', '#1b1b20', '#e8364a', 'metade', 49],
+    ['Ferroviária', 'FER', 'Araraquara', '#74182f', '#ffffff', 'liso', 47],
+    ['Inter de Limeira', 'ILI', 'Limeira', '#f4f4f4', '#17171b', 'metade', 46],
   ],
   C: [
-    ['Pantaneiro', 'PAN', 'Cuiabá', '#0d8a6a', '#ffd23f', 'faixa', 49],
-    ['Boto Rosa', 'BOT', 'Manaus', '#e0508a', '#1b2a4a', 'metade', 47],
-    ['Serrano da Uva', 'SDU', 'Caxias do Sul', '#5b2a86', '#ffffff', 'listras', 45],
-    ['Dunas', 'DUN', 'São Luís', '#f0a020', '#ffffff', 'liso', 44],
-    ['Rio Pardo', 'RPA', 'Ribeirão Preto', '#8a2be2', '#ffc91f', 'faixa', 43],
-    ['Caiçara', 'CAI', 'Paranaguá', '#0f9bb0', '#ffffff', 'metade', 41],
-    ['Algodão', 'ALG', 'Campina Grande', '#f5f5f0', '#a01f2b', 'faixa', 40],
-    ['Garimpo', 'GAR', 'Ouro Preto', '#c9971c', '#101014', 'listras', 39],
-    ['Laguna', 'LAG', 'Maceió', '#1a9e6f', '#ffffff', 'listras', 37],
-    ['Fronteira Oeste', 'FRO', 'Uruguaiana', '#20304f', '#e8482a', 'faixa', 36],
+    ['Ponte Preta', 'PON', 'Campinas', '#f4f4f4', '#17171b', 'faixa', 50],
+    ['Avaí', 'AVA', 'Florianópolis', '#1c6fc4', '#ffffff', 'listras', 50],
+    ['América-MG', 'AME', 'Belo Horizonte', '#11754a', '#17171b', 'listras', 50],
+    ['Paysandu', 'PAY', 'Belém', '#5db4ea', '#ffffff', 'listras', 49],
+    ['Guarani', 'GUA', 'Campinas', '#0b7a47', '#ffffff', 'peito', 48],
+    ['Londrina', 'LON', 'Londrina', '#4aa6e0', '#ffffff', 'metade', 47],
+    ['Volta Redonda', 'VRE', 'Volta Redonda', '#f6cd1f', '#17171b', 'metade', 46],
+    ['Figueirense', 'FIG', 'Florianópolis', '#17171b', '#f4f4f4', 'metade', 46],
+    ['Botafogo-PB', 'BPB', 'João Pessoa', '#1b1b20', '#d6202e', 'faixa', 45],
+    ['Ituano', 'ITU', 'Itu', '#c81e30', '#17171b', 'metade', 45],
+    ['Caxias', 'CAX', 'Caxias do Sul', '#7a1a33', '#5aaee6', 'metade', 44],
+    ['Brusque', 'BRU', 'Brusque', '#f3c61e', '#1d6b3a', 'faixa', 44],
+    ['ABC', 'ABC', 'Natal', '#fafafa', '#1b1b20', 'peito', 43],
+    ['Amazonas', 'AMA', 'Manaus', '#f0b41a', '#1b1b20', 'liso', 43],
+    ['Ypiranga-RS', 'YPI', 'Erechim', '#1a8a4c', '#f3c61e', 'faixa', 43],
+    ['Floresta', 'FLO', 'Fortaleza', '#0f8a4a', '#ffffff', 'faixa', 41],
+    ['Maranhão', 'MAR', 'São Luís', '#d3242f', '#1b1b20', 'peito', 41],
+    ['Anápolis', 'ANA', 'Anápolis', '#d8272f', '#1d4aa8', 'faixa', 41],
+    ['Barra', 'BAR', 'Balneário Camboriú', '#1d50b0', '#f3c61e', 'faixa', 40],
+    ['ASA', 'ASA', 'Arapiraca', '#1b1b20', '#ffffff', 'cintos', 40],
+    ['Uberlândia', 'UBE', 'Uberlândia', '#0f7d49', '#ffffff', 'metade', 40],
+    ['Gama', 'GAM', 'Gama', '#137a45', '#ffffff', 'listras', 40],
+    ['Nacional-AM', 'NAC', 'Manaus', '#1c4fae', '#ffffff', 'metade', 38],
+    ['Goiatuba', 'GOT', 'Goiatuba', '#1f5fc0', '#ffffff', 'faixa', 37],
   ],
 };
 export const CLUBES: ClubeBase[] = (['A', 'B', 'C'] as const).flatMap((d) => S[d].map(([nome, sigla, cidade, c1, c2, arte, forca]) => ({ id: sigla, nome, sigla, cidade, c1, c2, arte, forca })));
 export const DIVISAO_INICIAL: Record<string, 'A' | 'B' | 'C'> = Object.fromEntries((['A', 'B', 'C'] as const).flatMap((d) => S[d].map((l) => [l[1], d])));
 export const clubeBase = (id: string): ClubeBase => CLUBES.find((c) => c.id === id)!;
+
+const NO_FEMININO = new Set(['Chapecoense', 'Ferroviária', 'Ponte Preta', 'Inter de Limeira']);
+export const artigo = (nome: string): 'o' | 'a' => (NO_FEMININO.has(nome) ? 'a' : 'o');
+
+/** Clubes inventados das primeiras versões e o clube real que herda a carreira. */
+export const HERDEIRO: Record<string, string> = {
+  BAN: 'PAL', GUA: 'FLA', SER: 'CRU', PAM: 'GRE', FAR: 'BAH', ARA: 'CFC', JAN: 'FOR', CAP: 'VIT', PLA: 'VIL', CAF: 'SAN',
+  RMA: 'REM', CER: 'GOI', ILH: 'CRI', MOG: 'BSP', MAN: 'CRB', VAL: 'ATH', LOC: 'FER', VIA: 'OPE', TAB: 'ILI', UNO: 'SBE',
+  PAN: 'GOT', BOT: 'AMA', SDU: 'CAX', DUN: 'MAR', RPA: 'GUA', CAI: 'LON', ALG: 'BPB', GAR: 'UBE', LAG: 'ASA', FRO: 'YPI',
+};
 
 export const APELIDOS = ['Juninho', 'Tião', 'Caíque', 'Wellington', 'Dudu', 'Renan', 'Marquinhos', 'Baiano', 'Éder', 'Kauã', 'Luan', 'Thales', 'Gérson', 'Nenê', 'Paulinho', 'Everton', 'Biro', 'Rominho', 'Jefferson', 'Alê', 'Cacá', 'Maicon', 'Davi', 'Zé Carlos', 'Índio', 'Betinho', 'Neto', 'Ramon', 'Vítor', 'Lucão'];

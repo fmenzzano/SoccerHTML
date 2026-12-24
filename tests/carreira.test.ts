@@ -9,6 +9,8 @@ import { CHUTEIRAS } from '../src/data/chuteiras';
 import { PRATICAS, TUTORIAL } from '../src/data/situacoes';
 import { companheiroEm, criarPasse, impedido, linhaImpedimento, mandarCorrer, simularPasse } from '../src/core/passe';
 import type { Comando } from '../src/core/tipos';
+import { CLUBES, DIVISAO_INICIAL, HERDEIRO } from '../src/data/clubes';
+import { textoLinha } from '../src/data/textos';
 import { gerarCodigo, lerCodigo } from '../src/save/codigo';
 
 const nova = (acertos = 2, seed = 7) => K.novaCarreira({ nome: 'Tião', pe: 'direito', estilo: 'matador', seed, acertos });
@@ -21,14 +23,16 @@ const jogar = (c: K.Carreira, gol = false): K.Carreira => {
 const cmd = (x: number, z: number): Comando => ({ alvoX: x, alvoY: z, forca: 0.4, efeito: 0, contato: 'bom', atrasoContato: 0, cavadinha: false, tempoJogo: 0.3 });
 
 describe('liga', () => {
-  it('cada par joga duas vezes, uma em cada casa, e ninguém joga duas na rodada', () => {
-    const ids = 'abcdefghij'.split(''), visto = new Set<string>();
+  it('turno único: cada par joga uma vez, ninguém joga duas na rodada, e o mando inverte no ano seguinte', () => {
+    const ids = 'abcdefghijklmnopqrst'.split(''), casa: Record<string, number> = {}, visto = new Set<string>();
     for (let r = 0; r < RODADAS; r++) {
       const js = rodada(ids, r);
-      expect(new Set(js.flat()).size).toBe(10);
-      js.forEach((j) => visto.add(j.join()));
+      expect(new Set(js.flat()).size).toBe(20);
+      js.forEach(([a, b]) => { visto.add([a, b].sort().join()); casa[a] = (casa[a] ?? 0) + 1; });
+      expect(rodada(ids, r, 2)).toEqual(js.map(([a, b]) => [b, a]));
     }
-    expect(visto.size).toBe(90);
+    expect(visto.size).toBe(190);
+    for (const n of Object.values(casa)) { expect(n).toBeGreaterThanOrEqual(8); expect(n).toBeLessThanOrEqual(11); }
   });
 });
 
@@ -51,8 +55,30 @@ describe('carreira', () => {
       if (i < RODADAS - 1) expect(c.clubes.every((x) => x.j === i + 1)).toBe(true);
     }
     expect(c.ano).toBe(2); expect(c.idade).toBe(17); expect(c.historico).toHaveLength(1); expect(c.fimTemporada).not.toBeNull();
-    for (const d of ['A', 'B', 'C'] as const) expect(classificar(c.clubes, d)).toHaveLength(10);
+    for (const d of ['A', 'B', 'C'] as const) expect(classificar(c.clubes, d)).toHaveLength(d === 'C' ? 24 : 20);
     expect(K.carreiraValida(JSON.parse(JSON.stringify(c)))).toEqual(c);
+  });
+  it('clubes de 2027: 20, 20 e 24, sem sigla repetida', () => {
+    expect(['A', 'B', 'C'].map((d) => Object.values(DIVISAO_INICIAL).filter((x) => x === d).length)).toEqual([20, 20, 24]);
+    expect(new Set(CLUBES.map((x) => x.id)).size).toBe(64); expect(new Set(CLUBES.map((x) => x.nome)).size).toBe(64);
+    for (const x of Object.values(HERDEIRO)) expect(CLUBES.some((q) => q.id === x)).toBe(true);
+  });
+  it('carreira dos clubes inventados passa para um clube real da mesma divisão', () => {
+    const c = nova(), z = { j: 5, v: 1, e: 2, d: 2, gp: 4, gc: 6, craque: 1, gols: 2 };
+    const velhos = Object.keys(HERDEIRO).map((id, i) => ({ id, div: i < 10 ? 'A' : i < 20 ? 'B' : 'C', forca: 80 - i, ...z }));
+    const v = { ...c, clubes: velhos, clube: 'MOG', rodada: 11, dinheiro: 6545, temporada: { jogos: 11, gols: 9, assist: 2, notas: 80 }, historico: [{ ano: 1, clube: 'UNO', div: 'B', pos: 4, jogos: 18, gols: 3, assist: 1, media: 7, titulo: false }] };
+    const n = K.carreiraValida(JSON.parse(JSON.stringify(v)))!;
+    expect(n).toMatchObject({ clube: 'BSP', rodada: 0, dinheiro: 6545, partida: null }); expect(K.meuClube(n).div).toBe('B');
+    expect(n.historico[0]!.clube).toBe('SBE'); expect(K.totais(n).gols).toBe(12);
+    expect(K.meuClube(K.carreiraValida({ ...v, clubes: velhos.map((x) => (x.id === 'MOG' ? { ...x, div: 'A' } : x)) })!).div).toBe('A');
+    expect(jogar(n).rodada).toBe(1);
+  });
+  it('narração usa o artigo do clube', () => {
+    const v = { eles: 'Ferroviária', nos: 'Flamengo', time: 'Flamengo', rival: 'Dudu', eu: 'Tião', nome: 'Dudu', colega: 'Alê' };
+    expect(textoLinha('golDeles', 0, v)).toBe('Gol da Ferroviária. Dudu não perdoa.');
+    expect(textoLinha('posse', 0, v)).toBe('O Flamengo toca de lado, sem pressa.');
+    expect(textoLinha('posse', 3, v)).toBe('Lateral cobrado curto pelo Flamengo.');
+    expect(textoLinha('inicio', 0, v)).toBe('Bola rolando! Flamengo e Ferroviária em campo.');
   });
   it('gol rende dinheiro, e a carreira acaba na idade certa', () => {
     expect(jogar(nova(), true).dinheiro).toBeGreaterThan(jogar(nova(), false).dinheiro);
@@ -120,7 +146,7 @@ describe('partida justa', () => {
     expect(g.momento).toBeGreaterThan(0); expect(gritar(g)).toBe(g);
   });
   it('clube novo recomeça a relação em 60 e tira a faixa', () => {
-    const c = { ...nova(), elenco: 97, dez: true, capitao: true, jogosClube: 40, propostas: [{ clube: 'RMA', salario: 900, validade: 9 }] };
+    const c = { ...nova(), elenco: 97, dez: true, capitao: true, jogosClube: 40, propostas: [{ clube: 'REM', salario: 900, validade: 9 }] };
     expect(K.aceitarProposta(c, 0)).toMatchObject({ elenco: 60, dez: false, capitao: false, jogosClube: 0 });
   });
   it('carreira salva antes do elenco continua valendo', () => {

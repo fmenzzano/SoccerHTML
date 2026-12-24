@@ -180,6 +180,7 @@ function Menu() {
   const { salvo } = L.useLoja();
   const [opcoes, abrir] = useState(false);
   const [conta, setConta] = useState(false);
+  const [nova, setNova] = useState(false);
   const c = salvo.carreira;
   if (conta) return <Conta fechar={() => setConta(false)} />;
   const d = salvo.desafio;
@@ -193,6 +194,10 @@ function Menu() {
       {opcoes ? <Opcoes fechar={() => abrir(false)} conta={() => { abrir(false); setConta(true); }} /> : (
         <div className="acoes">
           <button className="principal" onClick={() => C.abrir()}>{c ? <>Continuar com {c.nome}<small>{clubeBase(c.clube).nome}, ano {c.ano}</small></> : 'Começar carreira'}</button>
+          {c && (nova ? (
+            <div className="recomecar" role="alertdialog" aria-label="Nova carreira"><p>Começar do zero? {c.nome} sai de cena quando você assinar o novo contrato.</p>
+              <div className="grupo"><button onClick={() => setNova(false)}><b>Cancelar</b></button><button aria-pressed onClick={C.recomecar}><b>Começar do zero</b></button></div></div>
+          ) : <button className="secundario" onClick={() => setNova(true)}>Nova carreira</button>)}
           <h2>Treino livre</h2>
           <div className="figurinhas">
             {(['parada', 'rolando', 'falta'] as const).map((t) => (

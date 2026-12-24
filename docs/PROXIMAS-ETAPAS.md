@@ -191,7 +191,7 @@ Cada etapa é um PR publicado, para você jogar antes da próxima.
 |---|---|---|
 | **1. Partida justa (feita)** | Nota, craque, Momento, contra-ataque, posição, estrela, campinho ligado ao lance, chance perdida, tutorial, relação com o elenco, camisa 10, capitão, rebote, chuteiras por faixa, situações de jogo | Metas da seção 3 batidas pelos robôs; nota 10 rara e explicada na tela |
 | **2. Vida do atleta** | Tela do atleta, semana, relações, energia e banco, economia, casa e carro, sala de troféus com as primeiras conquistas | Robô quebrado consegue se recuperar; robô bom chega à abundância |
-| **3. Brasil real** | Clubes reais, Séries A, B e C, Copa do Brasil, pré-jogo com tabela, conversão do save | 20 temporadas simuladas sem tabela ou vaga errada |
+| **3. Brasil real (clubes e divisões feitos)** | Clubes reais, Séries A, B e C, Copa do Brasil, pré-jogo com tabela, conversão do save | 20 temporadas simuladas sem tabela ou vaga errada |
 | **4. América e Mundial** | Libertadores e Mundial, com campeões europeus simulados | Vagas conferidas com a regra real |
 | **5. Europa** | Seis países, Champions, escolha do país no início | Transferência nos dois sentidos |
 | **6. Seleção** | Convocação, Copa América, Copa do Mundo | Força das seleções gera campeões plausíveis |
@@ -231,5 +231,7 @@ Ponto a vigiar: quem aceita toda proposta chega à Série A logo no primeiro ou 
 - Série B 2027: [CNN Brasil](https://www.cnnbrasil.com.br/esportes/brasileirao/veja-os-participantes-da-serie-b-do-campeonato-brasileiro-de-2027/). Série C: [Correio](https://www.correio24horas.com.br/esportes/com-rebaixados-e-promovidos-serie-c-2027-define-todos-os-24-participantes-veja-lista-1126)
 - Libertadores: [ABCD Jornal](https://abcdjornal.com.br/esporte/noticia/2026/12/03/libertadores-2027-tem-8-vagas-para-times-brasileiros-confira-os-classificados/), [Olympics](https://www.olympics.com/pt/noticias/copa-libertadores-2027-times-classificados)
 - Direitos: [Trivela](https://trivela.com.br/games/ea-sports-fc-fifa-dificil-jogadores-brasileirao/), [Máquina do Esporte](https://maquinadoesporte.com.br/e-sports/ea-fc-como-legislacao-do-pais-segue-barrando-presenca-de-times-brasileiros-no-game/)
+
+**Adiantado a pedido do autor:** clubes reais das Séries A, B e C de 2027, turno único de 19 rodadas, quatro acessos e quatro quedas, e botão Nova carreira. Da Etapa 3 faltam Copa do Brasil, playoffs de acesso da Série B e vagas continentais. A Série C joga 19 das 23 rodadas possíveis, para a temporada ter o mesmo tamanho em todas as divisões. Quem cai para a última posição da C não sai do mapa: a Série D não existe no jogo.
 
 Listas e regras vieram de resumos de busca; confiro cada uma na página oficial ao implementar a etapa.

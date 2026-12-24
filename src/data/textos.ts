@@ -1,4 +1,5 @@
 import type { Noticia } from '../core/carreira';
+import { artigo } from './clubes';
 import type { TipoLinha } from '../core/partida';
 
 /** {eu} jogador, {nos} e {eles} clubes, {colega} e {rival} goleadores de cada lado. */
@@ -27,25 +28,34 @@ const LINHAS: Record<TipoLinha, string[]> = {
 };
 export function textoLinha(tipo: TipoLinha, n: number, v: Record<string, string>): string {
   const l = LINHAS[tipo];
-  return l[n % l.length]!.replace(/\{(\w+)\}/g, (_, k: string) => v[k] ?? '');
+  return l[n % l.length]!
+    // Clube leva artigo: "Gol do Flamengo", "Escanteio para a Ferroviária". Na escalação, não.
+    .replace(/(^|[.!] |\bde |\bpor |\bpara )\{(time|eles|nos)\}(?! e )/g, (_, antes: string, k: string) => {
+      const nome = v[k] ?? '', a = artigo(nome);
+      if (antes === 'de ') return `d${a} ${nome}`;
+      if (antes === 'por ') return `pel${a} ${nome}`;
+      return `${antes}${antes === 'para ' ? a : a.toUpperCase()} ${nome}`;
+    })
+    .replace(/\{(\w+)\}/g, (_, k: string) => v[k] ?? '');
 }
 
 export function textoNoticia(n: Noticia, nome: string, clube: string, outro: string): { titulo: string; texto: string } {
+  const contra = `contra ${artigo(outro)} ${outro}`;
   switch (n.tipo) {
     case 'chegada': return { titulo: `${clube} aposta em ${nome}`, texto: 'Aos 16 anos, o novato assina o primeiro contrato. O time briga para não cair.' };
-    case 'craque': return { titulo: n.n ? `${nome} acaba com o jogo` : `${nome} é o dono do meio`, texto: `Atuação de gala contra ${outro}. Já tem olheiro anotando o nome.` };
-    case 'bem': return { titulo: `${nome} vai bem contra ${outro}`, texto: 'O técnico elogiou no vestiário e quer sequência.' };
-    case 'mal': return { titulo: `Tarde apagada de ${nome}`, texto: `Quase nada deu certo contra ${outro}. A cobrança vem na próxima.` };
+    case 'craque': return { titulo: n.n ? `${nome} acaba com o jogo` : `${nome} é o dono do meio`, texto: `Atuação de gala ${contra}. Já tem olheiro anotando o nome.` };
+    case 'bem': return { titulo: `${nome} vai bem ${contra}`, texto: 'O técnico elogiou no vestiário e quer sequência.' };
+    case 'mal': return { titulo: `Tarde apagada de ${nome}`, texto: `Quase nada deu certo ${contra}. A cobrança vem na próxima.` };
     case 'aumentoSim': return { titulo: `${nome} renova com aumento`, texto: `A diretoria cedeu. O novo salário é de ${dinheiro(n.n ?? 0)} por jogo.` };
     case 'aumentoNao': return { titulo: 'Diretoria nega aumento', texto: 'O presidente quer ver mais gols antes de abrir o cofre.' };
     case 'saida': return { titulo: `${nome} pede para sair`, texto: 'O clube aceita ouvir propostas, e a torcida não gostou.' };
-    case 'transferencia': return { titulo: `${nome} é do ${clube}!`, texto: 'Camisa nova, cobrança maior. A estreia é na próxima rodada.' };
-    case 'temporada': return { titulo: 'Começa uma nova temporada', texto: `${clube} terminou a última em ${n.n}º lugar. Tudo zerado.` };
+    case 'transferencia': return { titulo: `${nome} é d${artigo(clube)} ${clube}!`, texto: 'Camisa nova, cobrança maior. A estreia é na próxima rodada.' };
+    case 'temporada': return { titulo: 'Começa uma nova temporada', texto: `${artigo(clube).toUpperCase()} ${clube} terminou a última em ${n.n}º lugar. Tudo zerado.` };
     case 'treino': return { titulo: 'Treino extra até o sol cair', texto: `${nome} ficou depois da hora e ganhou ${n.n} de experiência.` };
     case 'dez': return { titulo: `A camisa 10 é de ${nome}`, texto: 'O técnico entregou o número no vestiário. As faltas e os pênaltis agora são seus.' };
     case 'capitao': return { titulo: `${nome} é o novo capitão`, texto: 'Você já pode mandar um companheiro correr antes do passe e levantar o time durante o jogo.' };
     case 'perdeuFaixa': return { titulo: `${nome} perde a faixa`, texto: 'O elenco já não fecha com você. Sirva os companheiros para recuperar.' };
-    default: return { titulo: `${nome} joga para o gasto`, texto: `Partida discreta contra ${outro}. Dá para mais.` };
+    default: return { titulo: `${nome} joga para o gasto`, texto: `Partida discreta ${contra}. Dá para mais.` };
   }
 }
 

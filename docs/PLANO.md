@@ -4,12 +4,12 @@ Direção pedida pelo autor depois de jogar a Fase 1. Substitui o GDD onde houve
 
 ## O que mudou
 - A partida é narrada em texto, com um campinho animado. A cena 3D só abre quando a bola chega no jogador.
-- A carreira começa sempre em um clube fraco da Série B (o GDD dizia Série D). Há três séries de dez clubes.
+- A carreira começa sempre em um clube fraco da Série B (o GDD dizia Série D). São os clubes reais de 2027: 20 na Série A, 20 na B e 24 na C.
 - A câmera ficou mais alta e afastada: o autor achou o atleta grande demais.
 - O login passa a ser essencial. Até o projeto Supabase existir, a carreira vai a outro aparelho por código.
 
 ## Ciclo do jogo
-Criar (nome, perna boa, ponto forte, tom de pele) → teste de 4 lances ou escolha entre três clubes → partida → pontos e dinheiro → evoluir, comprar chuteira, negociar → próxima rodada. São 18 rodadas por temporada, dos 16 aos 36 anos.
+Criar (nome, perna boa, ponto forte, tom de pele) → teste de 4 lances ou escolha entre três clubes → partida → pontos e dinheiro → evoluir, comprar chuteira, negociar → próxima rodada. São 19 rodadas por temporada, dos 16 aos 36 anos.
 
 ## Partida
 - As chances aparecem ao longo do jogo, de 3 a 9 por partida, conforme Momento, esforço, posição e elenco. Dar tudo gasta mais energia.
