@@ -29,6 +29,8 @@ const LINHAS: Record<TipoLinha, string[]> = {
   intervalo: ['Intervalo. O técnico pede mais calma no último passe.', 'Fim do primeiro tempo. Água, conversa e volta.'],
   fim: ['Apita o árbitro. Fim de jogo!'],
   banco: ['{eu} começa no banco hoje.', '{eu} veste o colete e senta no banco.'],
+  lesao: ['{eu} está machucado e vê o jogo da tribuna.', 'Sem {eu}, entregue ao departamento médico.'],
+  suspenso: ['{eu} está afastado e nem foi relacionado.', 'Sem {eu}, que cumpre afastamento.'],
   entrou: ['Substituição! {eu} vai para o jogo.', 'O técnico chama, e {eu} entra em campo.'],
   chance: ['A bola chega em {eu}!', '{eu} pede e recebe!', 'Sobrou para {eu}!', 'Olha {eu} com espaço!'],
   meuGol: ['GOOOL! {eu} balança a rede!', 'GOL DE {eu}! A torcida grita o nome!', 'GOLAÇO de {eu}! Ninguém segura!'],
@@ -74,6 +76,7 @@ export function textoNoticia(n: Noticia, nome: string, clube: string, outro: str
     case 'chegada': return { titulo: `${clube} aposta em ${nome}`, texto: 'Aos 16 anos, o novato assina o primeiro contrato. O time briga para não cair.' };
     case 'craque': return { titulo: n.n ? `${nome} acaba com o jogo` : `${nome} é o dono do meio`, texto: `Atuação de gala ${contra}. Já tem olheiro anotando o nome.` };
     case 'bem': return { titulo: `${nome} vai bem ${contra}`, texto: 'O técnico elogiou no vestiário e quer sequência.' };
+    case 'ausente': return { titulo: `${clube} joga sem ${nome}`, texto: `O time entrou em campo ${contra} e você acompanhou tudo da arquibancada.` };
     case 'mal': return { titulo: `Tarde apagada de ${nome}`, texto: `Quase nada deu certo ${contra}. A cobrança vem na próxima.` };
     case 'aumentoSim': return { titulo: `${nome} renova com aumento`, texto: `A diretoria cedeu. O novo salário é de ${dinheiro(n.n ?? 0)} por jogo.` };
     case 'aumentoNao': return { titulo: 'Diretoria nega aumento', texto: 'O presidente quer ver mais gols antes de abrir o cofre.' };

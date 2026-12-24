@@ -3,6 +3,7 @@ import { artigo, clubeBase, type ClubeBase } from '../data/clubes';
 import type { Pais } from '../data/europa';
 import type { Aparencia } from '../data/aparencia';
 import * as K from '../core/carreira';
+import { escolher, fecharDilema } from '../core/dilemas';
 import * as V from '../core/vida';
 import * as Tr from '../core/treino';
 import * as J from '../core/janela';
@@ -149,6 +150,19 @@ export function aumento(): void {
   com(K.pedirAumento);
   const para = atual()!;
   if (para.proxAumento !== de.proxAumento) mudar({ reuniao: { sim: para.noticia?.tipo === 'aumentoSim', de: de.salario, para: para.salario } });
+}
+export function decidir(i: number): void {
+  const c = atual()!, d = escolher(c, i), nova = d.conquistas.slice(c.conquistas.length).map((id) => conquista(id)?.nome);
+  gravar(d); som.toque();
+  if (nova.length) mudar({ recado: `Conquista: ${nova.join(', ')}!` });
+}
+export const fimDilema = () => { gravar(fecharDilema(atual()!)); som.toque(); };
+/** Fora do jogo não há o que decidir: dá para ir direto ao placar. */
+export function irAoResultado(): void {
+  const c = atual();
+  if (!c?.partida?.ausente) return;
+  let p = c.partida; while (!p.fim) p = avancar(p);
+  gravar({ ...c, partida: p }); terminar();
 }
 export const fimReuniao = () => mudar({ reuniao: null });
 export const pedir = (id: string) => com((c) => K.candidatar(c, id));

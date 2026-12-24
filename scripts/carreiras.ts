@@ -10,6 +10,7 @@ import { criarRebote } from '../src/core/cenarios';
 import { simular } from '../src/core/lance';
 import { aplicarLance, avancar, etapasDe, situacaoDaChance, mudarPostura, type Postura } from '../src/core/partida';
 import { companheiroEm, simularPasse } from '../src/core/passe';
+import { dilemaDe, escolher, fecharDilema } from '../src/core/dilemas';
 import { Rng, derivar } from '../src/core/rng';
 import type { Atributos, Comando, Etapa, Situacao } from '../src/core/tipos';
 import { ROBOS, chutarRobo, type Robo } from './robos';
@@ -55,7 +56,7 @@ for (const robo of (['iniciante', 'medio', 'experiente'] as const).filter((r) =>
   const linhas = Array.from({ length: TEMP }, () => ({ m: 0, g: 0, a: 0, j: 0, din: 0, div: 0, nota: 0, sal: 0 }));
   let arts = 0, mels = 0, chs = 0, naCh = 0, foraDoBrasil = 0, viagens = 0;
   let libs = 0, naLib = 0, mundiais = 0, copas = 0, fases = 0, playoffs = 0, subiuPlay = 0, pen = 0, jogosAno = 0;
-  let treinos = 0, v = 0, e = 0, d = 0, tit = 0, nch = 0, reservas = 0, energias = 0;
+  let treinos = 0, v = 0, e = 0, d = 0, tit = 0, nch = 0, reservas = 0, energias = 0, dil = 0, foras = 0;
   const fim = { conq: 0, casa: 0, carro: 0, tor: 0, patro: 0 };
   for (let i = 0; i < N; i++) {
     let c: Carreira = novaCarreira({ nome: 'Robô', pe: 'direito', estilo: 'matador', seed: 500 + i, acertos: 2, pais: PAIS });
@@ -82,6 +83,8 @@ for (const robo of (['iniciante', 'medio', 'experiente'] as const).filter((r) =>
         for (;;) { const k = ATRIBUTOS.reduce((m, q) => (c.ficha[q] < c.ficha[m] ? q : m)); const n = evoluir(c, k); if (n === c) break; c = n; }
         for (const q of CHUTEIRAS) if (!c.chuteiras.includes(q.id) && c.dinheiro > q.preco * 1.5 && (q.id.startsWith('canhao'))) c = comprar(c, q.id);
         if (c.propostas.length) c = aceitarProposta(c, 0);
+        c = { ...c, fimTemporada: null };
+        if (c.dilema) { dil++; c = fecharDilema(escolher(c, rng.inteiro(0, dilemaDe(c.dilema.id)!.opcoes.length - 1))); if (c.desfalque) foras++; }
         c = comecarPartida(c);
         if (EMPENHO) c = { ...c, partida: mudarPostura(c.partida!, EMPENHO) };
         let p = c.partida!;
@@ -114,7 +117,7 @@ for (const robo of (['iniciante', 'medio', 'experiente'] as const).filter((r) =>
   const J = v + e + d;
   console.log(`\n== ${robo}: V ${(v / J * 100).toFixed(0)}% E ${(e / J * 100).toFixed(0)}% D ${(d / J * 100).toFixed(0)}% | títulos/carreira ${(tit / N).toFixed(1)} | artilheiro ${(arts / N).toFixed(1)}, melhor ${(mels / N).toFixed(1)} | lances/jogo ${(nch / J).toFixed(1)}`);
   console.log(Object.entries(conta).map(([k, [a, b]]) => `${k} ${(a / b * 100).toFixed(0)}%`).join(' · '));
-  console.log(`treinos por jogo ${(treinos / J).toFixed(2)} | banco ${(reservas / J * 100).toFixed(1)}% | energia no apito ${(energias / J).toFixed(0)} | no fim: ${Object.entries(fim).map(([k, x]) => `${k} ${x.toFixed(1)}`).join(', ')}`);
+  console.log(`treinos por jogo ${(treinos / J).toFixed(2)} | banco ${(reservas / J * 100).toFixed(1)}% | dilemas a cada ${(J / dil).toFixed(1)} jogos, fora em ${(foras / J * 100).toFixed(1)}% | energia no apito ${(energias / J).toFixed(0)} | no fim: ${Object.entries(fim).map(([k, x]) => `${k} ${x.toFixed(1)}`).join(', ')}`);
   console.log(`copa: ${(fases / N / TEMP).toFixed(1)} fases por ano, ${copas} taças em ${N * TEMP} anos | ${pen} disputas de pênaltis | playoffs ${playoffs}, subiu em ${subiuPlay} | ${(jogosAno / N / TEMP).toFixed(1)} jogos por ano`);
   console.log(`Libertadores: vaga em ${naLib} de ${N * TEMP} anos, ${libs} títulos, ${mundiais} mundiais`);
   console.log(`Europa: ${foraDoBrasil} anos lá, vaga na Champions em ${naCh}, ${chs} títulos | países novos por carreira ${(viagens / N).toFixed(1)}`);

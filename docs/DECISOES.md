@@ -152,3 +152,8 @@
 - **O placar não vira bola de neve.** Quem abre dois gols tira o pé, do quarto gol em diante fica mais difícil, e o Momento ruim tem fundo. Nas cinco primeiras rodadas da carreira o rival chega menos.
 - **O mapa do jogo fica parado.** Só a disputa de pênaltis aproxima a câmera.
 - **A carreira sai em arquivo `.json`**, com recordes e opções, e abre em outro aparelho. O código em texto continua valendo.
+
+## Dilemas
+- **Aparecem em cerca de um a cada quatro jogos**, no Início, a partir do segundo jogo. Nenhum volta antes de outros nove passarem. Bebida e balada só depois dos 18; antes, churrasco com refrigerante e festa de quinze anos.
+- **O risco é avisado antes** ("Arriscado", "Gasta energia"), mas a consequência é sorteada com a semente da carreira: fechar a página não dá segunda chance.
+- **Machucado ou afastado, o time joga sem você**: meio salário, e nada seu sobe nem desce. Dá para pular direto ao resultado.

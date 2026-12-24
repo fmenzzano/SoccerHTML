@@ -17,7 +17,7 @@ export interface Linha { min: number; quem: 'nos' | 'eles' | 'neutro' | 'eu'; te
 export type TipoLinha = 'inicio' | 'ritmo' | 'posse' | 'ataque' | 'perigo' | 'defesa' | 'golDeles' | 'golNosso' | 'intervalo' | 'fim' | 'chance' | 'meuGol' | 'minhaAssist' | 'errei' | 'bomPasse' | 'bomDrible' | 'quase'
   | 'penaltis' | 'penNosso' | 'penNossoNao' | 'penDeles' | 'penDelesNao' | 'penMinha' | 'penMeu' | 'penMeuNao'
   | 'banco' | 'entrou' | 'golSobra' | 'contra' | 'golContra' | 'grito' | 'impedido' | 'embalo' | 'golEmbalo' | 'passeMeio' | 'dribleMeio' | 'erreiMeio'
-  | 'pedalada' | 'caneta' | 'elastico' | 'roleta' | 'chapeu';
+  | 'pedalada' | 'caneta' | 'elastico' | 'roleta' | 'chapeu' | 'lesao' | 'suspenso';
 
 export interface Numeros { gols: number; assist: number; chutes: number; /** Chutes que o goleiro ou a trave salvaram. */ quase: number; passes: number; passesCertos: number; dribles: number; driblesCertos: number; /** Gols de falta e de pênalti. */ faltas: number; penaltis: number }
 
@@ -39,6 +39,7 @@ export interface Entrada {
   torcida: number;
   /** Minuto em que você entra; 0 para titular. */
   entra: number;
+  /** Machucado ou suspenso: o time joga sem você. */ ausente?: 'lesao' | 'suspenso';
   /** Mata-mata em jogo único: empate vai para os pênaltis. */
   mata?: boolean;
 }
@@ -100,7 +101,7 @@ export function novaPartida(o: Entrada): Partida {
   const rng = new Rng(derivar(o.seed, 1));
   const p: Partida = {
     ...o, min: 0, nos: 0, eles: 0, chances: [], prox: 0, postura: 'normal', momento: o.mandante && !o.neutro ? (o.torcida - 50) * J.torcida : 0, erros: 0, contra: false, gritou: false, bola: 0, aberta: null, fim: false,
-    linhas: [{ min: 0, quem: 'neutro', texto: rng.inteiro(0, 99), tipo: 'inicio' }, ...(o.entra ? [{ min: 0, quem: 'eu', tipo: 'banco', texto: rng.inteiro(0, 99) } as const] : [])],
+    linhas: [{ min: 0, quem: 'neutro', texto: rng.inteiro(0, 99), tipo: 'inicio' }, ...(o.entra ? [{ min: 0, quem: 'eu', tipo: o.ausente ?? 'banco', texto: rng.inteiro(0, 99) } as const] : [])],
     eu: { gols: 0, assist: 0, chutes: 0, quase: 0, passes: 0, passesCertos: 0, dribles: 0, driblesCertos: 0, faltas: 0, penaltis: 0 },
   };
   p.prox = o.entra + rng.inteiro(4, 12);
@@ -211,7 +212,7 @@ function anotar(p: Partida, quem: 'nos' | 'eles', gol: boolean, tipo: TipoLinha,
 }
 function cobrar(p0: Partida): Partida {
   const p = { ...p0 }, d = p.disputa!, n = d.nos.length + d.eles.length, rng = new Rng(derivar(p.seed, 2000 + n)), texto = rng.inteiro(0, 99), vez = vezDe(d);
-  if (vez === 'nos' && d.nos.length === MINHA) {
+  if (vez === 'nos' && d.nos.length === MINHA && !p.ausente) {
     p.chances = [...p.chances, { min: 90, tipo: 'penalti', seed: derivar(p.seed, 100 + p.chances.length), alivio: false }];
     p.aberta = p.chances.length - 1;
     p.linhas = [...p.linhas, { min: 90, quem: 'eu', tipo: 'penMinha', texto }];
