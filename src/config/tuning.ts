@@ -1,0 +1,113 @@
+/**
+ * Todos os números de balanceamento. Mexa aqui, ou ao vivo com ?debug=1.
+ * Pares [a, b] são os valores nos atributos/níveis 20 e 95.
+ */
+export type Par = [number, number];
+
+export const PADRAO = {
+  tempo: {
+    /** Velocidade do mundo na hora de decidir. */
+    camaraLenta: 0.25,
+    transicao: 0.15,
+    /** Entre soltar o dedo e o pé tocar na bola. */
+    atrasoChute: 0.14,
+  },
+  gesto: {
+    velMin: 0.8,
+    velMax: 4.0,
+    /** Arraste menor que isto (em alturas de tela) cancela sem gastar o lance. */
+    cancelar: 0.06,
+    /** Desvio lateral ÷ comprimento: abaixo é tremor, acima é efeito máximo. */
+    desvioMorto: 0.03,
+    desvioMax: 0.2,
+    raioToquePx: 58,
+    cavadinhaCompMax: 0.28,
+    cavadinhaVelMax: 1.2,
+    cavadinhaGoleiroZ: 2.2,
+  },
+  anel: {
+    duracao: 1.1,
+    perfeito: 0.08,
+    bom: 0.22,
+    /** Tempo real até o marcador tomar a bola. */
+    limite: 3.6,
+  },
+  chute: {
+    velFraca: 15,
+    velForte: [25, 35] as Par,
+    rotacaoMax: [26, 60] as Par,
+    erroBase: [1.1, 0.18] as Par,
+    /** Fração da força a partir da qual a precisão cai. */
+    forcaLimpa: 0.8,
+    erroForcaMax: 1.7,
+    erroPerfeito: 0.6,
+    erroBom: 1.0,
+    erroRuim: 1.8,
+    erroPressaoMax: 1.4,
+    pressaoPerto: 1.0,
+    pressaoLonge: 4.0,
+    /** Corta as caudas do erro: nenhum chute sai absurdo. */
+    erroCorte: 2.0,
+    elevacaoMaxGraus: 30,
+    elevacaoCavadinhaGraus: 52,
+    previa: [0.25, 0.6] as Par,
+  },
+  fisica: {
+    gravidade: 9.81,
+    arrasto: 0.013,
+    magnus: 0.0055,
+    quique: 0.62,
+    atritoQuique: 0.78,
+    atritoGrama: 2.6,
+    restTrave: 0.68,
+    redeRigidez: 620,
+    redeAmortecimento: 26,
+  },
+  goleiro: {
+    reacao: [0.285, 0.2] as Par,
+    erroLeitura: [0.62, 0.36] as Par,
+    /** Quanto da curva ele enxerga na primeira leitura. */
+    leEfeito: [0.45, 0.95] as Par,
+    velMao: [5.9, 6.4] as Par,
+    acelMao: [34, 46] as Par,
+    alcance: [2.8, 2.95] as Par,
+    velPasso: [2.1, 2.5] as Par,
+    raioMao: 0.185,
+    encaixaAte: [17, 23] as Par,
+    frango: [0.05, 0.004] as Par,
+    recuo: 1.1,
+    /** Atraso extra na falta: a barreira tapa a visão. */
+    visaoBarreira: 0.36,
+  },
+  defensor: {
+    raio: 0.23,
+    altura: 1.84,
+    pulo: 0.42,
+    velMarcador: 3.4,
+    ventoMax: 0.9,
+  },
+  camera: {
+    /** Largura do gol ÷ largura da tela. */
+    golLargura: 0.7,
+    /** Alturas na tela: 0 embaixo, 1 no topo. */
+    bolaAltura: 0.19,
+    golAltura: 0.64,
+    altura: 1.75,
+  },
+  impacto: {
+    congelarGol: 0.08,
+    tremor: 0.12,
+    velReplay: 0.45,
+  },
+};
+
+export type Tuning = typeof PADRAO;
+
+/** Cópia viva: o painel de ajuste altera este objeto. */
+export const T: Tuning = structuredClone(PADRAO);
+
+/** Interpola um par pelo atributo (20 a 95), sem sair muito da faixa. */
+export function porAtributo(par: Par, atributo: number): number {
+  const k = Math.min(1.05, Math.max(-0.25, (atributo - 20) / 75));
+  return par[0] + (par[1] - par[0]) * k;
+}
