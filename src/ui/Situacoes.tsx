@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AMOSTRAS, PRATICAS, TUTORIAL, pratica, type Grupo } from '../data/situacoes';
+import { PRATICAS, TUTORIAL, pratica, type Grupo } from '../data/situacoes';
 import { companheiroEm } from '../core/passe';
 import { Icone } from './Icone';
 import * as L from './loja';
@@ -9,17 +9,10 @@ const GRUPOS: Grupo[] = ['Finalização', 'Criação', 'Bola parada'];
 
 /** Lista para testar cada tipo de lance fora da carreira. Nada aqui muda o jogador. */
 export function Situacoes() {
-  const { nivel, meus, baixando, falhou } = P.usePratica(), c = L.useLoja((s) => s.salvo.carreira);
+  const { nivel, meus } = P.usePratica(), c = L.useLoja((s) => s.salvo.carreira);
   return (
     <div className="situacoes">
       <p>Escolha um lance e jogue quantas vezes quiser. Nada aqui conta para a carreira.</p>
-      <section className="amostra"><h2>Amostra: boneco novo</h2>
-        <p>Corpo inteiro que dobra e movimentos captados de gente real. O resto do jogo continua com o boneco atual.</p>
-        {AMOSTRAS.map((p) => (
-          <button key={p.id} className="pratica" disabled={baixando} onClick={() => void P.abrirAmostra(p.id)}><span><b>{p.nome}</b>{p.texto}</span><Icone nome="seta" /></button>
-        ))}
-        {(baixando || falhou) && <p role="status">{baixando ? 'Baixando o boneco novo…' : 'Não deu para baixar o boneco novo. Confira a internet e toque de novo.'}</p>}
-      </section>
       <h2>Goleiro e marcação</h2>
       <div className="grupo tres">{P.NIVEIS.map(([n, v]) => <button key={v} aria-pressed={nivel === v} onClick={() => P.ajustar({ nivel: v })}><b>{n}</b></button>)}</div>
       {c && <><h2>Quem joga</h2><div className="grupo"><button aria-pressed={meus} onClick={() => P.ajustar({ meus: true })}><b>{c.nome}</b></button><button aria-pressed={!meus} onClick={() => P.ajustar({ meus: false })}><b>Atleta nível 60</b></button></div></>}

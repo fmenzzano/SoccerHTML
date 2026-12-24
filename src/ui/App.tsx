@@ -17,6 +17,7 @@ import { clubeBase } from '../data/clubes';
 import { proximoJogo } from '../core/carreira';
 import { Aviso } from './Atleta';
 import { TREINO } from '../core/treino';
+import { carregarAtleta } from '../scene/atleta';
 import { NOME_ATRIBUTO } from '../data/textos';
 
 const PARAMS = new URLSearchParams(location.search);
@@ -40,7 +41,10 @@ export function App() {
     const reduzir = matchMedia('(prefers-reduced-motion: reduce)').matches;
     // A fonte entra nos números das camisas e nas placas; não vale travar o jogo por ela.
     const fonte = Promise.race([document.fonts.load("800 40px 'Barlow Condensed'"), new Promise((r) => setTimeout(r, 1200))]);
-    void Promise.all([carregar(salvoInicial(reduzir)), fonte]).then(([s]) => { if (vivo) L.iniciar(s); });
+    // O corpo dos jogadores baixa junto com o jogo. Internet ruim não prende ninguém: entra o boneco simples e troca depois.
+    const corpo = (vezes: number): Promise<void> => carregarAtleta().then((a) => { p.pacote = a; }, () => { if (vivo && vezes) setTimeout(() => void corpo(vezes - 1), 5000); });
+    const elenco = Promise.race([corpo(6), new Promise<void>((r) => setTimeout(r, 7000))]);
+    void Promise.all([carregar(salvoInicial(reduzir)), fonte, elenco]).then(([s]) => { if (vivo) L.iniciar(s); });
     return () => { vivo = false; L.definirPalco(null); p.destruir(); };
   }, []);
 
@@ -174,7 +178,6 @@ function Depois() {
       )}
       {modo === 'tutorial' && tut.acertou && <p className="licao">{TUTORIAL[tut.passo]!.certo}</p>}
       <button className="principal">{texto}</button>
-      {modo === 'situacao' && P.naAmostra(tut.id) && <button className="secundario" onClick={(e) => { e.stopPropagation(); P.trocarBoneco(); }}>{tut.corpo === 'novo' ? 'Mesmo lance com o boneco atual' : 'Mesmo lance com o boneco novo'}</button>}
       {modo === 'situacao' && <button className="texto" onClick={(e) => { e.stopPropagation(); P.sairDaPratica(); }}>Outras situações</button>}
       {modo === 'primeiro' && <button className="texto" onClick={(e) => { e.stopPropagation(); L.irParaMenu(); }}>Ir para o menu</button>}
     </div>
