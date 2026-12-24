@@ -174,6 +174,7 @@ function Depois() {
       )}
       {modo === 'tutorial' && tut.acertou && <p className="licao">{TUTORIAL[tut.passo]!.certo}</p>}
       <button className="principal">{texto}</button>
+      {modo === 'situacao' && P.naAmostra(tut.id) && <button className="secundario" onClick={(e) => { e.stopPropagation(); P.trocarBoneco(); }}>{tut.corpo === 'novo' ? 'Mesmo lance com o boneco atual' : 'Mesmo lance com o boneco novo'}</button>}
       {modo === 'situacao' && <button className="texto" onClick={(e) => { e.stopPropagation(); P.sairDaPratica(); }}>Outras situações</button>}
       {modo === 'primeiro' && <button className="texto" onClick={(e) => { e.stopPropagation(); L.irParaMenu(); }}>Ir para o menu</button>}
     </div>
