@@ -12,9 +12,9 @@ export function Compra({ nome, preco, saldo, foto, linhas, pronto, comprar, fech
       {foto}
       <h2 id="compra-titulo">{feito ? 'Compra feita!' : `Comprar ${nome}?`}</h2>
       {feito ? <p>{nome} {pronto}</p> : <ul>{linhas.map((l) => <li key={l}>{l}</li>)}</ul>}
-      <dl><div><dt>Preço</dt><dd>{dinheiro(preco)}</dd></div><div><dt>{feito ? 'Sobrou na conta' : 'Sobra na conta'}</dt><dd>{dinheiro(antes - preco)}</dd></div></dl>
+      <dl><div><dt>Preço</dt><dd>{dinheiro(preco)}</dd></div>{antes < preco ? <div><dt>Você tem</dt><dd>{dinheiro(antes)}</dd></div> : <div><dt>{feito ? 'Sobrou na conta' : 'Sobra na conta'}</dt><dd>{dinheiro(antes - preco)}</dd></div>}</dl>
       {feito ? <button className="principal" onClick={() => ref.current?.close()}>Fechar</button> : <>
-        <button className="principal" onClick={() => { comprar(); setFeito(true); }}>Comprar por {dinheiro(preco)}</button>
+        <button className="principal" disabled={antes < preco} onClick={() => { comprar(); setFeito(true); }}>{antes < preco ? `Faltam ${dinheiro(preco - antes)}` : `Comprar por ${dinheiro(preco)}`}</button>
         <button className="texto" onClick={() => ref.current?.close()}>Agora não</button></>}
     </dialog>
   );

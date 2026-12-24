@@ -1,8 +1,12 @@
 /** Visual do jogador e itens de luxo. Só dados. */
-export const CORTES = { careca: 'Careca', baixo: 'Baixinho', black: 'Black power', moicano: 'Moicano', dreads: 'Dreads', coque: 'Coque', longo: 'Comprido' } as const;
-export const BARBAS = { sem: 'Sem barba', cavanhaque: 'Cavanhaque', cheia: 'Cheia', bigode: 'Bigode' } as const;
-export const CABECAS = { nada: 'Nada', faixa: 'Faixa branca', jesus: '100% Jesus', bandana: 'Bandana' } as const;
-export const BRINCOS = { sem: 'Sem brinco', argola: 'Argola', brilhante: 'Brilhante' } as const;
+export const CORTES = { careca: 'Careca', baixo: 'Baixinho', degrade: 'Degradê', lado: 'De lado', topete: 'Topete', cascao: 'Franja de 2002', moicano: 'Moicano', cacheado: 'Cachos', black: 'Black power', trancas: 'Tranças', dreads: 'Dreads', presos: 'Dreads presos', coque: 'Coque', rabo: 'Rabo de cavalo', mullet: 'Mullet', longo: 'Comprido' } as const;
+export const BARBAS = { sem: 'Sem barba', rala: 'Por fazer', cavanhaque: 'Cavanhaque', queixo: 'No queixo', bigode: 'Bigode', fina: 'Desenhada', cheia: 'Cheia', longa: 'Lenhador' } as const;
+export const CABECAS = { nada: 'Nada', faixa: 'Faixa branca', tiara: 'Tiara fina', bandana: 'Bandana', jesus: '100% Jesus' } as const;
+export const BRINCOS = { sem: 'Sem brinco', argola: 'Argola', cruz: 'Cruz', brilhante: 'Brilhante' } as const;
+export const PULSOS = { livre: 'Nada', munhequeira: 'Munhequeira', luvas: 'Luvas de frio' } as const;
+/** Compram-se no próprio editor. O resto do visual é de graça. */
+export const ACESSORIOS = { munhequeira: 100, tiara: 120, faixa: 150, bandana: 250, luvas: 300, jesus: 400, argola: 500, cruz: 1200, brilhante: 3000 } as const;
+export type Acessorio = keyof typeof ACESSORIOS;
 export const CAMISAS = { dentro: 'Para dentro', fora: 'Para fora' } as const;
 export const MANGAS = { curta: 'Curta', comprida: 'Comprida' } as const;
 export const COMPANHIAS = { ninguem: 'Sozinho', namorada: 'Namorada', namorado: 'Namorado' } as const;
@@ -12,9 +16,9 @@ export const IDADE_NAMORO = 18;
 
 export interface Aparencia {
   corte: keyof typeof CORTES; cor: number; barba: keyof typeof BARBAS; cabeca: keyof typeof CABECAS; brinco: keyof typeof BRINCOS;
-  camisa: keyof typeof CAMISAS; manga: keyof typeof MANGAS; companhia: keyof typeof COMPANHIAS;
+  camisa: keyof typeof CAMISAS; manga: keyof typeof MANGAS; companhia: keyof typeof COMPANHIAS; pulso: keyof typeof PULSOS;
 }
-export const APARENCIA: Aparencia = { corte: 'black', cor: 0, barba: 'sem', cabeca: 'nada', brinco: 'sem', camisa: 'dentro', manga: 'curta', companhia: 'ninguem' };
+export const APARENCIA: Aparencia = { corte: 'black', cor: 0, barba: 'sem', cabeca: 'nada', brinco: 'sem', camisa: 'dentro', manga: 'curta', companhia: 'ninguem', pulso: 'livre' };
 
 export const LUXOS = {
   caramelo: { nome: 'Cachorro caramelo', frase: 'Vem com vacina e muita opinião.', preco: 900 },

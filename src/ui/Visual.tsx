@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import * as K from '../core/carreira';
-import { luxo, mudarVisual, podeNamorar } from '../core/aparencia';
-import { BARBAS, BRINCOS, CABECAS, CAMISAS, COMPANHIAS, CORES_CABELO, CORTES, IDADE_NAMORO, LUXOS, MANGAS, type Aparencia, type Luxo } from '../data/aparencia';
+import { comprarAcessorio, luxo, mudarPele, mudarVisual, podeNamorar } from '../core/aparencia';
+import { ACESSORIOS, BARBAS, BRINCOS, CABECAS, CAMISAS, COMPANHIAS, CORES_CABELO, CORTES, IDADE_NAMORO, LUXOS, MANGAS, PULSOS, type Acessorio, type Aparencia, type Luxo } from '../data/aparencia';
 import { chuteira } from '../data/chuteiras';
 import { Busto, Par, Pessoa } from './Avatar';
 import { Desenho, ITEM } from './Bem';
+import { Compra } from './Compra';
+import { dinheiro } from '../data/textos';
+import { PELES } from '../scene/palco';
 import * as C from './carreira';
 import * as L from './loja';
 
@@ -33,22 +36,34 @@ export function Foto({ c }: { c: K.Carreira }) {
 type Campo = Exclude<keyof Aparencia, 'cor'>;
 const GRUPOS: { nome: string; campos: [Campo, string, Record<string, string>][] }[] = [
   { nome: 'Cabelo', campos: [['corte', 'Corte', CORTES]] },
-  { nome: 'Rosto', campos: [['barba', 'Barba', BARBAS], ['brinco', 'Brinco', BRINCOS], ['cabeca', 'Na cabeça', CABECAS]] },
+  { nome: 'Rosto', campos: [['barba', 'Barba', BARBAS]] },
+  { nome: 'Acessórios', campos: [['cabeca', 'Na cabeça', CABECAS], ['brinco', 'Brinco', BRINCOS], ['pulso', 'Nas mãos', PULSOS]] },
   { nome: 'Uniforme', campos: [['camisa', 'Camisa', CAMISAS], ['manga', 'Manga', MANGAS]] },
   { nome: 'Vida', campos: [['companhia', 'Companhia', COMPANHIAS]] },
 ];
+const JANELA: Partial<Record<Campo, string>> = { pulso: '4 88 92 42', camisa: '8 52 84 100', manga: '8 52 84 100' };
+const acessorio = (v: string): Acessorio | null => (Object.hasOwn(ACESSORIOS, v) ? (v as Acessorio) : null);
+
 export function Visual() {
-  const c = L.useLoja((s) => s.salvo.carreira)!, [g, setG] = useState(0), q = GRUPOS[g]!, a = c.aparencia, mudar = (m: Partial<Aparencia>) => C.viver((x) => mudarVisual(x, m), '');
+  const c = L.useLoja((s) => s.salvo.carreira)!, [g, setG] = useState(0), [quer, setQuer] = useState<{ k: Acessorio; nome: string; m: Partial<Aparencia> } | null>(null);
+  const q = GRUPOS[g]!, a = c.aparencia, r = roupa(c), mudar = (m: Partial<Aparencia>) => C.viver((x) => mudarVisual(x, m), '');
+  const inteiro = q.nome === 'Uniforme' || q.nome === 'Acessórios';
   return (
     <>
-      <div className={`provador ${q.nome === 'Uniforme' ? 'inteiro' : ''}`}>{q.nome === 'Vida' ? <Foto c={c} /> : q.nome === 'Uniforme' ? <svg viewBox="-10 -10 120 212" aria-hidden="true"><Pessoa {...roupa(c)} /></svg> : <Busto {...roupa(c)} />}</div>
-      <div className="grupo quatro">{GRUPOS.map((x, i) => <button key={x.nome} aria-pressed={i === g} onClick={() => setG(i)}><b>{x.nome}</b></button>)}</div>
-      {q.campos.map(([k, titulo, opcoes]) => k === 'companhia' && !podeNamorar(c) ? <section key={k}><h2>{titulo}</h2><p>Namoro só a partir dos {IDADE_NAMORO} anos. Você tem {c.idade}.</p></section>
-        : <section key={k}><h2>{titulo}</h2><div className="paises">{Object.entries(opcoes).map(([v, n]) => <button key={v} aria-pressed={a[k] === v} onClick={() => mudar({ [k]: v })}>{n}</button>)}</div></section>)}
+      <div className={`provador ${inteiro ? 'inteiro' : ''}`}>{q.nome === 'Vida' ? <Foto c={c} /> : inteiro ? <svg viewBox="-10 -14 120 216" aria-hidden="true"><Pessoa {...r} /></svg> : <Busto {...r} />}</div>
+      <div className="grupo cinco abas-visual">{GRUPOS.map((x, i) => <button key={x.nome} aria-pressed={i === g} onClick={() => setG(i)}><b>{x.nome}</b></button>)}</div>
+      {q.nome === 'Rosto' && <section><h2>Tom de pele</h2><div className="tons">{PELES.map((p, i) => <button key={p} aria-pressed={c.pele === i} aria-label={`Tom ${i + 1}`} style={{ background: p }} onClick={() => C.viver((x) => mudarPele(x, i), '')} />)}</div></section>}
       {q.nome === 'Cabelo' && <section><h2>Cor do cabelo e da barba</h2><div className="tons cabelos">{CORES_CABELO.map(([n, cor], i) => <button key={n} aria-pressed={a.cor === i} aria-label={n} style={{ background: cor }} onClick={() => mudar({ cor: i })} />)}</div></section>}
+      {q.campos.map(([k, titulo, opcoes]) => k === 'companhia' ? (!podeNamorar(c) ? <section key={k}><h2>{titulo}</h2><p>Namoro só a partir dos {IDADE_NAMORO} anos. Você tem {c.idade}.</p></section>
+        : <section key={k}><h2>{titulo}</h2><div className="paises">{Object.entries(opcoes).map(([v, n]) => <button key={v} aria-pressed={a[k] === v} onClick={() => mudar({ [k]: v } as Partial<Aparencia>)}>{n}</button>)}</div></section>)
+        : <section key={k}><h2>{titulo}</h2><div className="vitrine">{Object.entries(opcoes).map(([v, n]) => {
+          const ac = acessorio(v), falta = ac && !c.acessorios.includes(ac) ? ac : null, m = { [k]: v } as Partial<Aparencia>;
+          return <button key={v} aria-pressed={a[k] === v} aria-label={falta ? `${n}, ${dinheiro(ACESSORIOS[falta])}` : n} onClick={() => (falta ? setQuer({ k: falta, nome: n, m }) : mudar(m))}>
+            <svg viewBox={JANELA[k] ?? '14 -12 72 84'} aria-hidden="true"><Pessoa {...r} usa={[]} a={{ ...a, ...(k === 'cabeca' || k === 'brinco' ? { corte: a.corte } : { cabeca: 'nada' }), ...m }} /></svg><span>{n}</span>{falta && <em>{dinheiro(ACESSORIOS[falta])}</em>}</button>; })}</div></section>)}
       {q.nome === 'Vida' && <section><h2>O que aparece na foto</h2>{c.luxos.length ? <div className="paises">{c.luxos.map((k) => <button key={k} aria-pressed={c.usa.includes(k)} onClick={() => C.viver((x) => luxo(x, k), '')}>{LUXOS[k].nome}</button>)}</div> : <><p>Você ainda não tem itens de luxo.</p><button className="secundario" onClick={() => C.irAba('loja')}>Ver a loja</button></>}</section>}
-      <p>{q.nome === 'Vida' ? 'Casa e carro em uso aparecem sozinhos.' : 'Aparece na foto e também em campo.'}</p>
+      <p>{q.nome === 'Vida' ? 'Casa e carro em uso aparecem sozinhos.' : q.nome === 'Acessórios' ? `Você tem ${dinheiro(c.dinheiro)}. Comprou uma vez, é seu para sempre.` : 'Aparece na foto e também em campo.'}</p>
       <button className="secundario" onClick={() => C.irAba('perfil')}>Voltar ao perfil</button>
+      {quer && <Compra nome={quer.nome} preco={ACESSORIOS[quer.k]} saldo={c.dinheiro} foto={<svg className="prova" viewBox="4 -14 92 150" aria-hidden="true"><Pessoa {...r} a={{ ...a, ...quer.m }} /></svg>} linhas={['Só muda o visual: não mexe na habilidade.', 'É seu para sempre.']} pronto="já está com você." comprar={() => C.viver((x) => comprarAcessorio(x, quer.k, quer.m), '')} fechar={() => setQuer(null)} />}
     </>
   );
 }
