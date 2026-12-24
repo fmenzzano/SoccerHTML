@@ -123,10 +123,12 @@
 - **O fim de jogo segue sozinho em 3,5 s**, com o botão se enchendo; tocar vai na hora.
 - **O pedido de aumento é decidido e gravado antes da cena**: fechar a janela não muda a resposta.
 
-## Boneco novo (amostra)
-- **Entra primeiro como amostra na aba Lances.** O autor testa no celular antes de o corpo novo valer para o jogo todo; carreira e lances comuns seguem com o boneco de sempre.
+## Boneco novo
+- **Entrou primeiro como amostra na aba Lances e, aprovado pelo autor, passou a valer no jogo todo.** A seção de amostra saiu.
 - **Uma malha só, que dobra, com movimento captado de gente real.** O boneco antigo é montado de peças e as poses são contas: por mais que se ajuste, junta aparece e o chute não tem peso.
-- **Corpo e movimentos gerados fora do jogo** por `scripts/atleta.ts` e gravados em `public/atleta.bin` (cerca de 0,4 MB baixados), só quando alguém abre a amostra.
-- **O chute da amostra mostra 0,32 s de passada antes do contato** (0,14 s no atual). A física não muda: a bola sai no contato.
-- **"Mesmo lance com o boneco atual"** repete a jogada com a mesma semente, para comparar lado a lado.
+- **Corpo e movimentos gerados fora do jogo** por `scripts/atleta.ts` e gravados em `src/assets/atleta.bin`. Baixa junto com o jogo; o nome leva a versão, para o celular não misturar corpo velho com código novo.
+- **Internet ruim não prende ninguém.** A abertura espera o corpo por até 7 segundos; sem ele entra o boneco simples, e a troca acontece no lance seguinte.
+- **O chute sai em 0,14 s, igual a antes.** A amostra usava 0,2 s e parecia lenta. A passada gravada é acelerada para caber nesse tempo; física, anel e câmera não mudam.
+- **Três níveis de detalhe:** o seu jogador, o goleiro e o primeiro corpo em campo, e os demais. Mecha de cabelo solta só no seu jogador; nos outros o cabelo cheio cresce da própria cabeça.
+- **Goleiro e marcador seguem os pontos da física,** não uma gravação: a luva precisa estar onde a regra diz que está.
 - **No apito final o campinho para:** todos se juntam e saem em fila pelo túnel, dentro dos 3,5 s do botão. Gol no último minuto termina de ser visto antes.

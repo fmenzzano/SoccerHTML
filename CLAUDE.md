@@ -25,7 +25,7 @@ Jogo web de carreira de futebol para celular, em português do Brasil. Direção
 
 `core/liga.ts` (tabela), `core/copa.ts` (mata-mata), `core/liberta.ts` (grupos, Libertadores e Mundial), `core/champions.ts`, `core/partida.ts` (relógio e lances) e `core/carreira.ts` (dinheiro, evolução, propostas) são funções puras: recebem estado e devolvem estado. `core/vida.ts` (semana, energia, contas, patrocínio) muda a carreira entre dois jogos, `core/treino.ts` cuida das barras de atributo e dos sete treinos, `core/jornada.ts` diz os próximos passos e o que cada clube exige, `core/aparencia.ts` guarda visual e itens de luxo (desenho em `ui/Avatar.tsx`, `ui/Bem.tsx` e `scene/enfeites.ts`), e `core/conquistas.ts` só lê contadores (`marcas`). `data/situacoes.ts` tem os lances da aba Lances e do tutorial. `ui/carreira.ts` grava a cada passo e `ui/Telas.tsx`, `ui/Jornada.tsx` e `ui/Atleta.tsx` desenham. O campinho da narração é só encenação (`ui/jogada.ts` move, `ui/Campinho.tsx` pinta): nada ali decide o jogo. Cuidado: o Windows não separa maiúsculas em nome de arquivo.
 
-Boneco novo (amostra na aba Lances, em `src/data/situacoes.ts` como `AMOSTRAS`): `scripts/atleta.ts` modela e converte os movimentos, `public/atleta.bin` é o resultado, `scene/ossos.ts` tem o esqueleto e `scene/atleta.ts` desenha com as mesmas chamadas do `Elenco` antigo.
+Corpo dos jogadores: `scripts/atleta.ts` modela e converte os movimentos, `src/assets/atleta.bin` é o resultado, `scene/ossos.ts` tem o esqueleto e `scene/atleta.ts` desenha com as mesmas chamadas do `Elenco` simples (`scene/bonecos.ts`), que só entra se o arquivo não baixar. As poses continuam em `scene/bonecos.ts`.
 
 Login: `src/config/nuvem.ts` vazio esconde a conta. O SQL com RLS está em `supabase/migrations/`.
 
