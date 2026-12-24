@@ -93,3 +93,15 @@
 - **Conquista feita em campo avisa na hora**, depois do lance visto. Ela só entra na sala de troféus no apito final, pela mesma conta.
 - **Extrato em tela própria**, com quantidade vezes valor, para ficar claro quanto vale um gol.
 - **Quiz da torcida tem três perguntas**, da mais fácil à mais atual. As de atualidades são fatos de 2026 e envelhecem: ficam na lista `hoje` de `src/data/vida.ts`.
+
+## Etapa 5: Europa
+- **O país é o do clube**, lido do código dele (`ING.ARS`). Não há campo separado que possa discordar.
+- **As ligas de fora ficam no save** e só alcançam a rodada quando você se muda ou o ano acaba, para cada jogo não simular 280 clubes.
+- **Mesmo calendário do Brasil**, de janeiro a dezembro: dois calendários cruzados confundiriam mais do que ajudariam.
+- **Sair do país zera a artilharia**, que é da liga; os gols do ano continuam contando no resto.
+- **Proposta de fora pode pagar menos.** O piso de aumento vale só no mesmo país.
+
+## Compra
+- **Toda compra pergunta antes** e mostra quanto sobra. O que já é seu troca sem pergunta.
+- **O custo aparece como conta da casa ou do carro, por jogo.** "Por semana" confundiu, porque a semana do jogo é o intervalo entre duas partidas.
+- **Não há revenda**, combinado com o autor; a janela avisa.

@@ -193,7 +193,7 @@ Cada etapa é um PR publicado, para você jogar antes da próxima.
 | **2. Vida do atleta (feita)** | Tela do atleta, semana, relações, energia e banco, economia, casa e carro, sala de troféus com as primeiras conquistas | Robô quebrado consegue se recuperar; robô bom chega à abundância |
 | **3. Brasil real (feita)** | Clubes reais, Séries A, B e C, Copa do Brasil, pré-jogo com tabela, conversão do save | 20 temporadas simuladas sem tabela ou vaga errada |
 | **4. América e Mundial (feita)** | Libertadores e Mundial, com campeões europeus simulados | Vagas conferidas com a regra real |
-| **5. Europa** | Seis países, Champions, escolha do país no início | Transferência nos dois sentidos |
+| **5. Europa (feita)** | Seis países, Champions, escolha do país no início | Transferência nos dois sentidos |
 | **6. Seleção** | Convocação, Copa América, Copa do Mundo | Força das seleções gera campeões plausíveis |
 | **7. Treino jogável e fechamento** | Exercícios com 20 níveis, dilemas, 300 conquistas completas | Todas as conquistas alcançáveis |
 
@@ -274,7 +274,23 @@ Robôs (10 carreiras de 5 temporadas por nível: iniciante, médio e experiente)
 - **Mundial:** semifinal contra um campeão de outro continente e final contra um europeu, em campo neutro, depois da última rodada (e do playoff, se houver).
 - **Fora desta etapa:** mudança para clubes de fora do Brasil, que é a Etapa 5.
 
+## 15. Etapa 5: Europa, como ficou
+
+- **Seis países com duas divisões** e os clubes de 2026/27: Inglaterra, Espanha, Itália, Alemanha, França e Portugal. Turno único de 19 rodadas (17 onde a primeira divisão tem 18 clubes), três sobem e três caem.
+- **Começo em qualquer país**, sempre em um dos três clubes mais fracos da segunda divisão.
+- **Transferência nos dois sentidos.** Propostas de fora chegam na janela do meio e no fim do ano; dá para se oferecer em Jornada, Clubes. Mudança de país só até a rodada 12.
+- **O mundo não para:** as sete ligas correm juntas. Quem muda encontra a liga nova na mesma rodada, e a antiga segue sem você.
+- **Copa nacional em cada país.** Com menos de 64 clubes, os mais fortes entram na segunda fase.
+- **Champions com 36 clubes:** quatro jogos na fase de liga (na real são oito), passam 16, depois oitavas, quartas, semifinal e final em jogo único. Vagas: 5 ingleses, 5 espanhóis, 4 italianos, 4 alemães, 3 franceses, 2 portugueses e 13 convidados fixos.
+- **Mundial de verdade:** o campeão da América e o da Europa do ano se encontram na final.
+- **Fora desta etapa:** Liga Europa e times B, que não podem subir. No lugar de cinco deles entraram Zaragoza, Huesca, Paços de Ferreira, Belenenses e Varzim.
+
+### Medido com robôs
+
+Nível médio, 3 carreiras: do Brasil, 13 de 30 anos na Europa e uma Champions; da Inglaterra, 19 de 24 anos fora do Brasil e três vagas na Champions. Iniciante em Portugal: 55% de vitórias e uma vaga em 17 anos na Europa.
+
 ## Fontes
+- Europa 2026/27: páginas de temporada da Wikipedia em inglês (Premier League, EFL Championship, La Liga, Segunda División, Serie A, Serie B, Bundesliga, 2. Bundesliga, Ligue 1, Ligue 2, Primeira Liga, Liga Portugal 2 e a fase de liga da Champions)
 - Copa do Brasil 2027: [Super Rádio Tupi](https://www.tupi.fm/?p=2579563), [Tribuna de Jundiaí](https://tribunadejundiai.com.br/mais/esportes/copa-do-brasil-2027-veja-os-jogos-da-primeira-fase/). Playoffs da Série B: [CBF](https://www.cbf.com.br/futebol-brasileiro/noticias/competicoes-ranking/a/brasileirao-serie-b-comeca-com-novo-formato), [Diário do Nordeste](https://diariodonordeste.verdesmares.com.br/opiniao/colunistas/alexandre-mota/fortaleza-vai-ter-vantagem-no-mata-mata-contra-o-criciuma-pelo-acesso-a-serie-a-veja-1.3805985)
 - Série A 2027: [GCMais](https://gcmais.com.br/noticias/2026/12/03/saiba-quem-sao-os-20-times-que-vao-disputar-a-elite-do-brasileirao), [Canal GOAT](https://canalgoat.com.br/noticias/brasileirao-serie-b/serie-a-2027-fecha-o-quarteto-de-promovidos-novorizontino-juventude-vila-nova-e-fortaleza.html)
 - Série B 2027: [CNN Brasil](https://www.cnnbrasil.com.br/esportes/brasileirao/veja-os-participantes-da-serie-b-do-campeonato-brasileiro-de-2027/). Série C: [Correio](https://www.correio24horas.com.br/esportes/com-rebaixados-e-promovidos-serie-c-2027-define-todos-os-24-participantes-veja-lista-1126)
