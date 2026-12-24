@@ -4,7 +4,9 @@ import * as K from '../core/carreira';
 import * as V from '../core/vida';
 import { barraDe, caminhoOverall } from '../core/treino';
 import { exige, fase, interesse, overall, passos, proximoPasso, type Interesse } from '../core/jornada';
-import { classificar, type Divisao } from '../core/liga';
+import { classificar, divisoesDe, type Divisao } from '../core/liga';
+import { PAISES, divisao, paisDe, type Pais } from '../data/europa';
+import { Paises } from './Paises';
 import { CONQUISTAS } from '../core/conquistas';
 import { artigo, clubeBase } from '../data/clubes';
 import { nomeCraque } from '../data/craques';
@@ -51,7 +53,7 @@ export function Perfil() {
   );
 }
 export function Historico({ h }: { h: K.Temporada[] }) {
-  return <section><h2>Temporadas</h2><ul className="historico">{[...h].reverse().map((x) => <li key={x.ano}><Escudo id={x.clube} tam={22} /><span><b>{x.pos}º na Série {x.div}</b>{x.gols} gols, {x.assist} assist., nota {x.media.toLocaleString('pt-BR', { minimumFractionDigits: 1 })}</span>{(x.titulo || x.copa || x.liberta || x.mundial) && <em className="tacas-ano"><Icone nome="taca" /><small>{[x.titulo && `Série ${x.div}`, x.copa && 'Copa', x.liberta && 'América', x.mundial && 'Mundial'].filter(Boolean).join(', ')}</small></em>}</li>)}</ul></section>;
+  return <section><h2>Temporadas</h2><ul className="historico">{[...h].reverse().map((x) => <li key={x.ano}><Escudo id={x.clube} tam={22} /><span><b>{x.pos}º na {divisao(paisDe(x.clube), x.div)}{paisDe(x.clube) !== 'BR' && `, ${PAISES[paisDe(x.clube)].nome}`}</b>{x.gols} gols, {x.assist} assist., nota {x.media.toLocaleString('pt-BR', { minimumFractionDigits: 1 })}</span>{(x.titulo || x.copa || x.liberta || x.champions || x.mundial) && <em className="tacas-ano"><Icone nome="taca" /><small>{[x.titulo && divisao(paisDe(x.clube), x.div), x.copa && 'Copa', x.liberta && 'América', x.champions && 'Champions', x.mundial && 'Mundial'].filter(Boolean).join(', ')}</small></em>}</li>)}</ul></section>;
 }
 
 /** O passo da vez, na tela inicial. */
@@ -73,12 +75,13 @@ export function Jornada() {
   );
 }
 
+const NO_PAIS: Record<Pais, string> = { BR: 'no Brasil', ING: 'na Inglaterra', ESP: 'na Espanha', ITA: 'na Itália', ALE: 'na Alemanha', FRA: 'na França', POR: 'em Portugal' };
 function Proposta({ p, i }: { p: K.Proposta; i: number }) {
-  const c = useMinha(), [conf, setConf] = useState(false), b = clubeBase(p.clube), k = c.clubes.find((x) => x.id === p.clube)!, d = p.salario - c.salario;
+  const c = useMinha(), [conf, setConf] = useState(false), b = clubeBase(p.clube), k = K.acharClube(c, p.clube)!, pais = paisDe(p.clube), muda = pais !== K.meuPais(c), d = p.salario - c.salario;
   return (
-    <section className="oferta"><div><Escudo id={p.clube} tam={52} /><p><small>{p.pedida ? 'Aceitou seu pedido' : 'Proposta'}</small><b>{b.nome}</b>Série {k.div}, {p.reserva ? 'para brigar por posição' : 'como titular'}</p></div>
+    <section className="oferta"><div><Escudo id={p.clube} tam={52} /><p><small>{p.pedida ? 'Aceitou seu pedido' : 'Proposta'}</small><b>{b.nome}</b>{divisao(pais, k.div)}{muda && `, ${PAISES[pais].nome}`}, {p.reserva ? 'para brigar por posição' : 'como titular'}</p></div>
       <p>{dinheiro(p.salario)} por jogo{d !== 0 && <em className={d > 0 ? 'mais' : 'menos'}>{dinheiro(Math.abs(d))} a {d > 0 ? 'mais' : 'menos'}</em>}</p>
-      {conf ? <><p>Mudar de clube zera a relação com técnico, elenco e torcida.</p><div className="grupo"><button onClick={() => setConf(false)}><b>Voltar</b></button><button aria-pressed onClick={() => C.aceitar(i)}><b>Assinar</b></button></div></>
+      {conf ? <><p>{muda && `Você passa a jogar ${NO_PAIS[pais]}. `}Mudar de clube zera a relação com técnico, elenco e torcida.</p><div className="grupo"><button onClick={() => setConf(false)}><b>Voltar</b></button><button aria-pressed onClick={() => C.aceitar(i)}><b>Assinar</b></button></div></>
         : <div className="grupo"><button onClick={() => C.recusar(i)}><b>Recusar</b></button><button aria-pressed onClick={() => setConf(true)}><b>Aceitar</b></button></div>}
     </section>
   );
@@ -91,19 +94,20 @@ function Passos() {
 
 const DIZ: Record<Interesse, string> = { meu: 'Seu clube', titular: 'Quer você', reserva: 'Pode aceitar', longe: 'Longe ainda' };
 function Clubes() {
-  const c = useMinha(), [div, setDiv] = useState<Divisao>(K.meuClube(c).div), [aberto, setAberto] = useState(''), f = fase(c), espera = c.proxCandidatura - c.rodada;
+  const c = useMinha(), [pais, setPais] = useState<Pais>(K.meuPais(c)), [div, setDiv] = useState<Divisao>(K.meuClube(c).div), clubes = pais === K.meuPais(c) ? c.clubes : c.fora[pais]!, [aberto, setAberto] = useState(''), f = fase(c), espera = c.proxCandidatura - c.rodada;
   return (
     <>
       <p className="explica">Seu overall é <b>{overall(c)}</b>{f !== 0 && <>, e a fase {f > 0 ? 'boa soma' : 'ruim tira'} <b>{Math.abs(f)}</b></>}. Cada clube pede um mínimo. Toque para se oferecer.</p>
       {c.candidatura && <p className="recado-pedido">Pedido feito {artigo(clubeBase(c.candidatura).nome) === 'a' ? 'à' : 'ao'} {clubeBase(c.candidatura).nome}. A resposta vem depois do próximo jogo.</p>}
-      <div className="grupo tres">{(['A', 'B', 'C'] as const).map((d) => <button key={d} aria-pressed={d === div} onClick={() => setDiv(d)}><b>Série {d}</b></button>)}</div>
-      <ul className="mercado">{classificar(c.clubes, div).toSorted((a, b) => b.forca - a.forca).map((k) => {
+      <Paises valor={pais} mudar={(p) => { setPais(p); setAberto(''); if (!PAISES[p].ligas[div]) setDiv('B'); }} />
+      <div className={`grupo ${pais === 'BR' ? 'tres' : ''}`}>{divisoesDe(pais).map((d) => <button key={d} aria-pressed={d === div} onClick={() => setDiv(d)}><b>{divisao(pais, d)}</b></button>)}</div>
+      <ul className="mercado">{classificar(clubes, div).toSorted((a, b) => b.forca - a.forca).map((k) => {
         const q = interesse(c, k), b = clubeBase(k.id), sel = aberto === k.id, tem = c.propostas.some((p) => p.clube === k.id);
         return (
           <li key={k.id} className={`${q.tipo} ${sel ? 'aberto' : ''}`}><button aria-expanded={sel} onClick={() => setAberto(sel ? '' : k.id)}><Escudo id={k.id} tam={30} /><span><b>{b.nome}</b><small>{DIZ[q.tipo]}</small></span><em>{exige(k.forca)}</em></button>
             {sel && <div><p>Craque do time: <b>{nomeCraque(k.craque)}</b></p>{q.tipo === 'meu' ? <p>Você já joga aqui.</p> : q.tipo === 'longe' ? <p>Faltam {q.falta} de overall para eles ouvirem você.</p> : <>
               <p>{q.tipo === 'titular' ? 'Aceitam você como titular.' : 'Podem dizer não. Se aceitarem, você começa no banco até convencer o técnico.'} O técnico de agora não vai gostar do pedido.</p>
-              <button className="secundario" disabled={!!c.playoff || !!c.mundial || !!c.candidatura || espera > 0 || tem} onClick={() => { setAberto(''); C.pedir(k.id); }}>{c.playoff || c.mundial ? 'Só depois da decisão' : tem ? 'Já fez proposta' : c.candidatura ? 'Espere a resposta do outro pedido' : espera > 0 ? `Novo pedido daqui a ${espera} ${espera === 1 ? 'jogo' : 'jogos'}` : 'Pedir para jogar aqui'}</button></>}</div>}</li>
+              <button className="secundario" disabled={!!c.playoff || !!c.mundial || !!c.candidatura || espera > 0 || tem || !K.janelaAberta(c, k.id)} onClick={() => { setAberto(''); C.pedir(k.id); }}>{c.playoff || c.mundial ? 'Só depois da decisão' : tem ? 'Já fez proposta' : !K.janelaAberta(c, k.id) ? 'Outro país, só na próxima temporada' : c.candidatura ? 'Espere a resposta do outro pedido' : espera > 0 ? `Novo pedido daqui a ${espera} ${espera === 1 ? 'jogo' : 'jogos'}` : 'Pedir para jogar aqui'}</button></>}</div>}</li>
         );
       })}</ul>
     </>
@@ -116,7 +120,7 @@ function Contrato() {
     <>
       <Patrocinio />
       <section><h2>Contrato</h2>
-        <dl><div><dt>Clube</dt><dd>{clubeBase(c.clube).nome}</dd></div><div><dt>Salário por jogo</dt><dd>{dinheiro(c.salario)}</dd></div><div><dt>Cada gol</dt><dd>{dinheiro(K.valeGol(c))}</dd></div><div><dt>Cada assistência</dt><dd>{dinheiro(K.valeAssist(c))}</dd></div>{prox > 0 && <div><dt>Contas por semana</dt><dd>{dinheiro(prox)}</dd></div>}<div><dt>Jogos no clube</dt><dd>{c.jogosClube}</dd></div></dl>
+        <dl><div><dt>Clube</dt><dd>{clubeBase(c.clube).nome}</dd></div><div><dt>Salário por jogo</dt><dd>{dinheiro(c.salario)}</dd></div><div><dt>Cada gol</dt><dd>{dinheiro(K.valeGol(c))}</dd></div><div><dt>Cada assistência</dt><dd>{dinheiro(K.valeAssist(c))}</dd></div>{prox > 0 && <div><dt>Contas da casa e do carro, por jogo</dt><dd>{dinheiro(prox)}</dd></div>}<div><dt>Jogos no clube</dt><dd>{c.jogosClube}</dd></div></dl>
         <button className="secundario" disabled={falta > 0} onClick={C.aumento}>{falta > 0 ? `Aumento: converse daqui a ${falta} ${falta === 1 ? 'jogo' : 'jogos'}` : 'Pedir aumento'}</button>
       </section>
     </>

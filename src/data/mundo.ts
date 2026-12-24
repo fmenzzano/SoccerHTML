@@ -1,5 +1,6 @@
 /** Clubes de fora do Brasil. Como nos brasileiros: nome, cidade e cores; os escudos são desenhos nossos. */
 import type { Arte, ClubeBase } from './clubes';
+import { CLUBES_EUROPA, OUTROS_CHAMPIONS } from './europa';
 
 export interface Estrangeiro extends ClubeBase { pais: string }
 type L = [string, string, string, string, string, string, Arte, number];
@@ -32,22 +33,16 @@ export const AMERICA = criar([
   ['Carabobo', 'CBB', 'Valencia', 'Venezuela', '#7a1a33', '#f4f4f4', 'metade', 57],
   ['Metropolitanos', 'MTP', 'Caracas', 'Venezuela', '#6a3fa0', '#f2b91d', 'faixa', 54],
 ]);
-/** Campeões de outros continentes na semifinal do Mundial, e os europeus na final. */
+/** Campeões de outros continentes, na semifinal do Mundial. */
 export const RESTO = criar([
   ['Toluca', 'TOL', 'Toluca', 'México', '#c4162a', '#ffffff', 'peito', 74],
   ['Mamelodi Sundowns', 'SUN', 'Pretória', 'África do Sul', '#f5d020', '#1a56c4', 'peito', 73],
   ['Al-Ahli', 'AHL', 'Jidá', 'Arábia Saudita', '#0f7a48', '#ffffff', 'liso', 77],
   ['Auckland FC', 'AUC', 'Auckland', 'Nova Zelândia', '#1f6fd0', '#17171b', 'metade', 60],
 ]);
-export const EUROPA = criar([
-  ['Paris Saint-Germain', 'PSG', 'Paris', 'França', '#14285c', '#d3202e', 'peito', 92],
-  ['Real Madrid', 'RMA', 'Madri', 'Espanha', '#fafafa', '#c9a227', 'liso', 92],
-  ['Barcelona', 'FCB', 'Barcelona', 'Espanha', '#1b3f94', '#a3182c', 'listras', 91],
-  ['Manchester City', 'MCI', 'Manchester', 'Inglaterra', '#7cc0ea', '#ffffff', 'liso', 91],
-  ['Arsenal', 'ARS', 'Londres', 'Inglaterra', '#d3172e', '#ffffff', 'metade', 91],
-  ['Bayern de Munique', 'BAY', 'Munique', 'Alemanha', '#cf1426', '#ffffff', 'cintos', 91],
-  ['Inter de Milão', 'IMI', 'Milão', 'Itália', '#1546a8', '#17171b', 'listras', 89],
-]);
-export const ESTRANGEIROS: readonly Estrangeiro[] = [...AMERICA, ...RESTO, ...EUROPA];
-export const estrangeiro = (id: string) => ESTRANGEIROS.find((c) => c.id === id);
+export const ESTRANGEIROS: readonly Estrangeiro[] = [...AMERICA, ...RESTO, ...Object.values(CLUBES_EUROPA).flat(), ...OUTROS_CHAMPIONS];
+/** Códigos que os saves de antes da Etapa 5 podem ter na final do Mundial. */
+const ANTIGOS: Record<string, string> = { xPSG: 'FRA.PSG', xRMA: 'ESP.RMA', xFCB: 'ESP.BAR', xMCI: 'ING.MCI', xARS: 'ING.ARS', xBAY: 'ALE.BAY', xIMI: 'ITA.INT' };
+const POR_ID = new Map(ESTRANGEIROS.map((c) => [c.id, c]));
+export const estrangeiro = (id: string) => POR_ID.get(ANTIGOS[id] ?? id);
 export const GOLEADORES = ['Chino', 'Pibe', 'Matías', 'Nico', 'Tano', 'Lautaro', 'Colo', 'Facu', 'Rulo', 'Beto', 'Santi', 'Pancho'];

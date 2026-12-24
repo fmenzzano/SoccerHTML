@@ -1,5 +1,6 @@
 import { chuteira } from '../data/chuteiras';
 import { artigo, clubeBase, type ClubeBase } from '../data/clubes';
+import type { Pais } from '../data/europa';
 import * as K from '../core/carreira';
 import * as V from '../core/vida';
 import * as Tr from '../core/treino';
@@ -16,7 +17,7 @@ import { som } from '../audio/som';
 import { create } from 'zustand';
 import * as L from './loja';
 
-export interface Rascunho { nome: string; pe: 'direito' | 'esquerdo'; estilo: K.Estilo; pele: number }
+export interface Rascunho { nome: string; pe: 'direito' | 'esquerdo'; estilo: K.Estilo; pele: number; pais: Pais }
 export type Aba = 'inicio' | 'proximo' | 'semana' | 'treinos' | 'atividade' | 'trofeus' | 'perfil' | 'tabela' | 'loja' | 'jornada' | 'situacoes';
 export const TESTES = 4;
 
@@ -44,7 +45,7 @@ interface Estado {
   avisadas: string[];
 }
 export const useCarreira = create<Estado>(() => ({
-  rascunho: { nome: '', pe: 'direito', estilo: 'matador', pele: 2 }, seed: 1, teste: { i: 0, marcas: [] }, aba: 'inicio', explica: false, treino: { k: 'finalizacao', i: 0, marcas: [] }, atividade: null, recado: '', antes: null, etapas: [], rapido: false, avisos: [], avisadas: [],
+  rascunho: { nome: '', pe: 'direito', estilo: 'matador', pele: 2, pais: 'BR' }, seed: 1, teste: { i: 0, marcas: [] }, aba: 'inicio', explica: false, treino: { k: 'finalizacao', i: 0, marcas: [] }, atividade: null, recado: '', antes: null, etapas: [], rapido: false, avisos: [], avisadas: [],
 }));
 const { getState: ver, setState: mudar } = useCarreira;
 

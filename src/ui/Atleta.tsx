@@ -10,6 +10,7 @@ import { CARROS, CASAS, MARCAS, REMEDIOS, type Remedio } from '../data/vida';
 import { clubeBase } from '../data/clubes';
 import { NOME_ATRIBUTO, TREINO_DE, dinheiro } from '../data/textos';
 import { Bem } from './Bem';
+import { Compra } from './Compra';
 import { Escudo } from './Escudo';
 import { Icone } from './Icone';
 import * as C from './carreira';
@@ -113,14 +114,16 @@ function Mudou({ antes, chaves }: { antes: C.Medidas; chaves: (keyof C.Medidas)[
 
 export function Bens({ tipo }: { tipo: 'casa' | 'carro' }) {
   const c = useMinha(), meus = tipo === 'casa' ? c.casas : c.carros, atual = tipo === 'casa' ? c.casa : c.carro;
-  const lista = tipo === 'casa' ? CASAS.map((q, n) => ({ ...q, efeito: q.recupera ? `Descansa ${['', 'melhor', 'bem melhor', 'como um rei'][n]}` : 'Dá para dormir' })) : CARROS.map((q, n) => ({ ...q, efeito: `${['Viagem cansativa', 'Viagem cansa menos', 'Viagem quase não cansa', 'Viagem não cansa'][n]}${q.torcida ? '. A torcida repara' : ''}` }));
+  const lista = tipo === 'casa' ? CASAS.map((q) => ({ ...q, efeito: q.recupera ? `+${q.recupera} de energia depois de cada jogo` : 'Sem energia extra' })) : CARROS.map((q) => ({ ...q, efeito: `${q.viagem ? `Jogo fora tira ${q.viagem} de energia` : 'Jogo fora não cansa'}${q.torcida ? '. A torcida repara' : ''}` }));
+  const [quer, setQuer] = useState<number | null>(null), b = quer === null ? null : lista[quer]!, conta = tipo === 'casa' ? 'Contas da casa' : 'Gasolina e oficina';
   return (
     <>
-      <p>{tipo === 'casa' ? 'Casa melhor recupera mais energia.' : 'Carro melhor cansa menos nos jogos fora.'} O custo por semana sai depois de cada jogo.</p>
+      {b && <Compra nome={b.nome} preco={b.preco} saldo={c.dinheiro} foto={<Bem tipo={tipo} n={quer!} />} linhas={[`${b.efeito}.`, `${conta}: ${dinheiro(b.custo)} a cada jogo, só enquanto você usa.`, 'Não dá para vender depois.']} pronto={tipo === 'casa' ? 'já é o seu endereço.' : 'já está na garagem.'} comprar={() => C.viver((x) => V.comprarBem(x, tipo, quer!), '')} fechar={() => setQuer(null)} />}
+      <p>{tipo === 'casa' ? 'Você paga a casa uma vez. Depois, as contas dela saem do seu dinheiro a cada jogo.' : 'Você paga o carro uma vez. Depois, gasolina e oficina saem do seu dinheiro a cada jogo.'}</p>
       <ul className="bens">{lista.map((q, n) => { const tem = meus.includes(n), usa = atual === n; return (
         <li key={q.nome} className={usa ? 'usa' : ''}><Bem tipo={tipo} n={n} />
-          <div><b>{q.nome}</b><small>{q.frase}</small><p>{q.efeito}</p><p>{q.custo ? `${dinheiro(q.custo)} por semana` : 'Sem custo'}</p></div>
-          <button disabled={usa || (!tem && c.dinheiro < q.preco)} onClick={() => C.viver((x) => V.comprarBem(x, tipo, n), '')}>{usa ? (tipo === 'casa' ? 'Moro aqui' : 'Em uso') : tem ? 'Usar' : dinheiro(q.preco)}</button></li>); })}</ul>
+          <div><b>{q.nome}</b><small>{q.frase}</small><p>{q.efeito}</p><p>{q.custo ? `${conta}: ${dinheiro(q.custo)} por jogo` : 'Sem conta para pagar'}</p></div>
+          <button disabled={usa || (!tem && c.dinheiro < q.preco)} onClick={() => (tem ? C.viver((x) => V.comprarBem(x, tipo, n), '') : setQuer(n))}>{usa ? (tipo === 'casa' ? 'Moro aqui' : 'Em uso') : tem ? 'Usar' : dinheiro(q.preco)}</button></li>); })}</ul>
     </>
   );
 }

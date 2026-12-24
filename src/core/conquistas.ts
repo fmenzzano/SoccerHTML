@@ -1,9 +1,10 @@
 import type { Carreira } from './carreira';
 import type { Numeros } from './partida';
+import { paisDe } from '../data/europa';
 
 export type Metal = 'bronze' | 'prata' | 'ouro' | 'lenda';
 export type Familia = 'gols' | 'passe' | 'partida' | 'clube' | 'vida';
-export type Marca = 'gols' | 'assist' | 'jogos' | 'vitorias' | 'faltas' | 'penaltis' | 'triplos' | 'passes' | 'dribles' | 'notas10' | 'craques' | 'semErro' | 'acessos' | 'treinos' | 'churrascos' | 'eventos' | 'patrocinios' | 'maisGols' | 'seqGols' | 'classicos' | 'certas' | 'mata' | 'copas' | 'libertas' | 'mundiais';
+export type Marca = 'gols' | 'assist' | 'jogos' | 'vitorias' | 'faltas' | 'penaltis' | 'triplos' | 'passes' | 'dribles' | 'notas10' | 'craques' | 'semErro' | 'acessos' | 'treinos' | 'churrascos' | 'eventos' | 'patrocinios' | 'maisGols' | 'seqGols' | 'classicos' | 'certas' | 'mata' | 'copas' | 'libertas' | 'mundiais' | 'copasFora' | 'orelhudas';
 export type Marcas = Partial<Record<Marca, number>>;
 export interface Conquista { id: string; familia: Familia; nome: string; como: string; metal: Metal; meta: number; valor: (c: Carreira) => number }
 
@@ -15,7 +16,10 @@ function escada(familia: Familia, id: string, valor: Conquista['valor'], como: (
   for (const [meta, nome, metal] of degraus) L.push({ id: `${id}${meta}`, familia, nome, como: como(meta.toLocaleString('pt-BR')), metal, meta, valor });
 }
 const m = (k: Marca) => (c: Carreira) => c.marcas[k] ?? 0;
-const tacas = (d?: string) => (c: Carreira) => c.historico.filter((h) => h.titulo && (!d || h.div === d)).length;
+const tacas = (d?: string) => (c: Carreira) => c.historico.filter((h) => h.titulo && paisDe(h.clube) === 'BR' && (!d || h.div === d)).length;
+/** Campeão da primeira divisão de cada país europeu, contado uma vez por país. */
+const reinos = (c: Carreira) => new Set(c.historico.filter((h) => h.titulo && h.div === 'A' && paisDe(h.clube) !== 'BR').map((h) => paisDe(h.clube))).size;
+const paises = (c: Carreira) => c.passaporte.length;
 
 escada('gols', 'gols', m('gols'), (n) => (n === '1' ? 'Marque o primeiro gol' : `Marque ${n} gols na carreira`), [[1, 'Primeiro de muitos', 'bronze'], [10, 'Tomou gosto', 'bronze'], [25, 'Faro de gol', 'bronze'], [50, 'Meia centena', 'prata'], [100, 'Centenário', 'prata'], [250, 'Pesadelo de goleiro', 'ouro'], [500, 'Quinhentos', 'ouro'], [1000, 'Milésimo', 'lenda']]);
 escada('gols', 'triplo', m('triplos'), (n) => (n === '1' ? 'Faça três gols em um jogo' : `Faça três gols em ${n} jogos`), [[1, 'Pediu música', 'bronze'], [10, 'Dono do rádio', 'prata'], [40, 'Disco inteiro', 'ouro']]);
@@ -39,9 +43,14 @@ escada('clube', 'acesso', m('acessos'), () => 'Suba de divisão com o clube', [[
 escada('clube', 'c', tacas('C'), () => 'Seja campeão da Série C', [[1, 'Campeão da C', 'prata']]);
 escada('clube', 'b', tacas('B'), () => 'Seja campeão da Série B', [[1, 'Campeão da B', 'prata']]);
 escada('clube', 'a', tacas('A'), (n) => (n === '1' ? 'Seja campeão da Série A' : `Seja campeão da Série A ${n} vezes`), [[1, 'Campeão brasileiro', 'ouro'], [5, 'Penta', 'lenda']]);
-escada('clube', 'mata', m('mata'), (n) => `Passe ${n} fases da Copa do Brasil`, [[3, 'Mata-mata é com ele', 'bronze'], [15, 'Copeiro', 'prata']]);
+escada('clube', 'mata', m('mata'), (n) => `Passe ${n} fases da copa do seu país`, [[3, 'Mata-mata é com ele', 'bronze'], [15, 'Copeiro', 'prata']]);
 escada('clube', 'copa', m('copas'), (n) => (n === '1' ? 'Ganhe a Copa do Brasil' : `Ganhe ${n} Copas do Brasil`), [[1, 'Dono da Copa', 'ouro'], [3, 'Rei de Copas', 'lenda']]);
 escada('clube', 'liberta', m('libertas'), (n) => (n === '1' ? 'Ganhe a Libertadores' : `Ganhe ${n} Libertadores`), [[1, 'Dono da América', 'ouro'], [3, 'Tri da América', 'lenda']]);
+escada('clube', 'paises', paises, (n) => `Jogue em ${n} países`, [[2, 'Passaporte carimbado', 'prata'], [4, 'Cidadão do mundo', 'ouro']]);
+escada('clube', 'copafora', m('copasFora'), () => 'Ganhe a copa de um país europeu', [[1, 'Taça na mala', 'prata']]);
+escada('clube', 'reino', reinos, (n) => (n === '1' ? 'Seja campeão da primeira divisão na Europa' : `Seja campeão em ${n} países da Europa`), [[1, 'Rei do Velho Continente', 'ouro'], [3, 'Conquistador', 'lenda']]);
+escada('clube', 'champions', m('orelhudas'), (n) => (n === '1' ? 'Ganhe a Champions League' : `Ganhe ${n} vezes a Champions League`), [[1, 'Noite de gala', 'ouro'], [3, 'Dinastia', 'lenda']]);
+escada('clube', 'oceanos', (c) => Math.min(c.marcas.libertas ?? 0, c.marcas.orelhudas ?? 0), () => 'Ganhe a Libertadores e a Champions', [[1, 'Dono dos dois lados', 'lenda']]);
 escada('clube', 'mundial', m('mundiais'), () => 'Ganhe o Mundial', [[1, 'Topo do mundo', 'lenda']]);
 escada('vida', 'morar', (c) => Math.max(...c.casas), (n) => ['', 'Compre uma casa simples', 'Compre um apartamento', 'Compre uma cobertura'][Number(n)]!, [[1, 'Chave na mão', 'bronze'], [2, 'Subiu na vida', 'prata'], [3, 'No topo', 'ouro']]);
 escada('vida', 'dirigir', (c) => Math.max(...c.carros), (n) => ['', 'Compre o primeiro carro', 'Compre um sedã', 'Compre um esportivo'][Number(n)]!, [[1, 'Adeus, baldeação', 'bronze'], [2, 'Ar gelado', 'prata'], [3, 'Foto no portão', 'ouro']]);

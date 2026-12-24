@@ -136,6 +136,16 @@ test('semana, moradia e troféus', async ({ page }) => {
   await page.getByRole('button', { name: 'Moradia' }).click();
   await semVazar();
   await page.getByRole('button', { name: 'R$ 12.000' }).click();
+  // Pergunta antes de cobrar: desistir não gasta nada, e a conta do que sobra aparece.
+  const caixa = page.getByRole('dialog', { name: /Comprar/ });
+  await expect(caixa).toContainText('R$ 7.500'); await expect(caixa).toContainText('a cada jogo');
+  await caixa.getByRole('button', { name: 'Agora não' }).click();
+  expect(await J(page, 'c.casa')).toBe(0); expect(await J(page, 'c.dinheiro')).toBe(19500);
+  await page.getByRole('button', { name: 'R$ 12.000' }).click();
+  await page.getByRole('button', { name: 'Comprar por R$ 12.000' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Compra feita!');
+  await page.getByRole('button', { name: 'Fechar', exact: true }).click();
+  expect(await J(page, 'c.dinheiro')).toBe(7500);
   expect(await J(page, 'c.casa')).toBe(1);
   await page.locator('nav').getByRole('button', { name: /Perfil/ }).click();
   await page.getByRole('button', { name: /Sala de troféus/ }).click();
@@ -376,5 +386,30 @@ test('login por código guarda e recupera a carreira', async ({ page }) => {
   expect(await J(page, 'c')).toBeNull();
   await entrar();
   expect((await J(page, 'c')).nome).toBe('Tião');
+  expect(erros).toEqual([]);
+});
+
+test('Europa: começar em Portugal, ver a Champions e voltar ao Brasil', async ({ page }) => {
+  const erros = vigiar(page), semVazar = async () => expect(await page.evaluate(`document.querySelector('.casa main').scrollWidth - document.querySelector('.casa main').clientWidth`)).toBe(0);
+  await criar(page);
+  await page.getByRole('button', { name: 'Escolher um clube' }).click();
+  await page.getByRole('button', { name: 'Portugal' }).click();
+  await expect(page.locator('.linha-clube')).toHaveCount(3);
+  await page.locator('.linha-clube').first().click();
+  await page.getByRole('button', { name: 'Assinar contrato' }).click();
+  expect(await J(page, 'c.clube.slice(0, 4)')).toBe('POR.');
+  await semVazar();
+  await page.locator('nav').getByRole('button', { name: 'Tabela' }).click();
+  for (const [aba, texto] of [['1ª div.', 'Benfica'], ['Taça', 'Taça de Portugal'], ['Europa', 'Champions League']] as const) {
+    await page.getByRole('button', { name: aba, exact: true }).click();
+    await expect(page.locator('.casa main')).toContainText(texto); await semVazar();
+  }
+  await page.evaluate(`(() => { const { loja } = window.__jogo; const c = loja.useLoja.getState().salvo.carreira; loja.salvar({ carreira: { ...c, propostas: [{ clube: 'PON', salario: 900, validade: 3 }] } }); })()`);
+  await page.locator('nav').getByRole('button', { name: /Jornada/ }).click();
+  await page.getByRole('button', { name: 'Aceitar' }).click();
+  await expect(page.locator('.casa main')).toContainText('Você passa a jogar no Brasil.');
+  await semVazar();
+  await page.getByRole('button', { name: 'Assinar', exact: true }).click();
+  expect(await J(page, 'c.clube')).toBe('PON'); expect(await J(page, 'c.passaporte.join()')).toBe('POR,BR');
   expect(erros).toEqual([]);
 });

@@ -1,5 +1,5 @@
 /** Libertadores com 32 clubes e Mundial de dois jogos. */
-import { AMERICA, EUROPA, RESTO } from '../data/mundo';
+import { AMERICA, RESTO } from '../data/mundo';
 import { baralhar, clubeDe, decidir, placar, type Confronto } from './copa';
 import { classificar, type Clube } from './liga';
 import type { Rng } from './rng';
@@ -32,9 +32,11 @@ export function novaLiberta(brasil: readonly string[], rng: Rng): Liberta {
   return { fase: 0, grupos, chaves: daRodada(grupos, 0), resultados: [] };
 }
 export interface LinhaGrupo { id: string; pontos: number; saldo: number; gols: number; jogos: number }
-export function tabelaGrupo(l: Liberta, g: readonly string[]): LinhaGrupo[] {
+export const tabelaGrupo = (l: Liberta, g: readonly string[]) => pontuar(g, l.resultados.slice(0, GRUPOS).flat());
+/** Tabela de quem disputou estes jogos. */
+export function pontuar(g: readonly string[], jogos: readonly Confronto[]): LinhaGrupo[] {
   const t = g.map((id) => ({ id, pontos: 0, saldo: 0, gols: 0, jogos: 0 }));
-  for (const x of l.resultados.slice(0, GRUPOS).flat()) for (const [eu, m, s] of [[x.a, x.ga, x.gb], [x.b, x.gb, x.ga]] as const) {
+  for (const x of jogos) for (const [eu, m, s] of [[x.a, x.ga, x.gb], [x.b, x.gb, x.ga]] as const) {
     const q = t.find((y) => y.id === eu);
     if (q) { q.jogos++; q.gols += m; q.saldo += m - s; q.pontos += m > s ? 3 : m === s ? 1 : 0; }
   }
@@ -67,4 +69,5 @@ export const vivoNaLib = (l: Liberta, id: string) => campeaoLib(l) === id || !!h
 /** Mata-matas vencidos, com a passagem de grupo contando como o primeiro. */
 export const fasesLib = (l: Liberta, id: string) => (l.fase < GRUPOS ? 0 : Number(l.grupos.some((g) => tabelaGrupo(l, g).slice(0, 2).some((x) => x.id === id))) + l.resultados.slice(GRUPOS).filter((r) => r.some((x) => x.passa === id)).length);
 
-export const novoMundial = (rng: Rng): Mundial => ({ jogo: 0, rivais: [RESTO[rng.inteiro(0, RESTO.length - 1)]!.id, EUROPA[rng.inteiro(0, EUROPA.length - 1)]!.id] });
+/** Semifinal contra outro continente e final contra o campeão do outro lado do Atlântico. */
+export const novoMundial = (rng: Rng, final: string): Mundial => ({ jogo: 0, rivais: [RESTO[rng.inteiro(0, RESTO.length - 1)]!.id, final] });

@@ -1,17 +1,23 @@
 import { CLUBES, DIVISAO_INICIAL } from '../data/clubes';
-import { craqueInicial, ehCraque } from '../data/craques';
+import { comum, craqueInicial, ehCraque } from '../data/craques';
+import { CLUBES_EUROPA, PAISES, paisDe, type Pais } from '../data/europa';
 import type { Rng } from './rng';
 
 export type Divisao = 'A' | 'B' | 'C';
 export const DIVISOES: readonly Divisao[] = ['A', 'B', 'C'];
+/** No Brasil são três; na Europa, duas. */
+export const divisoesDe = (p: Pais) => DIVISOES.filter((d) => PAISES[p].ligas[d]);
 /** Turno único. Na Série C, com 24 clubes, cada um enfrenta 19 dos 23 rivais. */
 export const RODADAS = 19;
+export const rodadasDe = (p: Pais) => PAISES[p].rodadas;
 /** Quantos sobem e quantos caem entre uma divisão e a outra. */
 export const VAGAS = 4;
+/** Na Europa sobem e caem três, sem playoff. */
+export const vagasDe = (p: Pais) => (p === 'BR' ? VAGAS : 3);
 /** Na Série B, dois sobem direto e quatro disputam as outras duas vagas nos playoffs. */
-export const sobeEm = (div: Divisao, pos: number) => (div === 'B' ? pos <= 2 : div === 'C' && pos <= VAGAS);
-export const playoffEm = (div: Divisao, pos: number) => div === 'B' && pos >= 3 && pos <= 6;
-export const caiEm = (div: Divisao, pos: number, total: number) => div !== 'C' && pos > total - VAGAS;
+export const sobeEm = (div: Divisao, pos: number, p: Pais = 'BR') => (p !== 'BR' ? div === 'B' && pos <= vagasDe(p) : div === 'B' ? pos <= 2 : div === 'C' && pos <= VAGAS);
+export const playoffEm = (div: Divisao, pos: number, p: Pais = 'BR') => p === 'BR' && div === 'B' && pos >= 3 && pos <= 6;
+export const caiEm = (div: Divisao, pos: number, total: number, p: Pais = 'BR') => (p === 'BR' ? div !== 'C' : div === 'A') && pos > total - vagasDe(p);
 
 export interface Clube {
   id: string; div: Divisao; forca: number;
@@ -22,6 +28,11 @@ export interface Clube {
 
 export function novoMundo(rng: Rng): Clube[] {
   return CLUBES.map((c) => { const comum = rng.inteiro(0, 29); return { id: c.id, div: DIVISAO_INICIAL[c.id]!, forca: c.forca, ...zero(), craque: craqueInicial(c.id) ?? comum }; });
+}
+/** As duas divisões de um país europeu. */
+export function novoPais(p: Pais, rng: Rng): Clube[] {
+  if (p === 'BR') return novoMundo(rng);
+  return CLUBES_EUROPA[p].map((c) => ({ id: c.id, div: c.div, forca: c.forca, ...zero(), craque: craqueInicial(c.id) ?? comum(p, rng.next()) }));
 }
 const zero = () => ({ j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0, gols: 0 });
 
@@ -69,23 +80,31 @@ export function simularJogo(a: Clube, b: Clube, rng: Rng): [number, number] {
   return [ga, gb];
 }
 
-/** Sobem quatro, caem quatro; forças oscilam e a tabela zera. `playoffs` são os dois que subiram no mata-mata da B. */
-export function virarTemporada(cs: Clube[], rng: Rng, playoffs: readonly string[]): { sobem: string[]; caem: string[]; campeoes: Record<Divisao, string> } {
+/** Leva a liga de um país, que corre sem você, até a rodada pedida. */
+export function jogarAte(cs: Clube[], ate: number, ano: number, rng: Rng): void {
+  const por = new Map(cs.map((c) => [c.id, c])), divs = divisoesDe(paisDe(cs[0]!.id)).map((d) => cs.filter((c) => c.div === d).map((c) => c.id));
+  for (let r = cs[0]!.j; r < ate; r++) for (const ids of divs) for (const [a, b] of rodada(ids, r, ano)) simularJogo(por.get(a)!, por.get(b)!, rng);
+}
+
+/** Sobem quatro, caem quatro (três na Europa); forças oscilam e a tabela zera. `playoffs` são os dois que subiram no mata-mata da B. */
+export function virarTemporada(cs: Clube[], rng: Rng, playoffs: readonly string[], p: Pais = 'BR'): { sobem: string[]; caem: string[]; campeoes: Record<Divisao, string | null> } {
   const t = { A: classificar(cs, 'A'), B: classificar(cs, 'B'), C: classificar(cs, 'C') };
-  const sobem = [...t.B.filter((c, i) => sobeEm('B', i + 1) || playoffs.includes(c.id)), ...t.C.slice(0, VAGAS)], caem = [...t.A.slice(-VAGAS), ...t.B.slice(-VAGAS)];
-  const campeoes = { A: t.A[0]!.id, B: t.B[0]!.id, C: t.C[0]!.id };
+  const sobem = [...t.B.filter((c, i) => sobeEm('B', i + 1, p) || playoffs.includes(c.id)), ...t.C.slice(0, VAGAS)], caem = [...t.A.slice(-vagasDe(p)), ...(p === 'BR' ? t.B.slice(-VAGAS) : [])];
+  const campeoes = { A: t.A[0]!.id, B: t.B[0]!.id, C: t.C[0]?.id ?? null };
   for (const c of sobem) { c.div = c.div === 'B' ? 'A' : 'B'; c.forca += 5; }
   for (const c of caem) { c.div = c.div === 'A' ? 'B' : 'C'; c.forca -= 3; }
-  const meio = { A: 74, B: 54, C: 42 };
+  const meio = { ...PAISES[p].meio, C: 42 }, base = p === 'BR' ? null : new Map(CLUBES_EUROPA[p].map((c) => [c.id, c]));
   for (const c of cs) {
-    c.forca = Math.round(Math.max(34, Math.min(90, c.forca + (meio[c.div] - c.forca) * 0.08 + rng.entre(-2.5, 2.5))));
+    // Na Europa os gigantes seguem gigantes: metade do alvo é a força de origem.
+    const b = base?.get(c.id), alvo = b && b.div === c.div ? (b.forca + meio[c.div]) / 2 : meio[c.div];
+    c.forca = Math.round(Math.max(34, Math.min(p === 'BR' ? 90 : 93, c.forca + (alvo - c.forca) * 0.08 + rng.entre(-2.5, 2.5))));
     Object.assign(c, zero());
-    if (!ehCraque(c.craque) && rng.next() < 0.3) c.craque = rng.inteiro(0, 29);
+    if (!ehCraque(c.craque) && rng.next() < 0.3) c.craque = comum(p, rng.next());
   }
   // Mercado da bola: o craque troca de lugar com o goleador de outro clube grande, ou para de jogar.
   for (const c of cs.filter((x) => ehCraque(x.craque) && rng.next() < 0.25)) {
     const destinos = cs.filter((x) => x !== c && x.div === 'A'), d = destinos[rng.inteiro(0, destinos.length - 1)]!;
-    if (rng.next() < 0.2) c.craque = rng.inteiro(0, 29); else [c.craque, d.craque] = [d.craque, c.craque];
+    if (rng.next() < 0.2) c.craque = comum(p, rng.next()); else [c.craque, d.craque] = [d.craque, c.craque];
   }
   return { sobem: sobem.map((c) => c.id), caem: caem.map((c) => c.id), campeoes };
 }
