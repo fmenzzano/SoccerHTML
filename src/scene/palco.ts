@@ -189,6 +189,7 @@ export class Palco {
   private get modelo(): ElencoNovo | null { return this.elenco === this.novo ? this.novo : null; }
   private trocarCorpo(p: Pacote | null): void {
     if (p) this.novo ??= new ElencoNovo(p, MAX);
+    if (this.novo) { this.novo.economia = this.leve ? 2 : Math.min(2, this.nivelQ); this.novo.semTraco = this.leve; }
     const quer = p ? this.novo! : this.reserva;
     if (quer === this.elenco) return;
     this.cena.remove(this.elenco.grupo); this.elenco = quer; this.cena.add(quer.grupo);

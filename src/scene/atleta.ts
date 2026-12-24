@@ -56,6 +56,19 @@ const PENTEADO: Partial<Record<Aparencia['corte'], readonly [number, number, num
 /** Nos outros jogadores o cabelo cheio também sai da cabeça: mil vezes mais leve que mecha por mecha. */
 const VOLUME_NPC: typeof PENTEADO = { black: [0.055, 0, 0], cacheado: [0.032, 0.006, 0] };
 
+interface Rosto { t: THREE.CanvasTexture; usos: number }
+const ROSTOS = new Map<string, Rosto>();
+/** Triângulos de cada nível com a camisa dentro ou fora: uma lista só para todos os corpos. */
+const INDICES = new WeakMap<object, THREE.BufferAttribute[]>();
+function indices(nv: Pacote['niveis'][number], dentro: boolean): THREE.BufferAttribute {
+  const l = INDICES.get(nv) ?? []; INDICES.set(nv, l);
+  if (l[+dentro]) return l[+dentro]!;
+  // O calção que a camisa solta esconde sai da malha: dois panos colados piscam.
+  const idx: number[] = [], y = nv.geo.attributes.position!, some = dentro ? 0.99 : 0.9;
+  for (const p of nv.partes) { if (p.nome === (dentro ? 'camisa' : 'camisaDentro')) continue; for (let k = p.i0; k < p.i0 + p.i; k += 3) { const [a, b, c] = [nv.i[k]!, nv.i[k + 1]!, nv.i[k + 2]!]; if (p.nome !== 'calcao' || Math.min(y.getY(a), y.getY(b), y.getY(c)) < some) idx.push(a, b, c); } }
+  return (l[+dentro] = new THREE.BufferAttribute(Uint16Array.from(idx), 1));
+}
+
 class Ator {
   readonly grupo = new THREE.Group();
   private ossos = Array.from({ length: N }, () => { const b = new THREE.Bone(); b.matrixAutoUpdate = false; b.matrixWorldAutoUpdate = false; return b; });
@@ -64,7 +77,7 @@ class Ator {
   /** Cabelo com volume, faixa e brinco: só o seu jogador tem. */
   private enf: Enfeites | null = null;
   readonly uni = { uCor: { value: PARTES.map(() => new THREE.Color('#fff')) }, uFriso: { value: new THREE.Color('#fff') }, uFaixa: { value: new THREE.Color('#fff') }, uCabelo: { value: new THREE.Color('#111') }, uNumero: { value: null as THREE.Texture | null }, uRosto: { value: null as THREE.Texture | null }, uLuva: { value: 0 }, uPunho: { value: 0 }, uFrente: { value: 0 }, uPenteado: { value: new THREE.Vector3() } };
-  private numero = document.createElement('canvas'); private rosto = document.createElement('canvas');
+  private numero = document.createElement('canvas'); private escrito = ''; private rosto: Rosto | null = null;
   /** O que está na tela, em rotações do mundo. */
   private mostra = new Corpo(); private velho = new Corpo(); private tipo = ''; private t = 9; private dura = 0.2;
   private fase = 0; private xz: [number, number] | null = null; private vel = 0; private posse = v3();
@@ -72,13 +85,14 @@ class Ator {
   visual: { v: Visual; numero: number; corNumero: string; a: Aparencia | null } | null = null;
 
   constructor(private pac: Pacote, private degrade: THREE.Texture, mat: (u: Ator['uni']) => THREE.Material, contorno: (u: Ator['uni']) => THREE.Material, private contornoCabelo: THREE.Material) {
-    this.numero.width = this.numero.height = 256; this.rosto.width = 1024; this.rosto.height = 512;
-    for (const [k, c] of [['uNumero', this.numero], ['uRosto', this.rosto]] as const) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (k === 'uRosto') t.wrapS = THREE.RepeatWrapping; this.uni[k].value = t; }
+    this.numero.width = this.numero.height = 256;
+    const t = new THREE.CanvasTexture(this.numero); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; this.uni.uNumero.value = t;
     this.malha = new THREE.SkinnedMesh(this.geo, mat(this.uni)); this.borda = new THREE.SkinnedMesh(this.geo, contorno(this.uni));
     for (const m of [this.malha, this.borda]) { m.frustumCulled = false; m.bindMode = THREE.DetachedBindMode; m.bind(this.esq, new THREE.Matrix4()); this.grupo.add(m); }
     this.malha.castShadow = true; this.malha.receiveShadow = true;
     this.grupo.visible = false;
   }
+  traco(sim: boolean): void { this.borda.visible = sim; }
   private enfeitar(): Enfeites {
     const enf = new Enfeites(this.degrade), contornoCabelo = this.contornoCabelo; this.grupo.add(enf.cabeca);
     enf.cabeca.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && !m.userData.borda && m.material instanceof THREE.MeshToonMaterial) { const b = new THREE.Mesh(m.geometry, contornoCabelo); b.userData.borda = true; b.frustumCulled = false; queueMicrotask(() => m.add(b)); } });
@@ -89,29 +103,39 @@ class Ator {
     this.visual = { v, numero, corNumero, a };
     const h = (numero * 7 + v.pele.charCodeAt(2) + v.cabelo.charCodeAt(3)) >>> 0;
     const ap: Aparencia = a ?? { corte: v.luva ? 'degrade' : LADO_NPC[h % LADO_NPC.length]!, cor: Math.max(0, CORES_CABELO.findIndex((c) => c[1] === (v.cabelo === '#1b1512' ? '#17110e' : v.cabelo))), barba: (['sem', 'rala', 'cheia', 'cavanhaque', 'sem'] as const)[h % 5]!, cabeca: 'nada', brinco: 'sem', camisa: 'fora', manga: v.luva ? 'comprida' : 'curta', companhia: 'ninguem', pulso: 'livre' };
-    const nv = this.pac.niveis[nivel]!, usa = new Set<ParteCorpo>(PARTES); usa.delete(ap.camisa === 'dentro' ? 'camisa' : 'camisaDentro');
+    const nv = this.pac.niveis[nivel]!;
     for (const [k, at] of Object.entries(nv.geo.attributes)) this.geo.setAttribute(k, at);
-    // O calção que a camisa solta esconde sai da malha: dois panos colados piscam.
-    const idx: number[] = [], y = nv.geo.attributes.position!, some = ap.camisa === 'dentro' ? 0.99 : 0.9;
-    for (const p of nv.partes) { if (!usa.has(p.nome)) continue; for (let k = p.i0; k < p.i0 + p.i; k += 3) { const [a, b, c] = [nv.i[k]!, nv.i[k + 1]!, nv.i[k + 2]!]; if (p.nome !== 'calcao' || Math.min(y.getY(a), y.getY(b), y.getY(c)) < some) idx.push(a, b, c); } }
-    this.geo.setIndex(new THREE.BufferAttribute(Uint16Array.from(idx), 1));
+    this.geo.setIndex(indices(nv, ap.camisa === 'dentro'));
     const cor = CORES_CABELO[ap.cor]![1], c = this.uni.uCor.value, por = (p: ParteCorpo, x: string) => c[PARTES.indexOf(p)]!.set(x);
     por('pele', ap.manga === 'comprida' ? v.camisa : v.pele); por('cabeca', v.pele); por('mao', v.luva ?? (ap.pulso === 'luvas' ? '#23262f' : v.pele)); por('camisa', v.camisa); por('camisaDentro', v.camisa); por('gola', corNumero); por('calcao', v.calcao); por('meia', v.meiao); por('chuteira', v.chuteira);
     por('sola', new THREE.Color(v.chuteira).getHSL({ h: 0, s: 0, l: 0 }).l > 0.6 ? '#2a2f3c' : '#f3f0e4');
     this.uni.uFriso.value.set(corNumero); this.uni.uFaixa.value.set(v.pele); this.uni.uCabelo.value.set(cor); this.uni.uLuva.value = v.luva ? 0.011 : ap.pulso === 'luvas' ? 0.003 : 0; this.uni.uPunho.value = (ap.manga === 'comprida' ? -1 : 1) * (ap.pulso === 'munhequeira' ? 2 : 1) * (ap.manga === 'comprida' || ap.pulso === 'munhequeira' ? 1 : 0);
     if (a) (this.enf ??= this.enfeitar()).vestir({ ...ap, barba: ap.barba === 'longa' ? 'longa' : 'sem', camisa: 'dentro', manga: 'curta', pulso: 'livre' }, v.camisa, v.pele, true); else this.enf?.vestir(null);
     this.uni.uPenteado.value.set(...(ap.cabeca === 'bandana' ? ([0, 0, 0] as const) : (a ? PENTEADO : VOLUME_NPC)[ap.corte] ?? PENTEADO[ap.corte] ?? ([0, 0, 0] as const)));
-    this.pintarNumero(numero, corNumero, v.camisa); this.pintarRosto(ap, v.pele, cor);
+    this.pintarNumero(numero, corNumero, v.camisa); this.porRosto(ap, v.pele, cor, nivel ? 0.5 : 1);
   }
   private pintarNumero(n: number, cor: string, fundo: string): void {
-    const x = this.numero.getContext('2d')!; x.clearRect(0, 0, 256, 256); x.font = "800 236px 'Barlow Condensed', 'Arial Narrow', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+    const chave = n + cor + fundo; if (chave === this.escrito) return; this.escrito = chave;
+    const x = this.numero.getContext('2d', { willReadFrequently: true })!; x.clearRect(0, 0, 256, 256); x.font = "800 236px 'Barlow Condensed', 'Arial Narrow', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
     x.strokeStyle = fundo; x.lineWidth = 10; x.fillStyle = cor; x.fillText(String(n), 128, 140); this.uni.uNumero.value!.needsUpdate = true;
   }
+  /** Pintar um rosto custa caro: cada um é feito uma vez e serve a todos que têm a mesma cara. */
+  private porRosto(a: Aparencia, pele: string, cabelo: string, escala: number): void {
+    const chave = [a.corte, a.barba, pele, cabelo, escala].join();
+    let r = ROSTOS.get(chave);
+    if (!r) {
+      const c = document.createElement('canvas'); c.width = 1024 * escala; c.height = 512 * escala; this.pintarRosto(c, escala, a, pele, cabelo);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.wrapS = THREE.RepeatWrapping;
+      ROSTOS.set(chave, (r = { t, usos: 0 }));
+    }
+    r.usos++; if (this.rosto) this.rosto.usos--; this.rosto = r; this.uni.uRosto.value = r.t;
+    for (const [k, q] of ROSTOS) { if (ROSTOS.size <= 24) break; if (!q.usos) { q.t.dispose(); ROSTOS.delete(k); } }
+  }
   /** Rosto, barba e linha do cabelo em volta da cabeça: o meio da imagem é o nariz. */
-  private pintarRosto(a: Aparencia, pele: string, cabelo: string): void {
-    const x = this.rosto.getContext('2d')!, W = 1024, H = 512, X = (g: number) => W / 2 + (g / 180) * (W / 2), Y = (y: number) => H * (0.5 - y / 0.36), tom = (c: string, l: number) => `#${COR.set(c).offsetHSL(0, 0, l).getHexString()}`;
-    x.clearRect(0, 0, W, H); x.lineCap = 'round'; x.lineJoin = 'round';
-    const forma = (cor: string, pts: [number, number][], alfa = 1, borrao = 0) => { x.save(); x.globalAlpha = alfa; if (borrao) x.filter = `blur(${borrao}px)`; x.fillStyle = cor; x.beginPath(); pts.forEach(([g, y], i) => (i ? x.lineTo(X(g), Y(y)) : x.moveTo(X(g), Y(y)))); x.closePath(); x.fill(); x.restore(); };
+  private pintarRosto(tela: HTMLCanvasElement, escala: number, a: Aparencia, pele: string, cabelo: string): void {
+    const x = tela.getContext('2d', { willReadFrequently: true })!, W = 1024, H = 512, X = (g: number) => W / 2 + (g / 180) * (W / 2), Y = (y: number) => H * (0.5 - y / 0.36), tom = (c: string, l: number) => `#${COR.set(c).offsetHSL(0, 0, l).getHexString()}`;
+    x.scale(escala, escala); x.lineCap = 'round'; x.lineJoin = 'round';
+    const forma = (cor: string, pts: [number, number][], alfa = 1, borrao = 0) => { x.save(); x.globalAlpha = alfa; if (borrao) x.filter = `blur(${borrao * escala}px)`; x.fillStyle = cor; x.beginPath(); pts.forEach(([g, y], i) => (i ? x.lineTo(X(g), Y(y)) : x.moveTo(X(g), Y(y)))); x.closePath(); x.fill(); x.restore(); };
     // Cabelo rente: entradas na testa, costeleta e nuca.
     if (a.corte !== 'careca') {
       const lado = (s: number): [number, number][] => [[s * 14, 0.082], [s * 34, 0.088], [s * 46, 0.066], [s * 56, 0.05], [s * 62, 0.012], [s * 70, -0.03], [s * 78, -0.024], [s * 84, 0.022], [s * 108, 0.03], [s * 118, -0.03], [s * 135, -0.075], [s * 200, -0.082]];
@@ -144,7 +168,6 @@ class Ator {
       // Sombra do lado e da aba do nariz.
       forma(tom(pele, -0.1), [[s * 4, 0.03], [s * 9, 0.02], [s * 10, -0.03], [s * 6, -0.03]], 0.4, 5); forma(tom(pele, -0.2), [[s * 3, -0.049], [s * 8, -0.046], [s * 8, -0.052], [s * 3, -0.054]], 0.8, 1.5);
     }
-    this.uni.uRosto.value!.needsUpdate = true;
   }
 
   passo(dt: number): void { this.t += dt; this.dt = dt; }
@@ -297,6 +320,10 @@ function contorno(corpo: Ator['uni'] | null): THREE.Material {
 export class ElencoNovo {
   readonly grupo = new THREE.Group();
   private atores: Ator[]; private degrade = rampa(); private linhaCabelo = contorno(null);
+  /** Quanto tirar de detalhe em aparelho que engasga: 0 a 2. Vale no próximo `vestir`. */
+  economia = 0;
+  /** Sem o traço em volta: só para máquina de teste sem placa de vídeo. */
+  semTraco = false;
   constructor(private pac: Pacote, readonly max: number) { this.atores = new Array<Ator>(max); }
   private ator(i: number): Ator { let a = this.atores[i]; if (!a) { a = this.atores[i] = new Ator(this.pac, this.degrade, (u) => material(this.degrade, u), contorno, this.linhaCabelo); this.grupo.add(a.grupo); } return a; }
   passo(dt: number): void { for (const a of this.atores) a?.passo(dt); }
@@ -305,7 +332,7 @@ export class ElencoNovo {
   /** Onde o corpo está, em relação à bola, `t` segundos antes do contato (negativo). */
   corpoNoChute(t: number): { x: number; z: number } { ler(this.pac.clipes.get('chute')!, this.pac.clipes.get('chute')!.contato + t * 60, false, false, Cx); return { x: Cx.raiz.x, z: Cx.raiz.z }; }
   cortar(): void { for (const a of this.atores) a?.cortar(); }
-  vestir(i: number, v: Visual, numero: number, corNumero: string, enfeite: Aparencia | null = null): void { this.ator(i).vestir(v, numero, corNumero, enfeite, i === 0 ? 0 : i < 3 ? 1 : 2); }
+  vestir(i: number, v: Visual, numero: number, corNumero: string, enfeite: Aparencia | null = null): void { this.ator(i).vestir(v, numero, corNumero, enfeite, Math.min(2, (i === 0 ? 0 : i < 3 ? 1 : 2) + this.economia)); this.ator(i).traco(!this.semTraco); }
   trocar(para: number, de: number): void { const o = this.ator(de).visual; if (o) this.vestir(para, o.v, o.numero, o.corNumero, o.a); }
   esconder(i: number): void { this.atores[i]?.esconder(); }
   desenhar(i: number, p: Pose, numeroNasCostas = true): void { this.ator(i).desenhar(p, numeroNasCostas); }
