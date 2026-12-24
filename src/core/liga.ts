@@ -7,7 +7,9 @@ export const DIVISOES: readonly Divisao[] = ['A', 'B', 'C'];
 export const RODADAS = 19;
 /** Quantos sobem e quantos caem entre uma divisão e a outra. */
 export const VAGAS = 4;
-export const sobeEm = (div: Divisao, pos: number) => div !== 'A' && pos <= VAGAS;
+/** Na Série B, dois sobem direto e quatro disputam as outras duas vagas nos playoffs. */
+export const sobeEm = (div: Divisao, pos: number) => (div === 'B' ? pos <= 2 : div === 'C' && pos <= VAGAS);
+export const playoffEm = (div: Divisao, pos: number) => div === 'B' && pos >= 3 && pos <= 6;
 export const caiEm = (div: Divisao, pos: number, total: number) => div !== 'C' && pos > total - VAGAS;
 
 export interface Clube {
@@ -62,10 +64,10 @@ export function simularJogo(a: Clube, b: Clube, rng: Rng): [number, number] {
   return [ga, gb];
 }
 
-/** Sobem quatro, caem quatro; forças oscilam e a tabela zera. */
-export function virarTemporada(cs: Clube[], rng: Rng): { sobem: string[]; caem: string[]; campeoes: Record<Divisao, string> } {
+/** Sobem quatro, caem quatro; forças oscilam e a tabela zera. `playoffs` são os dois que subiram no mata-mata da B. */
+export function virarTemporada(cs: Clube[], rng: Rng, playoffs: readonly string[]): { sobem: string[]; caem: string[]; campeoes: Record<Divisao, string> } {
   const t = { A: classificar(cs, 'A'), B: classificar(cs, 'B'), C: classificar(cs, 'C') };
-  const sobem = [...t.B.slice(0, VAGAS), ...t.C.slice(0, VAGAS)], caem = [...t.A.slice(-VAGAS), ...t.B.slice(-VAGAS)];
+  const sobem = [...t.B.filter((c, i) => sobeEm('B', i + 1) || playoffs.includes(c.id)), ...t.C.slice(0, VAGAS)], caem = [...t.A.slice(-VAGAS), ...t.B.slice(-VAGAS)];
   const campeoes = { A: t.A[0]!.id, B: t.B[0]!.id, C: t.C[0]!.id };
   for (const c of sobem) { c.div = c.div === 'B' ? 'A' : 'B'; c.forca += 5; }
   for (const c of caem) { c.div = c.div === 'A' ? 'B' : 'C'; c.forca -= 3; }

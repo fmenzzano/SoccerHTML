@@ -191,7 +191,7 @@ Cada etapa é um PR publicado, para você jogar antes da próxima.
 |---|---|---|
 | **1. Partida justa (feita)** | Nota, craque, Momento, contra-ataque, posição, estrela, campinho ligado ao lance, chance perdida, tutorial, relação com o elenco, camisa 10, capitão, rebote, chuteiras por faixa, situações de jogo | Metas da seção 3 batidas pelos robôs; nota 10 rara e explicada na tela |
 | **2. Vida do atleta (feita)** | Tela do atleta, semana, relações, energia e banco, economia, casa e carro, sala de troféus com as primeiras conquistas | Robô quebrado consegue se recuperar; robô bom chega à abundância |
-| **3. Brasil real (clubes e divisões feitos)** | Clubes reais, Séries A, B e C, Copa do Brasil, pré-jogo com tabela, conversão do save | 20 temporadas simuladas sem tabela ou vaga errada |
+| **3. Brasil real (feita)** | Clubes reais, Séries A, B e C, Copa do Brasil, pré-jogo com tabela, conversão do save | 20 temporadas simuladas sem tabela ou vaga errada |
 | **4. América e Mundial** | Libertadores e Mundial, com campeões europeus simulados | Vagas conferidas com a regra real |
 | **5. Europa** | Seis países, Champions, escolha do país no início | Transferência nos dois sentidos |
 | **6. Seleção** | Convocação, Copa América, Copa do Mundo | Força das seleções gera campeões plausíveis |
@@ -247,7 +247,7 @@ Ponto a vigiar: quem aceita toda proposta chega à Série A logo no primeiro ou 
 | Dinheiro no fim do 5º ano, já com casa e carro | R$ 76 mil | R$ 129 mil | R$ 189 mil |
 | Conquistas em 5 anos, de 81 | 39 | 44 | 46 |
 
-Um atleta sem dinheiro, exausto e brigado com todos volta a ser titular em até 12 jogos sem gastar nada (teste automático). Ponto a vigiar: as conquistas saem rápido nos primeiros anos.
+Um atleta sem dinheiro, exausto e brigado com todos volta a ser titular em até 15 jogos sem gastar nada (teste automático). Ponto a vigiar: as conquistas saem rápido nos primeiros anos.
 
 ## 12. Experiência: o que o autor pediu e como ficou
 
@@ -255,7 +255,17 @@ Pós-jogo em dois passos curtos, com barras animadas; Perfil com overall e anel 
 
 **Pedido para depois: jogadores reais nos elencos** (por exemplo, Neymar no Santos). Nome e imagem de atleta têm dono: antes de publicar, decidir entre licença, apelidos inventados ou uso só pessoal.
 
+## 13. Etapa 3: Copa do Brasil e playoffs, como ficou
+
+- **Copa:** antes das rodadas 3, 6, 9, 12, 15 e 18. Fica em Tabela, aba Copa, com o seu caminho e todos os confrontos. Passar de fase paga bicho, de R$ 400 a R$ 40 mil.
+- **Pênaltis:** marcador das cobranças, narração e a sua cobrança na cena 3D.
+- **Playoffs:** dois jogos depois da rodada 19, com o que falta para subir escrito antes da volta.
+- **Falta desta etapa:** vagas na Libertadores, que chegam junto com ela na Etapa 4.
+
+Robôs (10 carreiras de 5 temporadas por nível: iniciante, médio e experiente): 21 a 22 jogos por ano; 1,1, 2,1 e 1,8 fases da Copa vencidas por ano; 0, 4 e 1 taças em 50 anos; acesso em 8 de 14, 8 de 9 e 6 de 6 playoffs. São poucos casos: servem para achar exagero, não para medir com precisão.
+
 ## Fontes
+- Copa do Brasil 2027: [Super Rádio Tupi](https://www.tupi.fm/?p=2579563), [Tribuna de Jundiaí](https://tribunadejundiai.com.br/mais/esportes/copa-do-brasil-2027-veja-os-jogos-da-primeira-fase/). Playoffs da Série B: [CBF](https://www.cbf.com.br/futebol-brasileiro/noticias/competicoes-ranking/a/brasileirao-serie-b-comeca-com-novo-formato), [Diário do Nordeste](https://diariodonordeste.verdesmares.com.br/opiniao/colunistas/alexandre-mota/fortaleza-vai-ter-vantagem-no-mata-mata-contra-o-criciuma-pelo-acesso-a-serie-a-veja-1.3805985)
 - Série A 2027: [GCMais](https://gcmais.com.br/noticias/2026/12/03/saiba-quem-sao-os-20-times-que-vao-disputar-a-elite-do-brasileirao), [Canal GOAT](https://canalgoat.com.br/noticias/brasileirao-serie-b/serie-a-2027-fecha-o-quarteto-de-promovidos-novorizontino-juventude-vila-nova-e-fortaleza.html)
 - Série B 2027: [CNN Brasil](https://www.cnnbrasil.com.br/esportes/brasileirao/veja-os-participantes-da-serie-b-do-campeonato-brasileiro-de-2027/). Série C: [Correio](https://www.correio24horas.com.br/esportes/com-rebaixados-e-promovidos-serie-c-2027-define-todos-os-24-participantes-veja-lista-1126)
 - Libertadores: [ABCD Jornal](https://abcdjornal.com.br/esporte/noticia/2026/12/03/libertadores-2027-tem-8-vagas-para-times-brasileiros-confira-os-classificados/), [Olympics](https://www.olympics.com/pt/noticias/copa-libertadores-2027-times-classificados)

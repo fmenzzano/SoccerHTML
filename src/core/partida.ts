@@ -15,6 +15,7 @@ export type Peso = 'comum' | 'importante' | 'decisivo';
 interface Chance { min: number; tipo: TipoChance; seed: number; /** Depois de dois erros seguidos a próxima vem mais limpa. */ alivio: boolean }
 export interface Linha { min: number; quem: 'nos' | 'eles' | 'neutro' | 'eu'; texto: number; tipo: TipoLinha; gol?: boolean }
 export type TipoLinha = 'inicio' | 'posse' | 'ataque' | 'perigo' | 'defesa' | 'golDeles' | 'golNosso' | 'intervalo' | 'fim' | 'chance' | 'meuGol' | 'minhaAssist' | 'errei' | 'bomPasse' | 'bomDrible' | 'quase'
+  | 'penaltis' | 'penNosso' | 'penNossoNao' | 'penDeles' | 'penDelesNao' | 'penMinha' | 'penMeu' | 'penMeuNao'
   | 'banco' | 'entrou' | 'golSobra' | 'contra' | 'golContra' | 'grito' | 'impedido';
 
 export interface Numeros { gols: number; assist: number; chutes: number; /** Chutes que o goleiro ou a trave salvaram. */ quase: number; passes: number; passesCertos: number; dribles: number; driblesCertos: number; /** Gols de falta e de pênalti. */ faltas: number; penaltis: number }
@@ -36,7 +37,11 @@ export interface Entrada {
   torcida: number;
   /** Minuto em que você entra; 0 para titular. */
   entra: number;
+  /** Mata-mata em jogo único: empate vai para os pênaltis. */
+  mata?: boolean;
 }
+/** Disputa de pênaltis, cobrança a cobrança. */
+export interface Disputa { comeca: 'nos' | 'eles'; nos: boolean[]; eles: boolean[] }
 export interface Partida extends Entrada {
   min: number;
   nos: number; eles: number;
@@ -59,6 +64,7 @@ export interface Partida extends Entrada {
   /** Índice da chance em jogo, se houver. */
   aberta: number | null;
   fim: boolean;
+  disputa?: Disputa;
 }
 
 const lim = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -109,6 +115,7 @@ export function riscos(p: Partida): { nosso: number; deles: number } {
 /** Anda um minuto. Se abrir uma chance, `aberta` fica preenchida e o relógio espera. */
 export function avancar(p0: Partida): Partida {
   if (p0.fim || p0.aberta !== null) return p0;
+  if (p0.disputa) return cobrar(p0);
   const p: Partida = { ...p0, min: p0.min + 1, linhas: p0.linhas };
   const rng = new Rng(derivar(p.seed, 1000 + p.min));
   const linha = (quem: Linha['quem'], tipo: TipoLinha, gol = false) => { p.linhas = [...p.linhas, { min: p.min, quem, tipo, texto: rng.inteiro(0, 99), ...(gol ? { gol } : {}) }]; };
@@ -144,19 +151,52 @@ export function avancar(p0: Partida): Partida {
 }
 function sofrer(p: Partida): void { p.eles++; p.bola = -0.95; p.momento = lim(p.momento - 8, -100, 100); }
 function fechar(p: Partida, linha: (q: Linha['quem'], t: TipoLinha) => void): Partida {
-  if (p.min >= 90) { p.fim = true; linha('neutro', 'fim'); }
+  if (p.min < 90) return p;
+  if (p.mata && p.nos === p.eles) { p.disputa = { comeca: p.seed % 2 ? 'nos' : 'eles', nos: [], eles: [] }; linha('neutro', 'penaltis'); } else { p.fim = true; linha('neutro', 'fim'); }
   return p;
+}
+
+/** Você bate a terceira: nunca está decidido antes dela. */
+const MINHA = 2;
+const convertidos = (l: readonly boolean[]) => l.filter(Boolean).length;
+export const placarPenaltis = (d: Disputa): [number, number] => [convertidos(d.nos), convertidos(d.eles)];
+export function decidida(d: Disputa): boolean {
+  const [n, e] = placarPenaltis(d), rn = 5 - d.nos.length, re = 5 - d.eles.length;
+  return rn <= 0 && re <= 0 ? rn === re && n !== e : n > e + Math.max(0, re) || e > n + Math.max(0, rn);
+}
+export const passou = (p: Partida) => p.nos > p.eles || (p.nos === p.eles && !!p.disputa && placarPenaltis(p.disputa)[0] > placarPenaltis(p.disputa)[1]);
+/** De quem é a próxima cobrança. */
+const vezDe = (d: Disputa) => ((d.nos.length + d.eles.length) % 2 === 0 ? d.comeca : d.comeca === 'nos' ? 'eles' : 'nos');
+function anotar(p: Partida, quem: 'nos' | 'eles', gol: boolean, tipo: TipoLinha, texto: number): Partida {
+  const d = { ...p.disputa!, [quem]: [...p.disputa![quem], gol] };
+  p.disputa = d;
+  p.linhas = [...p.linhas, { min: 90, quem: tipo.startsWith('penMeu') ? 'eu' : quem, tipo, texto, ...(gol && quem === 'nos' ? { gol } : {}) }];
+  if (decidida(d)) { p.fim = true; p.linhas = [...p.linhas, { min: 90, quem: 'neutro', tipo: 'fim', texto }]; }
+  return p;
+}
+function cobrar(p0: Partida): Partida {
+  const p = { ...p0 }, d = p.disputa!, n = d.nos.length + d.eles.length, rng = new Rng(derivar(p.seed, 2000 + n)), texto = rng.inteiro(0, 99), vez = vezDe(d);
+  if (vez === 'nos' && d.nos.length === MINHA) {
+    p.chances = [...p.chances, { min: 90, tipo: 'penalti', seed: derivar(p.seed, 100 + p.chances.length), alivio: false }];
+    p.aberta = p.chances.length - 1;
+    p.linhas = [...p.linhas, { min: 90, quem: 'eu', tipo: 'penMinha', texto }];
+    return p;
+  }
+  const f = (p.forcaNossa - p.forcaDeles) * 0.004, gol = rng.next() < lim(0.74 + (vez === 'nos' ? f : -f), 0.6, 0.86);
+  return anotar(p, vez, gol, vez === 'nos' ? (gol ? 'penNosso' : 'penNossoNao') : gol ? 'penDeles' : 'penDelesNao', texto);
 }
 
 /** Uma vez por jogo, o capitão chama a responsabilidade. */
 export function gritar(p: Partida): Partida {
-  if (!p.capitao || p.gritou || p.min < p.entra || p.fim || p.aberta !== null) return p;
+  if (!p.capitao || p.gritou || p.min < p.entra || p.fim || p.disputa || p.aberta !== null) return p;
   return { ...p, gritou: true, momento: lim(p.momento + 35, -100, 100), linhas: [...p.linhas, { min: p.min, quem: 'eu', tipo: 'grito', texto: p.min }] };
 }
 
 /** Aplica as etapas do lance ao estado de antes dele. Reaplicar com mais etapas substitui. */
 export function aplicarLance(antes: Partida, etapas: readonly Etapa[]): Partida {
   const p: Partida = { ...antes, eu: { ...antes.eu }, linhas: [...antes.linhas], aberta: null };
+  // Cobrança da disputa decide a vaga, mas não conta como gol do jogo.
+  if (p.disputa) { const gol = etapas.some((e) => e.tipo === 'chute' && e.gol); return anotar(p, 'nos', gol, gol ? 'penMeu' : 'penMeuNao', p.seed % 97); }
   const rng = new Rng(derivar(p.seed, 5000 + p.min));
   const linha = (tipo: TipoLinha, gol = false) => p.linhas.push({ min: p.min, quem: 'eu', tipo, texto: rng.inteiro(0, 99), ...(gol ? { gol } : {}) });
   const tipo = antes.aberta === null ? null : antes.chances[antes.aberta]?.tipo;

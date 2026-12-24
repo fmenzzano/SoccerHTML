@@ -1,5 +1,6 @@
 import type { Noticia } from '../core/carreira';
 import { artigo } from './clubes';
+import { FASES } from '../core/copa';
 import type { TipoLinha } from '../core/partida';
 
 /** {eu} jogador, {nos} e {eles} clubes, {colega} e {rival} goleadores de cada lado. */
@@ -26,6 +27,14 @@ const LINHAS: Record<TipoLinha, string[]> = {
   golSobra: ['GOL! {eu} chutou, o goleiro soltou e {colega} guardou!', 'GOL! Na sobra do chute de {eu}, {colega} empurra!'],
   contra: ['{eles} sai em velocidade, mas a zaga chega.', 'Contra-ataque de {eles}! O goleiro salva.', '{rival} carrega sozinho e chuta para fora. Ufa!'],
   golContra: ['Gol de {eles}. Bola perdida, contra-ataque, {rival} não perdoa.', 'Gol de {eles}! Pegou a defesa aberta depois do erro.'],
+  penaltis: ['Empate no tempo normal. A vaga vai para os pênaltis!'],
+  penNosso: ['{nome} bate firme. Gol!', '{nome} desloca o goleiro e marca.', 'No canto! {nome} converte.'],
+  penNossoNao: ['{nome} para no goleiro!', '{nome} manda por cima. Que pena!', 'Na trave de {nome}!'],
+  penDeles: ['{nome} converte para {eles}.', '{nome} bate no meio e marca.'],
+  penDelesNao: ['Defendeu! {nome} para no nosso goleiro!', '{nome} isola! A torcida explode!'],
+  penMinha: ['Agora é você, {eu}. Só o goleiro na frente.'],
+  penMeu: ['{eu} converte com categoria!', 'Gol de {eu}! Nervos de aço!'],
+  penMeuNao: ['{eu} perde a cobrança.', 'O goleiro pega o pênalti de {eu}.'],
   grito: ['{eu} junta o time e pede raça! A torcida vem junto.'],
 };
 export function textoLinha(tipo: TipoLinha, n: number, v: Record<string, string>): string {
@@ -55,6 +64,11 @@ export function textoNoticia(n: Noticia, nome: string, clube: string, outro: str
     case 'pediu': return { titulo: `${nome} quer novos ares`, texto: `Pedido enviado para ${artigo(outro)} ${outro}. A resposta vem depois do próximo jogo.` };
     case 'pediuNao': return { titulo: 'Porta fechada, por enquanto', texto: `${artigo(outro).toUpperCase()} ${outro} preferiu outro nome. Boa fase ajuda no próximo pedido.` };
     case 'pediuSim': return { titulo: `${artigo(outro).toUpperCase()} ${outro} aceitou!`, texto: 'A proposta está na Jornada, esperando sua resposta.' };
+    case 'copaPassou': return { titulo: `${artigo(clube).toUpperCase()} ${clube} avança na Copa!`, texto: `${artigo(outro).toUpperCase()} ${outro} ficou pelo caminho. Próxima parada: ${(FASES[(n.n ?? 0) + 1] ?? '').toLowerCase()}.` };
+    case 'copaCaiu': return { titulo: 'Fim da linha na Copa do Brasil', texto: `${artigo(outro).toUpperCase()} ${outro} levou a vaga. Agora é foco no campeonato.` };
+    case 'copaCampeao': return { titulo: `${artigo(clube).toUpperCase()} ${clube} é campeão da Copa do Brasil!`, texto: `${nome} ergue a taça diante d${artigo(outro)} ${outro}. O país para e olha.` };
+    case 'playoff': return { titulo: 'Vai ter playoff!', texto: `O ${n.n}º lugar vale dois jogos pelo acesso à Série A.` };
+    case 'playoffIda': return { titulo: 'Falta um jogo para a Série A', texto: `A volta ${contra} decide quem sobe.` };
     case 'transferencia': return { titulo: `${nome} é d${artigo(clube)} ${clube}!`, texto: 'Camisa nova, cobrança maior. A estreia é na próxima rodada.' };
     case 'temporada': return { titulo: 'Começa uma nova temporada', texto: `${artigo(clube).toUpperCase()} ${clube} terminou a última em ${n.n}º lugar. Tudo zerado.` };
     case 'treino': return { titulo: 'Treino extra até o sol cair', texto: `${nome} ficou depois da hora e ganhou ${n.n} de experiência.` };

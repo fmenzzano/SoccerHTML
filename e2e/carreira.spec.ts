@@ -172,6 +172,44 @@ test('jornada: passos, pedido a um clube e recusa de proposta', async ({ page })
   expect(erros).toEqual([]);
 });
 
+test('Copa do Brasil: empate, disputa de pênaltis com a cobrança jogada e vaga decidida', async ({ page, context }) => {
+  test.setTimeout(120_000);
+  const erros = vigiar(page), cdp = await context.newCDPSession(page), vp = page.viewportSize()!, semVazar = async () => expect(await page.evaluate(`document.querySelector('.casa main').scrollWidth - document.querySelector('.casa main').clientWidth`)).toBe(0);
+  await criar(page);
+  await page.getByRole('button', { name: 'Escolher um clube' }).click();
+  await page.locator('.linha-clube').first().click();
+  await page.getByRole('button', { name: 'Assinar contrato' }).click();
+  await page.locator('nav').getByRole('button', { name: 'Tabela' }).click();
+  await page.getByRole('button', { name: 'Copa', exact: true }).click();
+  await expect(page.getByText('daqui a 2 rodadas')).toBeVisible(); await expect(page.locator('.chaves').last().locator('li')).toHaveCount(32);
+  await semVazar();
+  await page.evaluate(`(() => { const { loja } = window.__jogo; const c = loja.useLoja.getState().salvo.carreira; loja.salvar({ carreira: { ...c, rodada: 2 } }); })()`);
+  await page.locator('nav').getByRole('button', { name: 'Início' }).click();
+  await page.getByRole('button', { name: 'Próximo jogo' }).click();
+  await expect(page.getByText('Copa do Brasil, primeira fase')).toBeVisible(); await expect(page.getByText('Empate leva para os pênaltis')).toBeVisible();
+  await page.getByRole('button', { name: 'Jogar', exact: true }).click();
+  // Leva ao minuto final empatado; se sair gol no último minuto, volta e tenta com outra semente.
+  await page.evaluate(`(() => { const { loja, carreira } = window.__jogo; for (let s = 1; s < 50; s++) { const c = loja.useLoja.getState().salvo.carreira; loja.salvar({ carreira: { ...c, partida: { ...c.partida, seed: c.partida.seed + s, aberta: null, contra: false, fim: false, disputa: undefined, min: 89, prox: 99, nos: 1, eles: 1 } } }); carreira.minuto(); if (loja.useLoja.getState().salvo.carreira.partida.disputa) return; } })()`);
+  await expect(page.locator('.penaltis')).toBeVisible();
+  await page.evaluate(`(() => { const { loja, carreira } = window.__jogo; for (;;) { const p = loja.useLoja.getState().salvo.carreira.partida; if (p.fim || p.aberta !== null) return; carreira.minuto(); } })()`);
+  await page.waitForFunction(`window.__jogo.loja.useLoja.getState().tela === 'jogo'`);
+  await fase(page, 'mira');
+  expect(await J(page, 's.sit.tipo')).toBe('penalti'); expect(await J(page, 'c.partida.disputa.nos.length')).toBe(2);
+  const q = await J(page, 'palco.telaDe(2.4, 0.8, 0)');
+  await arrastar(page, cdp, { x: q.x / vp.width, y: q.y / vp.height }, 200);
+  expect(await J(page, 'c.partida.disputa.nos.length')).toBe(3); expect(await J(page, 'c.partida.eu.gols')).toBe(0);
+  await expect.poll(async () => { await page.evaluate(`(() => { const { palco, loja } = window.__jogo; const s = loja.useLoja.getState(); if (['festa', 'replay'].includes(palco.faseAtual)) palco.encerrar(); else if (palco.faseAtual === 'fim' && s.tela === 'jogo') loja.proximo(); })()`); return J(page, 's.tela'); }, { timeout: 40_000 }).toBe('partida');
+  await page.getByRole('button', { name: 'Ver resultado' }).click({ timeout: 40_000 });
+  const passou = await J(page, 'c.posJogo.passou');
+  await expect(page.getByRole('heading', { name: passou ? 'Classificados!' : 'Eliminados' })).toBeVisible(); await expect(page.getByText('Nos pênaltis:')).toBeVisible();
+  while (await J(page, 's.tela') === 'posjogo') await page.getByRole('button', { name: 'Continuar' }).click();
+  expect(await J(page, 'c.rodada')).toBe(2); expect(await J(page, 'c.copa.fase')).toBe(1);
+  await page.locator('nav').getByRole('button', { name: 'Tabela' }).click();
+  await page.getByRole('button', { name: 'Copa', exact: true }).click();
+  await semVazar();
+  expect(erros).toEqual([]);
+});
+
 test('nova carreira pede confirmação e só troca ao assinar', async ({ page }) => {
   const erros = vigiar(page);
   await criar(page);

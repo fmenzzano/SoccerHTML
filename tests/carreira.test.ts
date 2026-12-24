@@ -54,9 +54,12 @@ describe('carreira', () => {
   });
   it('temporada inteira fecha tabela, divisões e histórico', () => {
     let c = nova();
-    for (let i = 0; i < RODADAS; i++) {
+    while (c.ano === 1) {
+      const { comp } = K.proximoJogo(c), r = c.rodada;
       c = jogar(c);
-      if (i < RODADAS - 1) expect(c.clubes.every((x) => x.j === i + 1)).toBe(true);
+      if (c.ano > 1) break;
+      expect(c.rodada).toBe(comp === 'liga' ? r + 1 : r);
+      expect(c.clubes.every((x) => x.j === c.rodada)).toBe(true);
     }
     expect(c.ano).toBe(2); expect(c.idade).toBe(17); expect(c.historico).toHaveLength(1); expect(c.fimTemporada).not.toBeNull();
     for (const d of ['A', 'B', 'C'] as const) expect(classificar(c.clubes, d)).toHaveLength(d === 'C' ? 24 : 20);
@@ -133,11 +136,11 @@ describe('vida do atleta', () => {
     expect(V.questaoDaSemana(c, 'evento')).toEqual(V.questaoDaSemana(c, 'evento'));
     expect(V.questaoDaSemana(c, 'evento').ordem.toSorted()).toEqual([0, 1, 2]);
     // A certa cai em todas as posições, sem as três atividades andarem juntas.
-    const lugar = (a: 'tecnico' | 'churrasco' | 'evento', r: number) => V.questaoDaSemana({ ...c, rodada: r }, a).ordem.indexOf(0), n = [0, 0, 0];
+    const lugar = (a: 'tecnico' | 'churrasco' | 'evento', r: number) => V.questaoDaSemana({ ...c, marcas: { jogos: r } }, a).ordem.indexOf(0), n = [0, 0, 0];
     let juntas = 0;
     for (let r = 0; r < 600; r++) { n[lugar('evento', r)]!++; if (lugar('evento', r) === lugar('tecnico', r) && lugar('tecnico', r) === lugar('churrasco', r)) juntas++; }
     expect(Math.min(...n)).toBeGreaterThan(150); expect(juntas).toBeLessThan(110);
-    const vistas = new Set(Array.from({ length: PERGUNTAS.evento.length }, (_, r) => V.questaoDaSemana({ ...c, rodada: r }, 'evento').pergunta.fala));
+    const vistas = new Set(Array.from({ length: PERGUNTAS.evento.length }, (_, r) => V.questaoDaSemana({ ...c, marcas: { jogos: r } }, 'evento').pergunta.fala));
     expect(vistas.size).toBe(PERGUNTAS.evento.length);
     for (const q of Object.values(PERGUNTAS).flat()) expect(new Set(q.opcoes).size).toBe(3);
   });
@@ -177,8 +180,8 @@ describe('vida do atleta', () => {
   it('quebrado e exausto se recupera sem gastar nada', () => {
     for (let s = 0; s < 10; s++) {
       let c: K.Carreira = { ...nova(0, s), dinheiro: 0, energia: 5, moral: 8, elenco: 10, torcida: 0 };
-      for (let i = 0; i < 12; i++) { c = V.responder(c, 'tecnico', i % 3 ? 0 : 1); c = { ...jogar(c, i % 2 === 0), propostas: [] }; }
-      expect(V.banco(c, true)).toBeNull(); expect(V.energiaNoJogo(c, false)).toBeGreaterThan(50); expect(c.dinheiro).toBeGreaterThan(2000);
+      for (let i = 0; i < 15; i++) { c = V.responder(c, 'tecnico', i % 3 ? 0 : 1); c = { ...jogar(c, i % 2 === 0), propostas: [] }; }
+      expect(V.banco(c, true)).toBeNull(); expect(V.energiaNoJogo(c, false)).toBeGreaterThan(V.VIDA.bancoEnergia); expect(c.dinheiro).toBeGreaterThan(2000);
     }
   });
   it('conta sem dinheiro não deixa saldo negativo nem trava', () => {

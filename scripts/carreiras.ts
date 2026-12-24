@@ -51,6 +51,7 @@ const SO = process.argv[4];
 for (const robo of (['iniciante', 'medio', 'experiente'] as const).filter((r) => !SO || r === SO)) {
   for (const k of Object.keys(conta)) delete conta[k];
   const linhas = Array.from({ length: TEMP }, () => ({ m: 0, g: 0, a: 0, j: 0, din: 0, div: 0, nota: 0, sal: 0 }));
+  let copas = 0, fases = 0, playoffs = 0, subiuPlay = 0, pen = 0, jogosAno = 0;
   let v = 0, e = 0, d = 0, tit = 0, nch = 0, reservas = 0, energias = 0;
   const fim = { conq: 0, casa: 0, carro: 0, tor: 0, patro: 0 };
   for (let i = 0; i < N; i++) {
@@ -78,11 +79,16 @@ for (const robo of (['iniciante', 'medio', 'experiente'] as const).filter((r) =>
           if (p.aberta !== null) { nch++; const a = emCampo(c, p.energia); p = aplicarLance(p, jogarChance(situacaoDaChance(p, a.velocidade), a, robo, rng)); }
         }
         if (p.nos > p.eles) v++; else if (p.nos === p.eles) e++; else d++;
+        if (p.disputa) pen++;
+        jogosAno++;
         c = encerrarPartida({ ...c, partida: p });
+        if (c.fimTemporada?.playoff && c.posJogo?.comp === 'playoff') { playoffs++; if (c.fimTemporada.subiu) subiuPlay++; }
+        if (c.posJogo?.comp === 'copa' && c.posJogo.passou) fases++;
       }
       const h = c.historico[t]!, l = linhas[t]!;
       l.m += media(c.ficha); l.g += h.gols / h.jogos; l.a += h.assist / h.jogos; l.j++; l.din += c.dinheiro; l.div += meuClube(c).div === 'A' ? 1 : 0; l.nota += h.media; l.sal += c.salario;
       if (h.titulo) tit++;
+      if (h.copa) copas++;
     }
     fim.conq += c.conquistas.length / N; fim.casa += c.casa / N; fim.carro += c.carro / N; fim.tor += c.torcida / N; fim.patro += (c.marcas.patrocinios ?? 0) / N;
   }
@@ -90,6 +96,7 @@ for (const robo of (['iniciante', 'medio', 'experiente'] as const).filter((r) =>
   console.log(`\n== ${robo}: V ${(v / J * 100).toFixed(0)}% E ${(e / J * 100).toFixed(0)}% D ${(d / J * 100).toFixed(0)}% | títulos/carreira ${(tit / N).toFixed(1)} | lances/jogo ${(nch / J).toFixed(1)}`);
   console.log(Object.entries(conta).map(([k, [a, b]]) => `${k} ${(a / b * 100).toFixed(0)}%`).join(' · '));
   console.log(`banco ${(reservas / J * 100).toFixed(1)}% | energia no apito ${(energias / J).toFixed(0)} | no fim: ${Object.entries(fim).map(([k, x]) => `${k} ${x.toFixed(1)}`).join(', ')}`);
+  console.log(`copa: ${(fases / N / TEMP).toFixed(1)} fases por ano, ${copas} taças em ${N * TEMP} anos | ${pen} disputas de pênaltis | playoffs ${playoffs}, subiu em ${subiuPlay} | ${(jogosAno / N / TEMP).toFixed(1)} jogos por ano`);
   console.log('temp média gols/j assist/j nota  caixa  salário  %SérieA');
   linhas.forEach((l, i) => { if (l.j && [0, 1, 2, 4, 6, 8, 10, 11].includes(i)) console.log(String(i + 1).padStart(3), (l.m / l.j).toFixed(0).padStart(5), (l.g / l.j).toFixed(2).padStart(6), (l.a / l.j).toFixed(2).padStart(7), (l.nota / l.j).toFixed(1).padStart(6), (l.din / l.j).toFixed(0).padStart(9), (l.sal / l.j).toFixed(0).padStart(7), (l.div / l.j * 100).toFixed(0).padStart(5)); });
 }

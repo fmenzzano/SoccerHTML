@@ -168,7 +168,8 @@ export function minuto(): void {
   const a = c.partida, p = avancar(a);
   const u = p.linhas.length > a.linhas.length ? p.linhas[p.linhas.length - 1]! : null;
   if (u?.tipo === 'golNosso') som.gol(); else if (u?.tipo === 'golDeles' || u?.tipo === 'golContra') som.uuh(); else if (u?.tipo === 'perigo') som.uuh();
-  else if (u?.tipo === 'intervalo' || u?.tipo === 'fim') som.apito(); else if (u?.tipo === 'chance') som.ponto(4);
+  else if (u?.tipo === 'penNosso' || u?.tipo === 'penDelesNao') som.ponto(4); else if (u?.tipo === 'penDeles' || u?.tipo === 'penNossoNao') som.uuh();
+  else if (u?.tipo === 'penaltis' || u?.tipo === 'intervalo' || u?.tipo === 'fim') som.apito(); else if (u?.tipo === 'chance' || u?.tipo === 'penMinha') som.ponto(4);
   gravar({ ...c, partida: p });
 }
 

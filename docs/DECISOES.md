@@ -60,3 +60,11 @@
 - **Atividade da semana é uma pergunta.** A resposta certa aparece sempre depois, para quem errou aprender. Só fatos que não mudam com o tempo.
 - **O custo de energia não aparece escrito**, a pedido do autor: a barra desce na frente do jogador.
 - **Movimento respeita "reduzir movimento"** do aparelho.
+
+## Copa do Brasil e playoffs
+- **Copa com os 64 clubes do jogo, seis fases em jogo único.** A real tem nove fases e mais de cem clubes; aqui o formato cabe na temporada e mantém a final única. Os grandes só se cruzam a partir da segunda fase.
+- **Empate vai para os pênaltis, e a terceira cobrança é sempre sua.** Antes dela nada pode estar decidido, então você sempre participa. Ela não conta como gol do jogo.
+- **Playoffs da Série B como na regra real:** dois sobem direto; 3º x 6º e 4º x 5º em ida e volta, com a volta na casa de quem fez melhor campanha e o empate na soma a favor dele, sem pênaltis.
+- **Gols de Copa e playoff contam na carreira, não na artilharia** do campeonato, porque os rivais também não somam os deles.
+- **Durante os playoffs ninguém negocia**: trocar de clube ali deixaria a vaga sem dono.
+- **Quem troca de clube pode jogar a Copa pelo novo.** A regra real proíbe; aqui seria punição difícil de explicar.
