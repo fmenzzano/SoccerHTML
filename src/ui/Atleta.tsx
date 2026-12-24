@@ -1,5 +1,5 @@
 /** Telas da vida fora de campo: semana, loja de bens, patrocínio e troféus. */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Barra, Cresce } from './Barras';
 import { Cena } from './Cena';
 import * as K from '../core/carreira';
@@ -164,6 +164,16 @@ export function Trofeus() {
         <li key={q.id} className={ganha ? 'ganha' : ''}><Medalha q={q} ganha={ganha} /><div><b>{q.nome}</b><small>{q.como}</small>{!ganha && q.meta > 1 && <i><s style={{ width: `${parte(q) * 100}%` }} /></i>}</div>{!ganha && q.meta > 1 && <em>{curto(q.valor(c))}/{curto(q.meta)}</em>}</li>); })}</ul>
     </>
   );
+}
+/** Conquista feita no jogo: aparece no canto e some sozinha. */
+export function Aviso() {
+  const id = C.useCarreira((s) => s.avisos[0]), q = id ? conquista(id) : undefined;
+  useEffect(() => {
+    if (!id) return;
+    const t = setTimeout(C.passarAviso, 3200);
+    return () => clearTimeout(t);
+  }, [id]);
+  return <div className="aviso-lugar" role="status">{q && <div className="feito-agora" key={q.id}><Medalha q={q} ganha /><span><small>Conquista</small><b>{q.nome}</b>{q.como}</span></div>}</div>;
 }
 export function NovasConquistas({ ids }: { ids: string[] }) {
   if (!ids.length) return null;

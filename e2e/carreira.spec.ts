@@ -184,13 +184,40 @@ test('treino com três tentativas, quiz da torcida, overall explicado e extrato 
   await page.evaluate(`window.__jogo.carreira.irAba('proximo')`);
   await page.getByRole('button', { name: 'Jogar', exact: true }).click();
   await page.locator('.abertura').click({ timeout: 2000 }).catch(() => undefined);
-  await expect(page.getByText('Gasto normal')).toBeVisible();
-  await page.getByRole('button', { name: /Dar tudo/ }).click(); await expect(page.getByText('Gastando muito')).toBeVisible();
+  await expect(page.getByText(/Um lance a cada 15 min/)).toBeVisible();
+  await page.getByRole('button', { name: /Dar tudo/ }).click(); await expect(page.getByText(/Um lance a cada 10 min/)).toBeVisible();
   await page.evaluate(`(() => { const { loja } = window.__jogo; const c = loja.useLoja.getState().salvo.carreira; loja.salvar({ carreira: { ...c, partida: { ...c.partida, aberta: null, min: 89, prox: 99, contra: false, nos: 3, eles: 0, eu: { ...c.partida.eu, gols: 2, assist: 1 } } } }); })()`);
   await page.getByRole('button', { name: 'Ver resultado' }).click({ timeout: 20_000 });
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page.getByRole('heading', { name: 'Seu dinheiro' })).toBeVisible(); await expect(page.locator('.extrato-jogo li').nth(1)).toContainText('Gols2 x R$');
-  await page.getByRole('button', { name: 'Continuar' }).click(); await expect(page.getByText('O que o jogo treinou')).toBeVisible();
+  await expect(page.getByText('Melhorou em campo')).toBeVisible();
+  await page.getByRole('button', { name: 'Continuar' }).click(); await expect(page.getByRole('heading', { name: 'Depois do apito' })).toBeVisible();
+  expect(erros).toEqual([]);
+});
+
+test('gol que vale conquista avisa durante o jogo', async ({ page, context }) => {
+  test.setTimeout(150_000);
+  const erros = vigiar(page), cdp = await context.newCDPSession(page), vp = page.viewportSize()!;
+  await criar(page);
+  await page.getByRole('button', { name: 'Escolher um clube' }).click();
+  await page.locator('.linha-clube').first().click();
+  await page.getByRole('button', { name: 'Assinar contrato' }).click();
+  await page.evaluate(`window.__jogo.carreira.irAba('proximo')`);
+  await page.getByRole('button', { name: 'Jogar', exact: true }).click();
+  // Pênaltis até sair o terceiro gol: errar um não pode avisar nada.
+  for (let i = 0; i < 8; i++) {
+    await page.evaluate(`(() => { const { loja } = window.__jogo; const c = loja.useLoja.getState().salvo.carreira; loja.salvar({ carreira: { ...c, partida: { ...c.partida, min: 30, nos: 2, contra: false, eu: { ...c.partida.eu, gols: 2 }, aberta: 0, chances: [{ min: 30, tipo: 'penalti', seed: ${i + 5}, alivio: false }] } } }); })()`);
+    await expect.poll(() => J(page, 's.tela'), { timeout: 15_000 }).toBe('jogo');
+    await fase(page, 'mira');
+    const q = await J(page, 'palco.telaDe(2.4, 0.8, 0)');
+    await arrastar(page, cdp, { x: q.x / vp.width, y: q.y / vp.height }, 200);
+    await expect.poll(async () => { await page.evaluate(`(() => { const { palco } = window.__jogo; if (['festa', 'replay'].includes(palco.faseAtual)) palco.encerrar(); })()`); return J(page, 'palco.faseAtual'); }, { timeout: 30_000 }).toBe('fim');
+    const gols = await J(page, 'c.partida.eu.gols') as number, avisadas = await page.evaluate(`window.__jogo.carreira.useCarreira.getState().avisadas`) as string[];
+    expect(avisadas.includes('triplo1')).toBe(gols === 3);
+    if (gols === 3) { await expect(page.locator('.feito-agora')).toBeVisible(); break; }
+    await page.getByRole('button', { name: 'Voltar ao jogo' }).click();
+    expect(i).toBeLessThan(7);
+  }
   expect(erros).toEqual([]);
 });
 

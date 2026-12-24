@@ -88,6 +88,8 @@
 - **Treino não ocupa espaço da semana.** O limite é energia e dinheiro: o primeiro é grátis e cada um seguinte custa mais. O mesmo atributo só uma vez por semana, senão valeria repetir o mais fácil.
 - **Energia e preço saem antes do primeiro chute**, para fechar a página não virar segunda chance.
 - **Pontos livres continuam, mais raros** (80 de experiência em vez de 52), porque agora jogar também sobe atributo direto.
-- **Empenho separa de verdade:** poupar gasta cerca de 9 de energia por jogo, normal 24 e dar tudo 50, fora os lances. A parte listrada da barra é a previsão até o apito.
+- **Empenho muda principalmente os lances:** poupando vem um a cada 30 minutos, no normal um a cada 15 e dando tudo um a cada 10. A energia separa menos (cerca de 15, 24 e 38 por jogo, fora os lances). Trocar vale na hora: o próximo lance adianta ou atrasa junto.
+- **Narração conta jogadas:** ataque tem desfecho no minuto seguinte, do mesmo time, e o relógio para o tempo de ler. Os seus números saíram da tela do jogo e ficam no resultado.
+- **Conquista feita em campo avisa na hora**, depois do lance visto. Ela só entra na sala de troféus no apito final, pela mesma conta.
 - **Extrato em tela própria**, com quantidade vezes valor, para ficar claro quanto vale um gol.
 - **Quiz da torcida tem três perguntas**, da mais fácil à mais atual. As de atualidades são fatos de 2026 e envelhecem: ficam na lista `hoje` de `src/data/vida.ts`.

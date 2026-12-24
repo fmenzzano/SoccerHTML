@@ -7,7 +7,7 @@ import { CHUTEIRAS } from '../src/data/chuteiras';
 import { janelaDrible, depoisDoDrible } from '../src/core/drible';
 import { criarRebote } from '../src/core/cenarios';
 import { simular } from '../src/core/lance';
-import { aplicarLance, avancar, etapasDe, situacaoDaChance } from '../src/core/partida';
+import { aplicarLance, avancar, etapasDe, situacaoDaChance, mudarPostura, type Postura } from '../src/core/partida';
 import { companheiroEm, simularPasse } from '../src/core/passe';
 import { Rng, derivar } from '../src/core/rng';
 import type { Atributos, Comando, Etapa, Situacao } from '../src/core/tipos';
@@ -48,7 +48,7 @@ export function jogarChance(s: Situacao, a: Atributos, robo: Robo, rng: Rng): Et
   return etapasDe(g, false);
 }
 
-const SO = process.argv[4];
+const SO = process.argv[4], EMPENHO = process.argv[5] as Postura | undefined;
 for (const robo of (['iniciante', 'medio', 'experiente'] as const).filter((r) => !SO || r === SO)) {
   for (const k of Object.keys(conta)) delete conta[k];
   const linhas = Array.from({ length: TEMP }, () => ({ m: 0, g: 0, a: 0, j: 0, din: 0, div: 0, nota: 0, sal: 0 }));
@@ -81,6 +81,7 @@ for (const robo of (['iniciante', 'medio', 'experiente'] as const).filter((r) =>
         for (const q of CHUTEIRAS) if (!c.chuteiras.includes(q.id) && c.dinheiro > q.preco * 1.5 && (q.id.startsWith('canhao'))) c = comprar(c, q.id);
         if (c.propostas.length) c = aceitarProposta(c, 0);
         c = comecarPartida(c);
+        if (EMPENHO) c = { ...c, partida: mudarPostura(c.partida!, EMPENHO) };
         let p = c.partida!;
         while (!p.fim) {
           p = avancar(p);

@@ -9,7 +9,7 @@ import { RODADAS, caiEm, classificar, playoffEm, pontos, sobeEm, type Divisao } 
 import { DATAS_LIB, FASES_LIB, GRUPOS, VAGAS_LIB, campeaoLib, grupoDe, hojeNaLiberta, tabelaGrupo, vivoNaLib } from '../core/liberta';
 import { estrangeiro } from '../data/mundo';
 import { DATAS, FASES, campanha, campeao, chaveDe, soma, type Confronto } from '../core/copa';
-import { type Disputa, energiaNoFim, situacaoDaChance, type Partida as TPartida, type Posicao, type Postura } from '../core/partida';
+import { type Disputa, energiaNoFim, minutosPorLance, situacaoDaChance, type Partida as TPartida, type Posicao, type Postura } from '../core/partida';
 import type { Situacao } from '../core/tipos';
 import { Escudo } from './Escudo';
 import { Icone } from './Icone';
@@ -18,7 +18,7 @@ import { Bola, Camisa } from './Camisa';
 import * as V from '../core/vida';
 import { overall } from '../core/jornada';
 import { MARCAS } from '../data/vida';
-import { Atividade, Bens, Estrelas, MOTIVO, NovasConquistas, Semana, Trofeus, Treinos } from './Atleta';
+import { Atividade, Bens, Estrelas, MOTIVO, NovasConquistas, Semana, Trofeus, Treinos, Aviso } from './Atleta';
 import { Barra, Conta, Cresce, Falta, Folego } from './Barras';
 import { CartaoPasso, Historico, Jornada, Perfil } from './Jornada';
 import * as C from './carreira';
@@ -312,7 +312,7 @@ const POSTURAS: [Postura, string, string][] = [['poupar', 'Poupar', 'menos lance
 export function Partida() {
   const c = useMinha(), rapido = C.useCarreira((s) => s.rapido), p = c?.partida;
   const aberta = p?.aberta ?? null, min = p?.min ?? 0, fim = p?.fim ?? true, ultima = p?.linhas[p.linhas.length - 1];
-  const gol = !!ultima?.gol && ultima.min === min, d = p?.disputa, batidos = d ? d.nos.length + d.eles.length : -1;
+  const gol = !!ultima?.gol && ultima.min === min, frase = ultima?.min === min, d = p?.disputa, batidos = d ? d.nos.length + d.eles.length : -1;
   const [abertura, setAbertura] = useState(min === 0);
   useEffect(() => {
     if (!abertura) return;
@@ -321,10 +321,10 @@ export function Partida() {
   }, [abertura]);
   useEffect(() => {
     if (fim || abertura) return;
-    // Respira nos gols; corre quando nada acontece.
-    const t = setTimeout(aberta !== null ? C.abrirChance : C.minuto, aberta !== null ? 1500 : (batidos >= 0 ? 1300 : gol ? 1500 : 330) / (rapido ? 2.6 : 1));
+    // Para em cada frase o tempo de ler; corre quando nada acontece.
+    const t = setTimeout(aberta !== null ? C.abrirChance : C.minuto, aberta !== null ? 1500 : (batidos >= 0 ? 1300 : gol ? 2000 : frase ? 1350 : 260) / (rapido ? 2.6 : 1));
     return () => clearTimeout(t);
-  }, [min, aberta, fim, rapido, gol, abertura, batidos]);
+  }, [min, aberta, fim, rapido, gol, frase, abertura, batidos]);
   // Mesmo lance que a cena vai abrir: o que se vê de cima é o que se joga.
   const sit = useMemo(() => (c && p && p.aberta !== null ? situacaoDaChance(p, K.emCampo(c, p.energia).velocidade) : null), [c, p]);
   if (!c || !p) return null;
@@ -335,17 +335,17 @@ export function Partida() {
     <div className="partida">
       {abertura && <button className="abertura" onClick={() => setAbertura(false)} aria-label="Começar o jogo">{lados.map(([k], i) => <span key={k.id} style={{ background: k.c1, borderColor: k.c2 }} className={i ? 'dir' : 'esq'}><Escudo id={k.id} tam={104} /><b>{k.nome}</b></span>)}<i>x</i><em>{nomeDoJogo(c)}</em></button>}
       <header><div className="placar-tv"><Escudo id={lados[0][0].id} tam={34} /><b>{lados[0][0].sigla}</b><strong>{lados[0][1]}</strong><i>{p.fim ? 'Fim' : d ? 'Pên.' : `${p.min}'`}</i><strong>{lados[1][1]}</strong><b>{lados[1][0].sigla}</b><Escudo id={lados[1][0].id} tam={34} /></div>{d ? <Penaltis d={d} nos={eu.sigla} eles={el.sigla} /> : <Momento v={p.momento} />}</header>
-      <div className="campo"><Campinho p={p} sit={sit} c1={eu.c1} r1={eu.c2} c2={c2} r2={r2} />{aberta !== null && <div className="sua-vez" role="status">É com você!</div>}</div>
+      <div className="campo"><Campinho p={p} sit={sit} c1={eu.c1} r1={eu.c2} c2={c2} r2={r2} />{aberta !== null && <div className="sua-vez" role="status">É com você!</div>}
+        {!p.fim && aberta === null && <button className="acelerar" aria-pressed={rapido} aria-label="Acelerar narração" onClick={C.alternarRapido}>{rapido ? '1x' : '2x'}</button>}</div>
       <ol className="narracao" aria-live="polite">{[...p.linhas].reverse().map((l, i) => (
         <li key={p.linhas.length - i} className={`${l.quem} ${l.gol ? 'gol-linha' : ''}`}><i>{l.tipo.startsWith('pen') ? '●' : `${l.min}'`}</i>{textoLinha(l.tipo, l.texto, { ...v, time: l.quem === 'nos' ? eu.nome : el.nome, nome: l.quem === 'nos' ? v.colega : v.rival })}</li>))}</ol>
+      <Aviso />
       <footer>
-        <p className="meus"><span><b>{p.eu.gols}</b> gols</span><span><b>{p.eu.assist}</b> assist.</span><span><b>{p.eu.passesCertos}/{p.eu.passes}</b> passes</span><span><b>{p.eu.driblesCertos}/{p.eu.dribles}</b> dribles</span></p>
-        {p.min < p.entra ? <p className="no-banco">No banco. Você entra aos {p.entra} minutos.</p> : <Folego v={p.energia} fim={energiaNoFim(p)} ritmo={p.postura === 'poupar' ? 1 : p.postura === 'normal' ? 2 : 3} />}
+        {p.min < p.entra ? <p className="no-banco">No banco. Você entra aos {p.entra} minutos.</p> : <Folego v={p.energia} fim={energiaNoFim(p)} ritmo={p.postura === 'poupar' ? 1 : p.postura === 'normal' ? 2 : 3} cada={minutosPorLance(p)} />}
         {p.fim ? <button className="principal" onClick={C.terminar}>Ver resultado</button> : d ? <p className="no-banco">Cinco cobranças para cada lado. A terceira é sua.</p> : <>
           <div className="grupo tres" role="group" aria-label="Posição em campo">{POSICOES.map(([q, n, d]) => <button key={q} aria-pressed={p.posicao === q} onClick={() => C.posicao(q)}><b>{n}</b><small>{d}</small></button>)}</div>
           <div className="grupo tres" role="group" aria-label="Esforço">{POSTURAS.map(([q, n, d]) => <button key={q} aria-pressed={p.postura === q} onClick={() => C.postura(q)}><b>{n}</b><small>{d}</small></button>)}</div>
-          <div className={p.capitao ? 'grupo' : ''}>{p.capitao && <button className="grito" disabled={p.gritou || aberta !== null || p.min < p.entra} onClick={C.levantar}><b>{p.gritou ? 'Time ligado' : 'Levantar o time'}</b></button>}
-            <button className="secundario" aria-pressed={rapido} onClick={C.alternarRapido}>{rapido ? 'Velocidade normal' : 'Acelerar narração'}</button></div></>}
+          {p.capitao && <button className="secundario grito" disabled={p.gritou || aberta !== null || p.min < p.entra} onClick={C.levantar}><b>{p.gritou ? 'Time ligado' : 'Levantar o time'}</b></button>}</>}
       </footer>
     </div>
   );
@@ -388,6 +388,8 @@ const GANHO: Record<K.TipoGanho, string> = { salario: 'Salário', gols: 'Gols', 
 /** De onde veio cada real, uma linha por vez. */
 function Extrato({ r }: { r: K.PosJogo }) {
   const l = r.extrato!, total = l.reduce((s, x) => s + x.valor, 0), fim = 400 + l.length * 260;
+  // Os que subiram primeiro, depois os que mais encheram.
+  const ev = [...(r.evoluiu ?? [])].sort((a, b) => b.subiu - a.subiu || b.para - b.de - (a.para - a.de)).slice(0, 3);
   return (
     <>
       <h1>Seu dinheiro</h1>
@@ -398,12 +400,11 @@ function Extrato({ r }: { r: K.PosJogo }) {
         {r.atrasou && <p className="menos-texto">O dinheiro não cobriu as contas: a casa não ajudou no descanso.</p>}
         {r.patrocinio && !r.patrocinio.ok && <p>{MARCAS[r.patrocinio.marca]}: a meta não veio, contrato encerrado.</p>}
       </div>
+      {ev.length > 0 && <p className="treinou">Melhorou em campo: {ev.map((x, i) => <span key={x.k}>{i ? (i === ev.length - 1 ? ' e ' : ', ') : ''}<b className={x.subiu ? 'subiu' : ''}>{NOME_ATRIBUTO[x.k]}{x.subiu ? ` +${x.subiu}` : ''}</b></span>)}</p>}
     </>
   );
 }
 function Depois({ c, r }: { c: K.Carreira; r: K.PosJogo }) {
-  // Os que subiram primeiro, depois os que mais encheram.
-  const ev = [...(r.evoluiu ?? [])].sort((a, b) => b.subiu - a.subiu || b.para - b.de - (a.para - a.de)).slice(0, 3);
   return (
     <>
       <h1>Depois do apito</h1>
@@ -411,7 +412,6 @@ function Depois({ c, r }: { c: K.Carreira; r: K.PosJogo }) {
         <Cresce rotulo="Técnico" de={c.moral - r.moral} para={c.moral} />
         <Cresce rotulo="Elenco" de={c.elenco - r.elenco} para={c.elenco} ordem={1} />
         <Cresce rotulo="Torcida" de={c.torcida - r.torcida} para={c.torcida} ordem={2} /></div></div>
-      {ev.length > 0 && <div className="cartela pos"><h2>O que o jogo treinou</h2><div className="evolucao">{ev.map((x, i) => <Cresce key={x.k} rotulo={x.subiu ? `${NOME_ATRIBUTO[x.k]} +${x.subiu}` : NOME_ATRIBUTO[x.k]} de={x.de * 100} para={x.subiu ? 100 : x.para * 100} ordem={2.4 + i * 0.4} />)}</div></div>}
       {r.pontos > 0 && <div className="ganhou-ponto"><b>Você evoluiu!</b>{r.pontos === 1 ? '1 ponto livre' : `${r.pontos} pontos livres`} para usar no Perfil.</div>}
       <NovasConquistas ids={r.conquistas} />
     </>

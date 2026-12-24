@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import * as K from '../src/core/carreira';
 import * as T from '../src/core/treino';
 import * as V from '../src/core/vida';
-import { aplicarLance, avancar, energiaNoFim, novaPartida, type Partida, type Postura } from '../src/core/partida';
+import { garantidas } from '../src/core/conquistas';
+import { aplicarLance, avancar, energiaNoFim, minutosPorLance, mudarPostura, novaPartida, type Partida, type Postura } from '../src/core/partida';
 import { simular } from '../src/core/lance';
 
 const nova = () => K.novaCarreira({ nome: 'Tião', pe: 'direito', estilo: 'matador', seed: 7, acertos: 2 });
@@ -60,7 +61,7 @@ describe('energia e dinheiro do jogo', () => {
       while (!p.fim) { p = avancar(p); if (p.aberta !== null) p = aplicarLance(p, [{ tipo: 'chute', gol: false, destaques: [], quase: true }]); }
       expect(Math.abs(p.energia - previsto)).toBeLessThan(4); return 100 - p.energia;
     };
-    const [a, b, c] = [fim('poupar'), fim('normal'), fim('tudo')]; expect(b).toBeGreaterThan(a! * 2); expect(c).toBeGreaterThan(b! * 1.8); expect(c).toBeLessThan(60);
+    const [a, b, c] = [fim('poupar'), fim('normal'), fim('tudo')]; expect(b).toBeGreaterThan(a! * 1.4); expect(c).toBeGreaterThan(b! * 1.35); expect(c).toBeLessThan(60);
   });
   it('extrato explica cada real, e os gols treinam a finalização', () => {
     let c = K.comecarPartida({ ...nova(), casa: 1, casas: [0, 1], patrocinio: { marca: 0, meta: 'gols', alvo: 1, feito: 0, restam: 3, porJogo: 50, premio: 900, ativo: true } });
@@ -76,5 +77,32 @@ describe('energia e dinheiro do jogo', () => {
   it('quiz: quanto mais acerto, mais torcida; nenhum acerto tira um pouco', () => {
     const c = nova(), t = [0, 1, 2, 3].map((n) => V.responderQuiz(c, n).torcida); expect(t[0]).toBeLessThan(c.torcida); expect(t[1]).toBeGreaterThan(c.torcida); expect(t).toEqual([...t].sort((a, b) => a - b));
     expect(V.responderQuiz(c, 2).dinheiro).toBe(c.dinheiro + V.cacheEvento(c));
+  });
+});
+
+describe('empenho, narração e aviso de conquista', () => {
+  const comeca = (seed: number) => novaPartida({ seed, mandante: true, forcaNossa: 50, forcaDeles: 50, peso: 'comum', energia: 100, torcida: 50, entra: 0, marcacao: 0, elenco: 60, dez: false, capitao: false, posicao: 'meio' });
+  const joga = (p: Partida, cada = (q: Partida) => q) => { while (!p.fim) { p = cada(avancar(p)); if (p.aberta !== null) p = aplicarLance(p, [{ tipo: 'chute', gol: false, destaques: [], quase: true }]); } return p; };
+  it('poupar dá um lance a cada 30 minutos; dar tudo, quase o triplo', () => {
+    const media = (q: Postura) => Array.from({ length: 200 }, (_, s) => joga(mudarPostura(comeca(s + 1), q)).chances.length).reduce((a, b) => a + b) / 200;
+    const [a, b, c] = [media('poupar'), media('normal'), media('tudo')]; expect(a).toBeGreaterThan(2.3); expect(a).toBeLessThan(3.5); expect(b).toBeGreaterThan(5.3); expect(c).toBeGreaterThan(a * 2.4);
+    expect(minutosPorLance(mudarPostura(comeca(1), 'poupar'))).toBe(30);
+  });
+  it('trocar o empenho mexe no lance que já vinha, e ir e voltar não dá vantagem', () => {
+    const p = { ...comeca(4), min: 20, prox: 40 }, q = mudarPostura(p, 'tudo'); expect(q.prox).toBeLessThan(36); expect(mudarPostura(p, 'poupar').prox).toBeGreaterThan(55);
+    const v = mudarPostura(mudarPostura(q, 'poupar'), 'normal'); expect(v.prox).toBeCloseTo(40); expect(v.linhas.filter((l) => l.tipo === 'ritmo')).toHaveLength(1);
+  });
+  it('ataque narrado continua no minuto seguinte com o mesmo time, e frase não repete antes da hora', () => {
+    let desfechos = 0;
+    for (let s = 1; s < 80; s++) {
+      const l = joga(comeca(s)).linhas; l.forEach((x, i) => { if (x.tipo === 'perigo' || x.tipo === 'defesa') { desfechos++; expect(l[i - 1]).toMatchObject({ tipo: 'ataque', quem: x.quem, min: x.min - 1 }); } });
+      const at = l.filter((x) => x.tipo === 'ataque').slice(0, 7).map((x) => x.texto % 7); expect(new Set(at).size).toBe(at.length);
+    }
+    expect(desfechos).toBeGreaterThan(300);
+  });
+  it('conquista do jogo é avisada na hora e é a mesma que entra no fim', () => {
+    const c = K.comecarPartida(nova()), com = (gols: number) => ({ ...c, partida: { ...c.partida!, eu: { ...c.partida!.eu, gols, chutes: gols } } });
+    expect(garantidas(c)).toEqual([]); expect(garantidas(com(1))).toEqual(['gols1']); expect(garantidas(com(3))).toEqual(['gols1', 'triplo1']); expect(garantidas(com(4))).toEqual(['gols1', 'triplo1', 'num4']);
+    const q = com(4), fim = K.encerrarPartida({ ...q, partida: { ...q.partida, fim: true, min: 90, nos: 4 } }); for (const id of garantidas(q)) expect(fim.posJogo!.conquistas).toContain(id);
   });
 });

@@ -4,10 +4,10 @@ import * as K from '../core/carreira';
 import * as V from '../core/vida';
 import * as Tr from '../core/treino';
 import { NOME_ATRIBUTO } from '../data/textos';
-import { conquista } from '../core/conquistas';
+import { conquista, garantidas } from '../core/conquistas';
 import { criarSituacao } from '../core/cenarios';
 import { criarDrible } from '../core/drible';
-import { aplicarLance, avancar, etapasDe, gritar, situacaoDaChance, type Partida, type Posicao, type Postura } from '../core/partida';
+import { aplicarLance, avancar, mudarPostura, etapasDe, gritar, situacaoDaChance, type Partida, type Posicao, type Postura } from '../core/partida';
 import { criarPasse } from '../core/passe';
 import { derivar } from '../core/rng';
 import type { Etapa, Resultado, Situacao } from '../core/tipos';
@@ -39,9 +39,12 @@ interface Estado {
   antes: Partida | null;
   etapas: Etapa[];
   rapido: boolean;
+  /** Conquistas a mostrar no canto, uma por vez, e as que este jogo já avisou. */
+  avisos: string[];
+  avisadas: string[];
 }
 export const useCarreira = create<Estado>(() => ({
-  rascunho: { nome: '', pe: 'direito', estilo: 'matador', pele: 2 }, seed: 1, teste: { i: 0, marcas: [] }, aba: 'inicio', explica: false, treino: { k: 'finalizacao', i: 0, marcas: [] }, atividade: null, recado: '', antes: null, etapas: [], rapido: false,
+  rascunho: { nome: '', pe: 'direito', estilo: 'matador', pele: 2 }, seed: 1, teste: { i: 0, marcas: [] }, aba: 'inicio', explica: false, treino: { k: 'finalizacao', i: 0, marcas: [] }, atividade: null, recado: '', antes: null, etapas: [], rapido: false, avisos: [], avisadas: [],
 }));
 const { getState: ver, setState: mudar } = useCarreira;
 
@@ -192,11 +195,11 @@ export function treinar(k: K.Atributo): void {
 export function jogar(): void {
   const c = atual()!;
   gravar(K.comecarPartida(c));
-  mudar({ antes: null, etapas: [] });
+  mudar({ antes: null, etapas: [], avisos: [], avisadas: [] });
   L.por({ tela: 'partida' });
   som.liberar(); som.apito();
 }
-export function postura(p: Postura): void { const c = atual(); if (c?.partida) gravar({ ...c, partida: { ...c.partida, postura: p } }); som.toque(); }
+export function postura(p: Postura): void { const c = atual(); if (c?.partida) gravar({ ...c, partida: mudarPostura(c.partida, p) }); som.toque(); }
 export function posicao(q: Posicao): void { const c = atual(); if (c?.partida) gravar({ ...c, posicao: q, partida: { ...c.partida, posicao: q } }); som.toque(); }
 export function levantar(): void { const c = atual(); if (c?.partida) gravar({ ...c, partida: gritar(c.partida) }); som.apito(); }
 export const alternarRapido = () => { mudar({ rapido: !ver().rapido }); som.toque(); };
@@ -217,7 +220,7 @@ export function abrirChance(): void {
   const c = atual();
   if (!c?.partida || c.partida.aberta === null) return;
   const p = c.partida, a = K.emCampo(c, p.energia);
-  mudar({ antes: p, etapas: [] });
+  mudar({ antes: p, etapas: [], avisadas: garantidas(c) });
   const { rival } = K.proximoJogo(c);
   const clima = (['dia', 'tarde', 'noite'] as const)[(c.rodada + c.ano) % 3]!;
   L.montarPara(donoPartida, 'partida', situacaoDaChance(p, a.velocidade), a, figurino(clubeBase(c.clube), clubeBase(rival.id), c.pele, c.calcada, clima, numero(c)));
@@ -228,6 +231,14 @@ function aplicar(etapas: Etapa[]): void {
   const c = atual(), a = ver().antes;
   if (c && a) gravar({ ...c, partida: aplicarLance(a, etapas) });
 }
+/** Só depois que o lance foi visto, para não contar o final antes. */
+function avisar(): void {
+  const { avisos, avisadas } = ver(), novas = garantidas(atual()!).filter((id) => !avisadas.includes(id));
+  if (!novas.length) return;
+  mudar({ avisos: [...avisos, ...novas], avisadas: [...avisadas, ...novas] });
+  som.ponto(4);
+}
+export const passarAviso = () => mudar({ avisos: ver().avisos.slice(1) });
 const donoPartida: L.Dono = {
   driblou: (ok) => { const e: Etapa[] = [{ tipo: 'drible', ok }]; mudar({ etapas: e }); aplicar(e); },
   // No rebote o segundo chute substitui o primeiro na conta.
@@ -235,8 +246,8 @@ const donoPartida: L.Dono = {
     const t = L.ler().sit!.tipo;
     aplicar([...ver().etapas, ...etapasDe(r, t === 'passe' || t === 'lancamento')]);
   },
-  mostrou: () => { mudar({ antes: atual()!.partida }); },
-  proximo: () => { mudar({ antes: null, etapas: [] }); L.por({ tela: 'partida' }); },
+  mostrou: () => { mudar({ antes: atual()!.partida }); avisar(); },
+  proximo: () => { mudar({ antes: null, etapas: [] }); avisar(); L.por({ tela: 'partida' }); },
 };
 
 export function terminar(): void {
