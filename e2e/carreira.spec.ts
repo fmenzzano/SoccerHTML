@@ -87,10 +87,11 @@ test('tutorial ensina, deixa pular, e as situações abrem todas', async ({ page
 
   await page.evaluate('window.__jogo.loja.irParaMenu()');
   await page.getByRole('button', { name: 'Situações de jogo' }).click();
-  const n = await page.locator('.pratica').count();
+  // A disputa abre no campinho e tem teste próprio.
+  const lances = page.locator('.pratica').filter({ hasNotText: 'Disputa de pênaltis' }), n = await lances.count();
   expect(n).toBeGreaterThan(10);
   for (let i = 0; i < n; i++) {
-    await page.locator('.pratica').nth(i).click();
+    await lances.nth(i).click();
     await fase(page, 'mira');
     await page.getByRole('button', { name: 'Voltar às situações' }).click();
   }
@@ -256,6 +257,30 @@ test('jornada: passos, pedido a um clube e recusa de proposta', async ({ page })
   expect(erros).toEqual([]);
 });
 
+test('disputa de exemplo: cada cobrança é vista antes de contar, a terceira é sua e dá para repetir', async ({ page }, info) => {
+  test.setTimeout(150_000);
+  const erros = vigiar(page), feitas = `(() => { const d = window.__jogo.pratica.usePratica.getState().disputa.disputa; return d.nos.length + d.eles.length; })()`, bolas = page.locator('.penaltis .foi, .penaltis .perdeu');
+  await page.goto(`./?teste=1${LEVE}`); await fase(page, 'mira');
+  await page.evaluate(`window.__jogo.loja.salvar({ tutorial: true, jaJogou: true }); window.__jogo.pratica.abrirSituacoes('menu')`);
+  const abrir = page.getByRole('button', { name: /Disputa de pênaltis/ }); await abrir.click();
+  await expect(page.getByText(/Você bate daqui a [45] cobranças/)).toBeVisible();
+  // Já está decidida, mas o placar espera a bola chegar.
+  await page.waitForFunction(`${feitas} === 1`); expect(await bolas.count()).toBe(0);
+  await expect(bolas).toHaveCount(1, { timeout: 15_000 }); await expect(page.locator('.diz-penal')).toBeVisible();
+  await page.screenshot({ path: `.shots/${info.project.name}-disputa.png`, scale: 'css' });
+  await page.getByRole('button', { name: '2x' }).click();
+  await expect(page.getByText('É com você!')).toBeVisible({ timeout: 60_000 });
+  await page.waitForFunction(`window.__jogo.loja.useLoja.getState().tela === 'jogo'`); await fase(page, 'mira');
+  await page.evaluate(`(() => { const q = window.__jogo.palco; q.chutar({ alvoX: 3, alvoY: 1.7, forca: 0.7, efeito: 0, contato: 'bom', atrasoContato: 0, cavadinha: false, tempoJogo: q.tempoJogo }); })()`);
+  await fase(page, 'festa', 'fim'); await page.evaluate('window.__jogo.palco.encerrar()');
+  await page.getByRole('button', { name: 'Voltar à disputa' }).click();
+  await expect(page.getByText(/Você já bateu/)).toBeVisible();
+  await page.getByRole('button', { name: 'De novo' }).click({ timeout: 90_000 });
+  await expect(page.getByText(/Você bate daqui a/)).toBeVisible(); expect(await bolas.count()).toBe(0);
+  await page.getByRole('button', { name: 'Outras situações' }).click(); await expect(abrir).toBeVisible();
+  expect(erros).toEqual([]);
+});
+
 test('Copa do Brasil: empate, disputa de pênaltis com a cobrança jogada e vaga decidida', async ({ page, context }) => {
   test.setTimeout(120_000);
   const erros = vigiar(page), cdp = await context.newCDPSession(page), vp = page.viewportSize()!, semVazar = async () => expect(await page.evaluate(`document.querySelector('.casa main').scrollWidth - document.querySelector('.casa main').clientWidth`)).toBe(0);
@@ -283,7 +308,9 @@ test('Copa do Brasil: empate, disputa de pênaltis com a cobrança jogada e vaga
   await arrastar(page, cdp, { x: q.x / vp.width, y: q.y / vp.height }, 200);
   expect(await J(page, 'c.partida.disputa.nos.length')).toBe(3); expect(await J(page, 'c.partida.eu.gols')).toBe(0);
   await expect.poll(async () => { await page.evaluate(`(() => { const { palco, loja } = window.__jogo; const s = loja.useLoja.getState(); if (['festa', 'replay'].includes(palco.faseAtual)) palco.encerrar(); else if (palco.faseAtual === 'fim' && s.tela === 'jogo') loja.proximo(); })()`); return J(page, 's.tela'); }, { timeout: 40_000 }).toBe('partida');
-  await page.getByRole('button', { name: 'Ver resultado' }).click({ timeout: 40_000 });
+  // Da batida em diante, cada cobrança só conta depois de vista.
+  await page.getByRole('button', { name: '2x' }).click();
+  await page.getByRole('button', { name: 'Ver resultado' }).click({ timeout: 60_000 });
   const passou = await J(page, 'c.posJogo.passou');
   await expect(page.getByRole('heading', { name: passou ? 'Classificados!' : 'Eliminados' })).toBeVisible(); await expect(page.getByText('Nos pênaltis:')).toBeVisible();
   while (await J(page, 's.tela') === 'posjogo') await page.getByRole('button', { name: 'Continuar' }).click();

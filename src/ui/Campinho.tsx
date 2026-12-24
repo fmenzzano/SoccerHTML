@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
-import type { Partida } from '../core/partida';
+import { MINHA, passou, type Partida } from '../core/partida';
 import type { Situacao } from '../core/tipos';
 import { PELES } from '../scene/palco';
+import { fimCobranca } from '../data/textos';
 import { EU, Jogada, TUNEL, VISTA, type Desfecho } from './jogada';
 
 const TINTA = '#101a2b', CAL = 'rgb(255 246 224 / .7)';
@@ -63,11 +64,18 @@ function estrela(x: CanvasRenderingContext2D, cx: number, cy: number, r: number)
 }
 
 export function Campinho({ p, sit, pele, cabelo, rapido, calmo, ...cores }: Cores & { p: Partida; sit: Situacao | null; pele: number; cabelo: string; rapido: boolean; /** Menos movimento. */ calmo: boolean }) {
-  const ref = useRef<HTMLCanvasElement>(null), jogo = useRef<Jogada | null>(null), agora = useRef({ cores, pele, cabelo, rapido, calmo }), visto = useRef(p.min);
+  const ref = useRef<HTMLCanvasElement>(null), jogo = useRef<Jogada | null>(null), agora = useRef({ cores, pele, cabelo, rapido, calmo }), visto = useRef(p.min), cobradas = useRef(p.disputa ? p.disputa.nos.length + p.disputa.eles.length : 0);
   useEffect(() => { agora.current = { cores, pele, cabelo, rapido, calmo }; });
   useEffect(() => {
     const j = (jogo.current ??= new Jogada({ p, sit }));
     j.cena = { p, sit };
+    const d = p.disputa, n = d ? d.nos.length + d.eles.length : 0;
+    // A última cobrança decidida é encenada; a sua não, porque você acabou de jogá-la.
+    if (d && n > cobradas.current) {
+      const lado = (n - 1) % 2 === 0 ? d.comeca : d.comeca === 'nos' ? 'eles' : 'nos', k = d[lado].length - 1, l = p.linhas.findLast((q) => q.tipo.startsWith('pen') && q.tipo !== 'penaltis' && q.tipo !== 'penMinha')!;
+      if (lado === 'eles' || k !== MINHA) j.cobrar(lado === 'nos' ? 0 : 1, k, fimCobranca(l.tipo, l.texto));
+    }
+    cobradas.current = n;
     if (p.fim) j.encerrar();
     if (p.min === visto.current) return;
     visto.current = p.min;
@@ -79,12 +87,12 @@ export function Campinho({ p, sit, pele, cabelo, rapido, calmo, ...cores }: Core
   }, [p, sit]);
   useEffect(() => {
     const tela = ref.current!, x = tela.getContext('2d', { alpha: false })!;
-    let raf = 0, antes = performance.now(), t = 0, esc = 1, fundo: HTMLCanvasElement | null = null, px = 1, papeis: Papel[] = [], festa = false;
+    let raf = 0, antes = performance.now(), t = 0, esc = 1, fundo: HTMLCanvasElement | null = null, px = 1, nitido = false, papeis: Papel[] = [], festa = false;
     const medir = () => {
       const l = tela.clientWidth, a = tela.clientHeight, d = Math.min(2, window.devicePixelRatio || 1);
       if (!l || !a) return;
       tela.width = Math.round(l * d); tela.height = Math.round(a * d);
-      esc = Math.min(tela.width / VISTA.l, tela.height / VISTA.a); px = esc * 1.25; fundo = gramado(px);
+      esc = Math.min(tela.width / VISTA.l, tela.height / VISTA.a); nitido = !!jogo.current?.cena.p.disputa; px = esc * (nitido ? 2.2 : 1.25); fundo = gramado(px);
     };
     const olho = new ResizeObserver(medir); olho.observe(tela); medir();
     const quadro = (n: number) => {
@@ -93,6 +101,7 @@ export function Campinho({ p, sit, pele, cabelo, rapido, calmo, ...cores }: Core
       // Quadro atrasado anda em passos curtos: nada dá salto.
       let dt = Math.min(0.1, Math.max(0, (n - antes) / 1000)) * (r ? 1.9 : 1); antes = n;
       if (!j || !fundo || document.hidden) return;
+      if (!nitido && j.cena.p.disputa) medir();
       t += dt;
       while (dt > 0) { j.passo(Math.min(dt, 0.02)); dt -= 0.02; }
       if (j.festa && !festa && !c) { const lado = j.festa.lado, cs = lado ? [k.c2, k.r2] : [k.c1, k.r1, '#ffc91f']; papeis = Array.from({ length: lado ? 26 : 70 }, (_, i) => { const a = i * 2.399, v = 14 + ((i * 37) % 30); return { x: lado ? 4 : 96, y: 32, vx: Math.cos(a) * v, vy: Math.sin(a) * v, giro: a, cor: cs[i % cs.length]!, vida: 1.7 }; }); }
@@ -113,7 +122,7 @@ export function Campinho({ p, sit, pele, cabelo, rapido, calmo, ...cores }: Core
         // Quem entra no túnel some no escuro.
         const some = j.apito >= 0 ? 1 - Math.max(0, Math.min(1, (g.y - TUNEL.y + 0.5) / 2.5)) : 1; if (some <= 0) continue; x.globalAlpha = some;
         // Quem ganhou comemora pulando no meio do campo.
-        const venceu = j.apito >= 0 && j.apito < 1.2 && (l ? q.eles > q.nos : q.nos > q.eles), pulo = venceu && !c ? 1 + Math.abs(Math.sin(t * 8 + i)) * 0.28 : 1;
+        const venceu = j.apito >= 0 && j.apito < 1.2 && (q.disputa ? passou(q) !== !!l : l ? q.eles > q.nos : q.nos > q.eles), pulo = venceu && !c ? 1 + Math.abs(Math.sin(t * 8 + i)) * 0.28 : 1;
         const sou = !l && i === EU && !banco;
         if (sou) boneco(x, g, k.c1, k.r1, PELES[minha]!, meu, 1.25 * pulo);
         else boneco(x, g, i === 0 ? (l ? '#8a5cf0' : '#12c2ae') : l ? k.c2 : k.c1, i === 0 ? TINTA : l ? k.r2 : k.r1, PELES[(i * 3 + l * 2 + q.seed) % PELES.length]!, i % 4 ? '#1b1512' : '#8a5a2b', pulo);

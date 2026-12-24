@@ -9,7 +9,7 @@ import { som } from '../audio/som';
 
 export type Modo = 'primeiro' | 'desafio' | 'treino' | 'teste' | 'partida' | 'treinoClube' | 'situacao' | 'tutorial';
 export type Treino = 'parada' | 'rolando' | 'falta';
-export type Tela = 'jogo' | 'menu' | 'placar' | 'criar' | 'contrato' | 'casa' | 'partida' | 'posjogo' | 'temporada' | 'fim' | 'situacoes' | 'aprender';
+export type Tela = 'jogo' | 'menu' | 'placar' | 'criar' | 'contrato' | 'casa' | 'partida' | 'posjogo' | 'temporada' | 'fim' | 'situacoes' | 'aprender' | 'disputa';
 
 /** Regras de quem usa a cena fora do desafio (a carreira). */
 export interface Dono { decidiu(r: Resultado): void; mostrou(r: Resultado): void; driblou(ok: boolean): void; proximo(): void }

@@ -188,7 +188,7 @@ function fechar(p: Partida, linha: (q: Linha['quem'], t: TipoLinha) => void): Pa
 }
 
 /** Você bate a terceira: nunca está decidido antes dela. */
-const MINHA = 2;
+export const MINHA = 2;
 const convertidos = (l: readonly boolean[]) => l.filter(Boolean).length;
 export const placarPenaltis = (d: Disputa): [number, number] => [convertidos(d.nos), convertidos(d.eles)];
 export function decidida(d: Disputa): boolean {
@@ -197,7 +197,7 @@ export function decidida(d: Disputa): boolean {
 }
 export const passou = (p: Partida) => p.nos > p.eles || (p.nos === p.eles && !!p.disputa && placarPenaltis(p.disputa)[0] > placarPenaltis(p.disputa)[1]);
 /** De quem é a próxima cobrança. */
-const vezDe = (d: Disputa) => ((d.nos.length + d.eles.length) % 2 === 0 ? d.comeca : d.comeca === 'nos' ? 'eles' : 'nos');
+export const vezDe = (d: Disputa): 'nos' | 'eles' => ((d.nos.length + d.eles.length) % 2 === 0 ? d.comeca : d.comeca === 'nos' ? 'eles' : 'nos');
 function anotar(p: Partida, quem: 'nos' | 'eles', gol: boolean, tipo: TipoLinha, texto: number): Partida {
   const d = { ...p.disputa!, [quem]: [...p.disputa![quem], gol] };
   p.disputa = d;

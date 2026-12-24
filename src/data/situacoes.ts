@@ -26,6 +26,7 @@ export const PRATICAS: Pratica[] = [
     return criarRebote(a, { x: r.entre(-4, 4), z: r.entre(7, 11), goleiroX: r.sinal() * r.entre(1, 2.6), goleiroZ: 0.8 });
   } },
   { id: 'penalti', nome: 'Pênalti', grupo: 'Bola parada', texto: 'O goleiro já escolheu o canto. Escolha o seu.', criar: criarPenalti },
+  { id: 'disputa', nome: 'Disputa de pênaltis', grupo: 'Bola parada', texto: 'A decisão inteira: veja cada cobrança no campinho e bata a terceira.', criar: criarPenalti },
   { id: 'falta', nome: 'Falta', grupo: 'Bola parada', texto: 'Por cima da barreira ou em curva. Repare no vento.', criar: (s, n) => criarSituacao('falta', s, n) },
   { id: 'escanteio', nome: 'Escanteio', grupo: 'Bola parada', texto: 'Da bandeirinha para quem ataca a área.', ideia: true, criar: (s, n) => {
     const r = new Rng(derivar(s, 64)), l = r.sinal();

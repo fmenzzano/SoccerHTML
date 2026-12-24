@@ -8,9 +8,9 @@ import { Palco } from '../scene/palco';
 import { Continuar, Icone } from './Icone';
 import * as L from './loja';
 import * as C from './carreira';
-import { Aposentado, Casa, Contrato, Criar, FimTemporada, Partida, PosJogo } from './Telas';
+import { Aposentado, Casa, Contrato, Criar, FimTemporada, DisputaDeExemplo, Partida, PosJogo } from './Telas';
 import { Conta } from './Conta';
-import { Aprender, MaoGuia, TelaSituacoes, TopoPratica } from './Situacoes';
+import { Aprender, MaoGuia, TelaSituacoes, PlacarPenaltis, TopoPratica } from './Situacoes';
 import * as P from './pratica';
 import { TUTORIAL, pratica } from '../data/situacoes';
 import { clubeBase } from '../data/clubes';
@@ -62,6 +62,7 @@ export function App() {
       {tela === 'temporada' && <FimTemporada />}
       {tela === 'fim' && <Aposentado />}
       {tela === 'situacoes' && <TelaSituacoes />}
+      {tela === 'disputa' && <DisputaDeExemplo />}
       {tela === 'aprender' && <Aprender />}
       {/* Cortina que abre a cada ida e volta do campo 3D. */}
       <div key={`${tela}-${sitId}`} className={`varre varre-${tela}`} aria-hidden="true"><i /><i /></div>
@@ -116,8 +117,9 @@ function PlacarLance() {
   const p = C.useCarreira((s) => s.antes), c = L.useLoja((s) => s.salvo.carreira);
   if (!p || !c) return null;
   const eu = clubeBase(c.clube).sigla, el = clubeBase(proximoJogo(c).rival.id).sigla;
+  if (p.disputa) return <PlacarPenaltis p={p} nos={eu} eles={el} />;
   const [a, ga, b, gb] = p.mandante ? [eu, p.nos, el, p.eles] : [el, p.eles, eu, p.nos];
-  return <div className="chapa lance"><span>{a}</span><b>{ga}</b><b>{gb}</b><span>{b}</span><i>{p.disputa ? 'Pên.' : `${p.min}'`}</i>{!p.disputa && <u className={p.energia < 55 ? 'cansado' : ''} role="img" aria-label={`Energia: ${Math.round(p.energia)}%`}><s style={{ width: `${p.energia}%` }} /></u>}</div>;
+  return <div className="chapa lance"><span>{a}</span><b>{ga}</b><b>{gb}</b><span>{b}</span><i>{p.min}'</i><u className={p.energia < 55 ? 'cansado' : ''} role="img" aria-label={`Energia: ${Math.round(p.energia)}%`}><s style={{ width: `${p.energia}%` }} /></u></div>;
 }
 function MarcasTreino() {
   const { k, i, marcas } = C.useCarreira((s) => s.treino), fim = L.useLoja((s) => s.resultado !== null);
@@ -170,7 +172,7 @@ function Depois() {
   const { modo, marcas, pontos, resultado } = L.useLoja();
   const acabou = modo === 'desafio' && marcas.length >= CHUTES;
   const tut = P.usePratica();
-  const texto = modo === 'tutorial' ? (!tut.acertou ? 'Tentar de novo' : tut.passo + 1 < TUTORIAL.length ? `Próximo: ${TUTORIAL[tut.passo + 1]!.titulo}` : 'Pronto, vamos jogar') : modo === 'situacao' ? 'De novo' : modo === 'partida' ? 'Voltar ao jogo' : modo === 'treinoClube' ? (C.useCarreira.getState().treino.i + 1 < TREINO.tentativas ? 'Próxima tentativa' : 'Ver o que rendeu') : modo === 'teste' ? (C.useCarreira.getState().teste.i + 1 < C.TESTES ? 'Próximo lance' : 'Ouvir o técnico') : modo === 'primeiro' ? (resultado!.gol ? 'Começar a carreira' : 'Chutar de novo') : acabou ? 'Ver resultado' : 'Próximo chute';
+  const texto = modo === 'tutorial' ? (!tut.acertou ? 'Tentar de novo' : tut.passo + 1 < TUTORIAL.length ? `Próximo: ${TUTORIAL[tut.passo + 1]!.titulo}` : 'Pronto, vamos jogar') : modo === 'situacao' ? (tut.id === 'disputa' ? 'Voltar à disputa' : 'De novo') : modo === 'partida' ? 'Voltar ao jogo' : modo === 'treinoClube' ? (C.useCarreira.getState().treino.i + 1 < TREINO.tentativas ? 'Próxima tentativa' : 'Ver o que rendeu') : modo === 'teste' ? (C.useCarreira.getState().teste.i + 1 < C.TESTES ? 'Próximo lance' : 'Ouvir o técnico') : modo === 'primeiro' ? (resultado!.gol ? 'Começar a carreira' : 'Chutar de novo') : acabou ? 'Ver resultado' : 'Próximo chute';
   return (
     <div className="depois" onClick={L.proximo}>
       {pontos && pontos.itens.length > 0 && (

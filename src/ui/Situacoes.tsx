@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { PRATICAS, TUTORIAL, pratica, type Grupo } from '../data/situacoes';
+import { placarPenaltis, type Partida } from '../core/partida';
+import { clubeBase } from '../data/clubes';
 import { companheiroEm } from '../core/passe';
 import { Icone } from './Icone';
 import * as L from './loja';
@@ -43,10 +45,17 @@ export function Aprender() {
   );
 }
 
+/** No alto da cena, quanto está a disputa na hora da sua batida. */
+export function PlacarPenaltis({ p, nos, eles }: { p: Partida; nos: string; eles: string }) {
+  const [n, e] = placarPenaltis(p.disputa!), [a, ga, b, gb] = p.mandante ? [nos, n, eles, e] : [eles, e, nos, n];
+  return <div className="chapa lance"><span>{a}</span><b>{ga}</b><b>{gb}</b><span>{b}</span><i>Pênaltis</i></div>;
+}
+
 export function TopoPratica() {
   const modo = L.useLoja((s) => s.modo), p = P.usePratica();
   return modo === 'tutorial'
     ? <div className="chapa"><b>{p.passo + 1}/{TUTORIAL.length}</b><span>{TUTORIAL[p.passo]!.titulo}</span></div>
+    : p.id === 'disputa' && p.placar ? <PlacarPenaltis p={p.placar} nos={clubeBase(p.clubes[0]).sigla} eles={clubeBase(p.clubes[1]).sigla} />
     : <div className="chapa"><b>{p.certos}/{p.tentativas}</b><span>{pratica(p.id).nome}</span></div>;
 }
 

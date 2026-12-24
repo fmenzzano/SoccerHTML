@@ -132,3 +132,10 @@
 - **Três níveis de detalhe:** o seu jogador, o goleiro e o primeiro corpo em campo, e os demais. Mecha de cabelo solta só no seu jogador; nos outros o cabelo cheio cresce da própria cabeça.
 - **Goleiro e marcador seguem os pontos da física,** não uma gravação: a luva precisa estar onde a regra diz que está.
 - **No apito final o campinho para:** todos se juntam e saem em fila pelo túnel, dentro dos 3,5 s do botão. Gol no último minuto termina de ser visto antes.
+
+## Disputa de pênaltis no campinho
+- **Cada cobrança é encenada e só depois conta.** A regra decide na hora, como sempre; bolinhas, placar, frase e apito esperam a bola chegar.
+- **A cena conta o que a frase conta:** defesa, trave ou por cima saem do mesmo sorteio da narração (`fimCobranca`).
+- **Cerca de 5 segundos por cobrança em 1x**, mais lento que a partida: é o momento mais tenso do jogo. Em 2x cai para a metade.
+- **A tela diz sempre quem bate, o que a cobrança vale e quantas faltam para a sua.**
+- **O exemplo na aba Lances usa a mesma tela e as mesmas regras,** sem tocar na carreira.
