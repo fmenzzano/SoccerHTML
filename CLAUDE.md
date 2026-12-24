@@ -1,0 +1,34 @@
+# Camisa 10
+
+Jogo web de carreira de futebol para celular, em português do Brasil. Documento completo: `docs/GDD.md`.
+
+**Fase atual: 1 (laboratório de chute).** A Fase 2 só começa depois que o autor calibrar o chute no celular com `?debug=1` e liberar.
+
+**Prioridade em conflito:** sensação do chute > fluidez > clareza na tela > profundidade da carreira > quantidade de conteúdo.
+
+## Comandos
+
+- `npm run dev`: desenvolvimento
+- `npm run check`: lint, tipos, testes de unidade e build
+- `npm run e2e`: Playwright em 390×844 e 360×740, contra o build (rode `npm run build` antes). Capturas em `.shots/`
+- `npm run sim`: 10.000 chutes por cenário; compara com as metas e reescreve `docs/BALANCEAMENTO.md`
+
+## Arquitetura
+
+- `src/core/`: regras puras, sem DOM, sem Three.js, sem `Math.random` (o lint cobra). RNG sempre com seed.
+- `src/scene/`: Three.js. O loop não passa pelo React.
+- `src/ui/`: React e Zustand. `src/ui/tokens.css` define cores, tipografia e espaços.
+- `src/save/`, `src/audio/`, `src/data/` (textos), `src/config/tuning.ts` (todo número de balanceamento), `src/config/app.ts` (nome do jogo e URL).
+
+`core/lance.ts` simula o lance inteiro quando o dedo solta e grava os quadros. A cena só reproduz a gravação. Isso garante replay idêntico, resultado salvo antes da animação e as mesmas regras para jogador e robôs.
+
+Coordenadas: metros, origem no centro do gol sobre a linha, x para a direita de quem ataca, y para cima, z para dentro do campo.
+
+## Convenções
+
+- Código, commits e textos em português. Uma branch e um PR por fase.
+- Mudou `tuning.ts` ou `core/`? Rode `npm run sim` e mantenha as metas.
+- Mudou algo visual? Rode o e2e e olhe as capturas antes de dizer que está pronto.
+- Nada de tela vazia, botão sem função ou texto provisório. Não antecipe fases.
+- Clubes e pessoas fictícios. Assets só com licença registrada em `CREDITS.md`.
+- Decisão relevante vai para `docs/DECISOES.md`.

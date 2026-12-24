@@ -1,0 +1,24 @@
+/* Identidade: transmissão de TV + álbum de figurinhas. */
+:root {
+  --noite: #0b1f3a;
+  --noite-2: #14315a;
+  --papel: #fff6e0;
+  --papel-2: #f1e2bd;
+  --tinta: #101a2b;
+  --sol: #ffc91f;
+  --brasa: #ff5a36;
+  --brasa-escura: #b52a0c;
+  --mar: #14b8a6;
+  --mar-escuro: #0a6f64;
+  --cinza: #5a6579;
+
+  --e1: 4px; --e2: 8px; --e3: 12px; --e4: 16px; --e5: 24px; --e6: 36px;
+  --raio: 10px;
+  --borda: 3px solid var(--tinta);
+  --sombra: 0 5px 0 rgb(16 26 43 / 0.9);
+  --rapido: 140ms;
+  --medio: 240ms;
+
+  --fonte: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  --t-mini: 15px; --t-corpo: 19px; --t-grande: 28px; --t-placar: 44px; --t-manchete: clamp(52px, 17vw, 76px);
+}
