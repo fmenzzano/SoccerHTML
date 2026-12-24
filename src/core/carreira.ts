@@ -1,6 +1,8 @@
 import { chuteira } from '../data/chuteiras';
 import { CLUBES, HERDEIRO, clubeBase } from '../data/clubes';
 import { craqueInicial } from '../data/craques';
+import { APARENCIA, type Aparencia, type Luxo } from '../data/aparencia';
+import { aparenciaValida, luxosValidos } from './aparencia';
 import { CLUBES_EUROPA, EUROPA_2027, EUROPEUS, LISTA_PAISES, PAISES, paisDe, type Pais, type PaisEuropeu } from '../data/europa';
 import { BICHO_CH, DATAS_CH, FASES_CH, LIGA_CH, campeaoCh, hojeNaChampions, novaChampions, passarChampions, vagasEuropa, vivoNaCh, type Champions } from './champions';
 import { caiEm, classificar, divisoesDe, golsDoCraque, jogarAte, lancarPlacar, novoMundo, novoPais, playoffEm, rodadasDe, rodada, simularJogo, sobeEm, virarTemporada, type Clube, type Divisao } from './liga';
@@ -76,6 +78,9 @@ export interface Carreira {
   /** Onde mora e o que dirige; as listas guardam o que já comprou. */
   casa: number; casas: number[];
   carro: number; carros: number[];
+  aparencia: Aparencia;
+  /** Itens de luxo comprados e os que aparecem na foto. */
+  luxos: Luxo[]; usa: Luxo[];
   patrocinio: Patrocinio | null;
   marcas: Marcas;
   conquistas: string[];
@@ -149,7 +154,7 @@ export function fichaInicial(e: Estilo): Ficha {
 }
 
 const semPedido = { candidatura: null, proxCandidatura: 0, reserva: false };
-const vidaNova = () => ({ semana: semanaNova(), torcida: VIDA.torcidaNova, jejum: 0, jogosMarcando: 0, casa: 0, casas: [0], carro: 0, carros: [0], patrocinio: null, marcas: {}, conquistas: [] as string[] });
+const vidaNova = () => ({ semana: semanaNova(), torcida: VIDA.torcidaNova, jejum: 0, jogosMarcando: 0, casa: 0, casas: [0], carro: 0, carros: [0], aparencia: { ...APARENCIA }, luxos: [] as Luxo[], usa: [] as Luxo[], patrocinio: null, marcas: {}, conquistas: [] as string[] });
 
 const paisesSem = (p: Pais, seed: number): Carreira['fora'] => Object.fromEntries(LISTA_PAISES.filter((q) => q !== p).map((q) => [q, novoPais(q, new Rng(derivar(seed, q === 'BR' ? 2 : 3000 + LISTA_PAISES.indexOf(q))))]));
 const primeiraChampions = (cs: Clube[], seed: number, ano: number) => novaChampions(EUROPA_2027, cs, new Rng(derivar(seed, 9700 + ano)));
@@ -204,7 +209,8 @@ function comCopa(antigo: Carreira): Carreira | null {
   if (!ATRIBUTOS.every((k) => typeof c0.progresso[k] === 'number' && Number.isFinite(c0.progresso[k]))) return null;
   const c1 = c0.craques ? c0 : { ...c0, craques: true as const, clubes: c0.clubes.map((x) => ({ ...x, craque: craqueInicial(x.id) ?? x.craque })) };
   // Antes da Europa: as outras ligas nascem agora e alcançam a rodada só quando você olhar para elas.
-  const c: Carreira = c1.fora ? c1 : { ...c1, fora: paisesSem('BR', c1.seed), passaporte: ['BR'] };
+  const c2: Carreira = c1.fora ? c1 : { ...c1, fora: paisesSem('BR', c1.seed), passaporte: ['BR'] };
+  const luxos = luxosValidos(c2.luxos), c: Carreira = { ...c2, aparencia: aparenciaValida(c2.aparencia), luxos, usa: luxosValidos(c2.usa).filter((k) => luxos.includes(k)) };
   if (!Array.isArray(c.passaporte)) return null;
   if (c.champions && ![c.champions.clubes, c.champions.agenda, c.champions.chaves, c.champions.resultados].every(Array.isArray)) return null;
   if (c.copa && !(Array.isArray(c.copa.chaves) && Array.isArray(c.copa.resultados) && (!c.playoff || Array.isArray(c.playoff.chaves)))) return null;

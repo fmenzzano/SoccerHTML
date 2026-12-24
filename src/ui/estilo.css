@@ -512,3 +512,12 @@ button.anel { background: none; border-radius: 50%; } .como-link { justify-self:
 .compra dl { width: 100%; } .compra .principal, .compra .texto { width: 100%; } .compra .texto { color: var(--tinta); }
 @keyframes entra-compra { from { transform: translateY(14px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .compra[open] { animation: none; } }
+
+/* Vitrine, foto do perfil e provador */
+.casa .bens li { grid-template-columns: 1fr auto; } .bens .bem { grid-column: 1 / -1; width: 100%; background: #a9dcf2; } .bens .bem, .compra .bem { background: #a9dcf2; }
+.casa .bens.itens { grid-template-columns: 1fr 1fr; } .casa .bens.itens li { grid-template-columns: 1fr; align-content: space-between; } .bens.itens .bem { height: 92px; padding: 8px; background: var(--papel); } .bens.itens small { display: block; margin-top: 2px; }
+.compra .bem { width: 100%; max-height: 150px; }
+.abre-visual { position: relative; display: block; padding: 0; border-radius: 12px; overflow: hidden; border: 3px solid var(--papel); } .foto-vida { display: block; width: 100%; }
+.abre-visual b { display: block; padding: 10px; background: var(--sol); color: var(--tinta); font-size: 17px; font-weight: 800; }
+.provador { border-radius: 12px; overflow: hidden; background: #8fd0ee; display: grid; justify-items: center; } .provador .busto, .provador.inteiro svg { height: min(250px, 36vh); display: block; }
+.tons.cabelos { flex-wrap: wrap; }

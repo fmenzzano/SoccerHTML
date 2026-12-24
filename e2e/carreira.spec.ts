@@ -413,3 +413,23 @@ test('Europa: começar em Portugal, ver a Champions e voltar ao Brasil', async (
   expect(await J(page, 'c.clube')).toBe('PON'); expect(await J(page, 'c.passaporte.join()')).toBe('POR,BR');
   expect(erros).toEqual([]);
 });
+
+test('visual: muda o cabelo e a faixa, namora só adulto e compra um item de luxo', async ({ page }) => {
+  const erros = vigiar(page), semVazar = async () => expect(await page.evaluate(`document.querySelector('.casa main').scrollWidth - document.querySelector('.casa main').clientWidth`)).toBe(0);
+  const clica = (name: string) => page.getByRole('button', { name, exact: true }).click();
+  await criar(page);
+  await clica('Escolher um clube'); await page.locator('.linha-clube').first().click(); await clica('Assinar contrato');
+  await page.evaluate(`(() => { const { loja } = window.__jogo; const c = loja.useLoja.getState().salvo.carreira; loja.salvar({ carreira: { ...c, dinheiro: 20000 } }); })()`);
+  await page.locator('nav').getByRole('button', { name: /Perfil/ }).click();
+  await semVazar(); await clica('Mudar visual');
+  await clica('Dreads'); await clica('Platinado'); await semVazar();
+  await clica('Rosto'); await clica('100% Jesus'); await clica('Cavanhaque'); await clica('Brilhante'); await semVazar();
+  await clica('Uniforme'); await clica('Para fora'); await clica('Comprida'); await semVazar();
+  expect(await J(page, 'c.aparencia')).toEqual({ corte: 'dreads', cor: 4, barba: 'cavanhaque', cabeca: 'jesus', brinco: 'brilhante', camisa: 'fora', manga: 'comprida', companhia: 'ninguem' });
+  await clica('Vida'); await expect(page.locator('.casa main')).toContainText('a partir dos 18 anos'); await semVazar();
+  await clica('Ver a loja'); await clica('Luxo'); await semVazar();
+  await clica('R$ 2.500'); await clica('Comprar por R$ 2.500'); await clica('Fechar');
+  expect(await J(page, '[c.dinheiro, c.usa.join()]')).toEqual([17500, 'oculos']);
+  await clica('Guardar'); expect(await J(page, '[c.dinheiro, c.usa.length]')).toEqual([17500, 0]);
+  expect(erros).toEqual([]);
+});

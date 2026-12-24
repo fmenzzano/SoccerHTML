@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { Aparencia } from '../data/aparencia';
+import { Enfeites } from './enfeites';
 
 /**
  * Atletas articulados por código. Cada parte do corpo é uma malha instanciada:
@@ -14,7 +16,8 @@ export interface Pose {
 }
 export interface Visual {
   camisa: string; calcao: string; meiao: string; pele: string; cabelo: string; chuteira: string; luva?: string;
-  corte: 0 | 1 | 2;
+  /** 0 baixo, 1 black, 2 moicano, -1 sem cabelo ou com corte especial. */
+  corte: number;
 }
 
 export function novaPose(): Pose {
@@ -79,9 +82,12 @@ export class Elenco {
   private numeros: THREE.Mesh[] = [];
   private texturas: THREE.CanvasTexture[] = [];
   private mat: THREE.MeshToonMaterial;
+  private enfeites: Enfeites;
 
   constructor(readonly max: number) {
-    this.mat = new THREE.MeshToonMaterial({ gradientMap: gradienteToon() });
+    const degrade = gradienteToon();
+    this.mat = new THREE.MeshToonMaterial({ gradientMap: degrade });
+    this.enfeites = new Enfeites(degrade); this.grupo.add(this.enfeites.cabeca, this.enfeites.corpo);
     const geo = geometrias();
     for (const nome of Object.keys(geo) as Parte[]) {
       const m = new THREE.InstancedMesh(geo[nome], this.mat, DUPLAS.has(nome) ? max * 2 : max);
@@ -111,7 +117,8 @@ export class Elenco {
     }
   }
 
-  vestir(i: number, v: Visual, numero: number, corNumero: string): void {
+  vestir(i: number, v: Visual, numero: number, corNumero: string, enfeite: Aparencia | null = null): void {
+    if (i === 0) this.enfeites.vestir(enfeite, v.camisa);
     const pinta = (p: Parte, cor: string) => {
       const m = this.malhas[p];
       COR.set(cor);
@@ -121,7 +128,7 @@ export class Elenco {
     pinta('tronco', v.camisa); pinta('manga', v.camisa);
     pinta('quadril', v.calcao); pinta('perna', v.calcao);
     pinta('coxa', v.pele); pinta('canela', v.meiao); pinta('pe', v.chuteira);
-    pinta('ante', v.luva ? v.camisa : v.pele); pinta('mao', v.luva ?? v.pele);
+    pinta('ante', v.luva || enfeite?.manga === 'comprida' ? v.camisa : v.pele); pinta('mao', v.luva ?? v.pele);
     pinta('cabeca', v.pele); pinta('olhos', '#15171c');
     pinta('cabelo0', v.cabelo); pinta('cabelo1', v.cabelo); pinta('cabelo2', v.cabelo);
     this.cortes[i] = v.corte;
@@ -138,6 +145,7 @@ export class Elenco {
 
   /** Copia a aparência de `de` para `para` (o companheiro vira quem chuta). */
   trocar(para: number, de: number): void {
+    if (para === 0) this.enfeites.vestir(null);
     for (const nome of Object.keys(this.malhas) as Parte[]) {
       const m = this.malhas[nome], n = DUPLAS.has(nome) ? 2 : 1;
       for (let l = 0; l < n; l++) { m.getColorAt(de * n + l, COR); m.setColorAt(para * n + l, COR); }
@@ -151,6 +159,7 @@ export class Elenco {
   }
 
   esconder(i: number): void {
+    if (i === 0) this.enfeites.esconder();
     for (const p of Object.keys(this.malhas) as Parte[]) {
       const m = this.malhas[p];
       if (DUPLAS.has(p)) { m.setMatrixAt(i * 2, NULA); m.setMatrixAt(i * 2 + 1, NULA); } else m.setMatrixAt(i, NULA);
@@ -170,6 +179,7 @@ export class Elenco {
     D.crossVectors(F, A).normalize();
 
     base(m1, p.pelve, A, F, 1); M.tronco.setMatrixAt(i, m1); M.quadril.setMatrixAt(i, m1);
+    if (i === 0) this.enfeites.posicionar(null, m1);
     const n = this.numeros[i]!;
     n.visible = true;
     const s = numeroNasCostas ? -1 : 1;
@@ -181,6 +191,7 @@ export class Elenco {
     G.copy(p.frente).addScaledVector(U, -p.frente.dot(U)).normalize();
     base(m1, p.cabeca, U, G, 1);
     M.cabeca.setMatrixAt(i, m1); M.olhos.setMatrixAt(i, m1);
+    if (i === 0) this.enfeites.posicionar(m1);
     const c = this.cortes[i];
     M.cabelo0.setMatrixAt(i, c === 0 ? m1 : NULA);
     M.cabelo1.setMatrixAt(i, c === 1 ? m1 : NULA);

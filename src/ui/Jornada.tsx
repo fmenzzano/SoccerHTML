@@ -7,6 +7,7 @@ import { exige, fase, interesse, overall, passos, proximoPasso, type Interesse }
 import { classificar, divisoesDe, type Divisao } from '../core/liga';
 import { PAISES, divisao, paisDe, type Pais } from '../data/europa';
 import { Paises } from './Paises';
+import { Foto } from './Visual';
 import { CONQUISTAS } from '../core/conquistas';
 import { artigo, clubeBase } from '../data/clubes';
 import { nomeCraque } from '../data/craques';
@@ -25,6 +26,7 @@ export function Perfil() {
   const c = useMinha(), aberto = C.useCarreira((x) => x.explica), e = K.emCampo(c, 100), t = K.totais(c), s = c.temporada, v = 2 * Math.PI * 44, o = caminhoOverall(c.ficha);
   return (
     <>
+      <button className="abre-visual" onClick={() => C.irAba('visual')} aria-label="Mudar visual"><Foto c={c} /><b>Mudar visual</b></button>
       <section className="perfil-topo">
         <Camisa clube={c.clube} nome={c.nome} numero={c.dez ? 10 : C.NUMERO_NOVATO} capitao={c.capitao} />
         <button className="anel" aria-expanded={aberto} onClick={() => C.explicarOverall(!aberto)}><svg viewBox="0 0 104 104" role="img" aria-label={`Overall ${o.hoje}. ${Math.round(o.quanto * 100)}% do caminho até ${o.hoje + 1}`}><circle cx="52" cy="52" r="44" /><circle className="cheio" cx="52" cy="52" r="44" strokeDasharray={`${o.quanto * v} ${v}`} /></svg><b>{o.hoje}</b><span>Overall</span></button>

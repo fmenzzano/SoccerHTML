@@ -9,7 +9,9 @@ import { CONQUISTAS, conquista, estrelas, type Conquista, type Familia, type Met
 import { CARROS, CASAS, MARCAS, REMEDIOS, type Remedio } from '../data/vida';
 import { clubeBase } from '../data/clubes';
 import { NOME_ATRIBUTO, TREINO_DE, dinheiro } from '../data/textos';
-import { Bem } from './Bem';
+import { Bem, Item } from './Bem';
+import { luxo } from '../core/aparencia';
+import { LUXOS, type Luxo } from '../data/aparencia';
 import { Compra } from './Compra';
 import { Escudo } from './Escudo';
 import { Icone } from './Icone';
@@ -124,6 +126,19 @@ export function Bens({ tipo }: { tipo: 'casa' | 'carro' }) {
         <li key={q.nome} className={usa ? 'usa' : ''}><Bem tipo={tipo} n={n} />
           <div><b>{q.nome}</b><small>{q.frase}</small><p>{q.efeito}</p><p>{q.custo ? `${conta}: ${dinheiro(q.custo)} por jogo` : 'Sem conta para pagar'}</p></div>
           <button disabled={usa || (!tem && c.dinheiro < q.preco)} onClick={() => (tem ? C.viver((x) => V.comprarBem(x, tipo, n), '') : setQuer(n))}>{usa ? (tipo === 'casa' ? 'Moro aqui' : 'Em uso') : tem ? 'Usar' : dinheiro(q.preco)}</button></li>); })}</ul>
+    </>
+  );
+}
+
+export function Luxos() {
+  const c = useMinha(), [quer, setQuer] = useState<Luxo | null>(null), q = quer && LUXOS[quer];
+  return (
+    <>
+      {q && <Compra nome={q.nome} preco={q.preco} saldo={c.dinheiro} foto={<Item k={quer} />} linhas={['Aparece na foto do seu perfil.', 'Você paga uma vez só. Não dá para vender depois.']} pronto="já está na sua foto." comprar={() => C.viver((x) => luxo(x, quer), '')} fechar={() => setQuer(null)} />}
+      <p>É só para ostentar: tudo aparece na foto do seu perfil.</p>
+      <ul className="bens itens">{(Object.keys(LUXOS) as Luxo[]).map((k) => { const x = LUXOS[k], tem = c.luxos.includes(k), usa = c.usa.includes(k); return (
+        <li key={k} className={usa ? 'usa' : ''}><Item k={k} /><div><b>{x.nome}</b><small>{x.frase}</small></div>
+          <button disabled={!tem && c.dinheiro < x.preco} onClick={() => (tem ? C.viver((y) => luxo(y, k), '') : setQuer(k))}>{usa ? 'Guardar' : tem ? 'Usar' : dinheiro(x.preco)}</button></li>); })}</ul>
     </>
   );
 }
