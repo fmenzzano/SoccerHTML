@@ -136,6 +136,20 @@ export class Elenco {
     t.needsUpdate = true;
   }
 
+  /** Copia a aparência de `de` para `para` (o companheiro vira quem chuta). */
+  trocar(para: number, de: number): void {
+    for (const nome of Object.keys(this.malhas) as Parte[]) {
+      const m = this.malhas[nome], n = DUPLAS.has(nome) ? 2 : 1;
+      for (let l = 0; l < n; l++) { m.getColorAt(de * n + l, COR); m.setColorAt(para * n + l, COR); }
+      m.instanceColor!.needsUpdate = true;
+    }
+    this.cortes[para] = this.cortes[de]!;
+    const a = this.texturas[para]!, b = this.texturas[de]!;
+    const x = (a.image as HTMLCanvasElement).getContext('2d')!;
+    x.clearRect(0, 0, 128, 128); x.drawImage(b.image as HTMLCanvasElement, 0, 0);
+    a.needsUpdate = true;
+  }
+
   esconder(i: number): void {
     for (const p of Object.keys(this.malhas) as Parte[]) {
       const m = this.malhas[p];
@@ -294,15 +308,17 @@ const CHUTE: readonly Chave[] = [
 ];
 const JUNTAS = ['pelve', 'peito', 'cabeca', 'maoE', 'maoD', 'peE', 'peD'] as const;
 
-export function poseChute(p: Pose, bx: number, bz: number, giro: number, k: number): void {
+const ESPELHO = { pelve: 'pelve', peito: 'peito', cabeca: 'cabeca', maoE: 'maoD', maoD: 'maoE', peE: 'peD', peD: 'peE' } as const;
+
+export function poseChute(p: Pose, bx: number, bz: number, giro: number, k: number, canhoto = false): void {
   let i = 0;
   while (i < CHUTE.length - 2 && CHUTE[i + 1]!.k < k) i++;
   const a = CHUTE[i]!, b = CHUTE[i + 1]!;
   const bruto = (k - a.k) / (b.k - a.k);
   const f = i === 1 ? Math.min(1, bruto * bruto) : liso(bruto);
   for (const j of JUNTAS) {
-    const u = a[j], v = b[j];
-    p[j].set(u[0] + (v[0] - u[0]) * f, u[1] + (v[1] - u[1]) * f, u[2] + (v[2] - u[2]) * f);
+    const u = a[j], v = b[j], s = canhoto ? -1 : 1;
+    p[canhoto ? ESPELHO[j] : j].set(s * (u[0] + (v[0] - u[0]) * f), u[1] + (v[1] - u[1]) * f, u[2] + (v[2] - u[2]) * f);
   }
   mundo(p, bx, 0, bz, giro);
 }
