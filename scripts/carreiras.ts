@@ -1,7 +1,8 @@
 /** Robôs jogam carreiras inteiras: gols por jogo, evolução, dinheiro e conversão de cada lance. */
-import { banco, comprarBem, energiaNoJogo, livres, responder, assinarPatrocinio, pode, VIDA } from '../src/core/vida';
+import { banco, comprarBem, energiaNoJogo, livres, responder, responderQuiz, assinarPatrocinio, pode, VIDA } from '../src/core/vida';
+import { TREINO, acertarTreino, comecarTreino, precoTreino, travaTreino } from '../src/core/treino';
 import { CARROS, CASAS } from '../src/data/vida';
-import { ATRIBUTOS, aceitarProposta, comecarPartida, comprar, emCampo, encerrarPartida, proximoJogo, evoluir, media, meuClube, novaCarreira, treinar, type Carreira } from '../src/core/carreira';
+import { ATRIBUTOS, aceitarProposta, comecarPartida, comprar, emCampo, encerrarPartida, proximoJogo, evoluir, media, meuClube, novaCarreira, type Carreira } from '../src/core/carreira';
 import { CHUTEIRAS } from '../src/data/chuteiras';
 import { janelaDrible, depoisDoDrible } from '../src/core/drible';
 import { criarRebote } from '../src/core/cenarios';
@@ -52,7 +53,7 @@ for (const robo of (['iniciante', 'medio', 'experiente'] as const).filter((r) =>
   for (const k of Object.keys(conta)) delete conta[k];
   const linhas = Array.from({ length: TEMP }, () => ({ m: 0, g: 0, a: 0, j: 0, din: 0, div: 0, nota: 0, sal: 0 }));
   let libs = 0, naLib = 0, mundiais = 0, copas = 0, fases = 0, playoffs = 0, subiuPlay = 0, pen = 0, jogosAno = 0;
-  let v = 0, e = 0, d = 0, tit = 0, nch = 0, reservas = 0, energias = 0;
+  let treinos = 0, v = 0, e = 0, d = 0, tit = 0, nch = 0, reservas = 0, energias = 0;
   const fim = { conq: 0, casa: 0, carro: 0, tor: 0, patro: 0 };
   for (let i = 0; i < N; i++) {
     let c: Carreira = novaCarreira({ nome: 'Robô', pe: 'direito', estilo: 'matador', seed: 500 + i, acertos: 2 });
@@ -63,8 +64,15 @@ for (const robo of (['iniciante', 'medio', 'experiente'] as const).filter((r) =>
         const fora = proximoJogo(c).mandante, folga = (custo: number) => energiaNoJogo(c, fora) - VIDA.descanso - custo > 58;
         if (c.moral < 45 && livres(c)) c = responder(c, 'tecnico', rng.next() < 0.65 ? 0 : 1);
         if (c.elenco < 55 && pode(c, 'churrasco') && folga(VIDA.churrasco)) c = responder(c, 'churrasco', rng.next() < 0.65 ? 0 : 1);
-        if (pode(c, 'treino') && folga(VIDA.treino)) c = treinar(c, rng.next() < 0.45);
-        if (pode(c, 'evento') && folga(VIDA.evento)) c = responder(c, 'evento', rng.next() < 0.65 ? 0 : 1);
+        if (pode(c, 'evento') && folga(VIDA.evento)) c = responderQuiz(c, [0, 1, 2].filter(() => rng.next() < 0.65).length);
+        // Treina o mais baixo enquanto houver perna; paga pelo segundo só se for barato para ele.
+        for (;;) {
+          const k = ATRIBUTOS.filter((q) => !travaTreino(c, q)).sort((x, y) => c.ficha[x] - c.ficha[y])[0];
+          if (!k || energiaNoJogo(c, fora) - TREINO.energia < 58 || precoTreino(c) > c.dinheiro * 0.15) break;
+          c = comecarTreino(c, k); treinos++;
+          const taxa = { iniciante: 0.3, medio: 0.48, experiente: 0.62 }[robo];
+          for (let q = 0, n = 0; q < TREINO.tentativas; q++) if (rng.next() < taxa) c = acertarTreino(c, k, n++);
+        }
         c = assinarPatrocinio(c);
         for (const n of [1, 2, 3]) { if (!c.casas.includes(n) && c.dinheiro > CASAS[n]!.preco * 1.4) c = comprarBem(c, 'casa', n); if (!c.carros.includes(n) && c.dinheiro > CARROS[n]!.preco * 1.6) c = comprarBem(c, 'carro', n); }
         if (banco(c, fora)) reservas++;
@@ -98,7 +106,7 @@ for (const robo of (['iniciante', 'medio', 'experiente'] as const).filter((r) =>
   const J = v + e + d;
   console.log(`\n== ${robo}: V ${(v / J * 100).toFixed(0)}% E ${(e / J * 100).toFixed(0)}% D ${(d / J * 100).toFixed(0)}% | títulos/carreira ${(tit / N).toFixed(1)} | lances/jogo ${(nch / J).toFixed(1)}`);
   console.log(Object.entries(conta).map(([k, [a, b]]) => `${k} ${(a / b * 100).toFixed(0)}%`).join(' · '));
-  console.log(`banco ${(reservas / J * 100).toFixed(1)}% | energia no apito ${(energias / J).toFixed(0)} | no fim: ${Object.entries(fim).map(([k, x]) => `${k} ${x.toFixed(1)}`).join(', ')}`);
+  console.log(`treinos por jogo ${(treinos / J).toFixed(2)} | banco ${(reservas / J * 100).toFixed(1)}% | energia no apito ${(energias / J).toFixed(0)} | no fim: ${Object.entries(fim).map(([k, x]) => `${k} ${x.toFixed(1)}`).join(', ')}`);
   console.log(`copa: ${(fases / N / TEMP).toFixed(1)} fases por ano, ${copas} taças em ${N * TEMP} anos | ${pen} disputas de pênaltis | playoffs ${playoffs}, subiu em ${subiuPlay} | ${(jogosAno / N / TEMP).toFixed(1)} jogos por ano`);
   console.log(`Libertadores: vaga em ${naLib} de ${N * TEMP} anos, ${libs} títulos, ${mundiais} mundiais`);
   console.log('temp média gols/j assist/j nota  caixa  salário  %SérieA');

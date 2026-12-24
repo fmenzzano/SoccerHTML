@@ -103,6 +103,11 @@ function sortearTipo(p: Partida, rng: Rng): TipoChance {
 
 /** Na várzea o craque resolve; na elite, o tamanho do rival pesa mais. */
 const pesoMomento = (p: Partida) => lim(1.25 - (p.forcaDeles - 45) * 0.012, 0.75, 1.25);
+/** Energia por minuto no empenho e na posição de agora. */
+export const gastoPorMinuto = (p: Partida, postura = p.postura) => J.gasto[postura] * J.esforco[p.posicao];
+/** Com quanta energia você deve acabar se seguir assim, contando os lances que costumam vir. */
+export const energiaNoFim = (p: Partida) => Math.max(0, p.energia - (gastoPorMinuto(p) + J.gastoLance * J.lancesMinuto * J.ritmo[p.postura]) * Math.max(0, 90 - Math.max(p.min, p.entra)));
+
 /** Gols esperados por minuto, sem contar os seus lances. */
 export function riscos(p: Partida): { nosso: number; deles: number } {
   const m = p.momento * pesoMomento(p), pos = J.exposicao[p.posicao];
@@ -119,7 +124,7 @@ export function avancar(p0: Partida): Partida {
   const p: Partida = { ...p0, min: p0.min + 1, linhas: p0.linhas };
   const rng = new Rng(derivar(p.seed, 1000 + p.min));
   const linha = (quem: Linha['quem'], tipo: TipoLinha, gol = false) => { p.linhas = [...p.linhas, { min: p.min, quem, tipo, texto: rng.inteiro(0, 99), ...(gol ? { gol } : {}) }]; };
-  if (p.min > p.entra) p.energia = Math.max(0, p.energia - J.gasto[p.postura] * J.esforco[p.posicao]);
+  if (p.min > p.entra) p.energia = Math.max(0, p.energia - gastoPorMinuto(p));
   if (p.entra && p.min === p.entra) { linha('eu', 'entrou'); return p; }
   p.momento *= 0.985;
   p.bola = lim(p.bola * 0.6 + rng.entre(-0.55, 0.55) + (p.forcaNossa - p.forcaDeles) * 0.004 + p.momento * 0.002, -0.9, 0.9);
@@ -226,7 +231,7 @@ export function aplicarLance(antes: Partida, etapas: readonly Etapa[]): Partida 
   p.erros = errou ? p.erros + 1 : 0;
   p.momento = lim(p.momento + m, -100, 100);
   p.bola = p.nos > antes.nos ? 0 : 0.3;
-  p.energia = Math.max(0, p.energia - 0.8);
+  p.energia = Math.max(0, p.energia - J.gastoLance);
   return p;
 }
 
