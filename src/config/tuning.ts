@@ -36,6 +36,10 @@ export const PADRAO = {
     velFraca: 15,
     velForte: [25, 35] as Par,
     rotacaoMax: [26, 60] as Par,
+    /** Acima deste atributo a força e a curva fogem da reta: metros por segundo e rotação a mais no 100. */
+    eliteDesde: 65,
+    eliteForca: 11,
+    eliteCurva: 16,
     erroBase: [1.1, 0.18] as Par,
     /** Fração da força a partir da qual a precisão cai. */
     forcaLimpa: 0.8,
@@ -178,6 +182,10 @@ export type Tuning = typeof PADRAO;
 /** Cópia viva: o painel de ajuste altera este objeto. */
 export const T: Tuning = structuredClone(PADRAO);
 
+/** Do craque para cima cada ponto vale mais que o anterior: 0 em `eliteDesde`, 1 no 100. */
+export const elite = (atributo: number) => Math.max(0, Math.min(1, (atributo - T.chute.eliteDesde) / (100 - T.chute.eliteDesde))) ** 2;
+/** Chute mais forte deste jogador, em metros por segundo. */
+export const velocidadeForte = (forca: number) => porAtributo(T.chute.velForte, forca) + T.chute.eliteForca * elite(forca);
 /** Interpola um par pelo atributo (20 a 95), sem sair muito da faixa. */
 export function porAtributo(par: Par, atributo: number): number {
   const k = Math.min(1.05, Math.max(-0.25, (atributo - 20) / 75));

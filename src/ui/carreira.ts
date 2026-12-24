@@ -267,7 +267,7 @@ function avisar(): void {
 }
 export const passarAviso = () => mudar({ avisos: ver().avisos.slice(1) });
 const donoPartida: L.Dono = {
-  driblou: (ok) => { const e: Etapa[] = [{ tipo: 'drible', ok }]; mudar({ etapas: e }); aplicar(e); },
+  driblou: (ok, qual) => { const e: Etapa[] = [{ tipo: 'drible', ok, ...(qual ? { qual } : {}) }]; mudar({ etapas: e }); aplicar(e); },
   // No rebote o segundo chute substitui o primeiro na conta.
   decidiu: (r) => {
     const t = L.ler().sit!.tipo;

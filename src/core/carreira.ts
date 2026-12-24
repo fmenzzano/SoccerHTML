@@ -253,7 +253,7 @@ export function emCampo(c: Carreira, energia = c.energia): Atributos & Ficha {
   const cansaco = energia >= 55 ? 1 : 1 - ((55 - energia) / 55) * 0.16;
   const f = {} as Ficha;
   for (const k of ATRIBUTOS) f[k] = lim(Math.round((c.ficha[k] + (b[k] ?? 0)) * (k === 'mentalidade' ? 1 : cansaco)), 15, 99);
-  return { ...f, pe: c.pe };
+  return { ...f, pe: c.pe, repertorio: c.ficha.drible + (b.drible ?? 0) };
 }
 
 export const custoPonto = (v: number) => (v < 56 ? 1 : v < 66 ? 2 : v < 76 ? 3 : v < 86 ? 5 : 8);

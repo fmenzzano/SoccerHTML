@@ -36,7 +36,7 @@ export const PRATICAS: Pratica[] = [
   } },
   { id: 'passe', nome: 'Passe', grupo: 'Criação', texto: 'Arraste da bola até um companheiro livre.', criar: (s, n) => criarPasse('passe', s, n, n) },
   { id: 'lancamento', nome: 'Lançamento', grupo: 'Criação', texto: 'Mire à frente de quem corre, longe do zagueiro.', criar: (s, n) => criarPasse('lancamento', s, n, n) },
-  { id: 'drible', nome: 'Drible', grupo: 'Criação', texto: 'Espere o bote e arraste para o outro lado. Depois, chute.', criar: criarDrible },
+  { id: 'drible', nome: 'Drible', grupo: 'Criação', texto: 'Espere o bote e saia para o outro lado, ou use um drible do seu nível. Depois, chute.', criar: criarDrible },
   { id: 'passeMeio', nome: 'Passe no meio-campo', grupo: 'Criação', texto: 'Ache quem está livre. O passe certo leva o time ao ataque.', criar: (s, n) => criarPasseMeio(s, n, n) },
   { id: 'dribleMeio', nome: 'Drible no meio-campo', grupo: 'Criação', texto: 'Espere o bote e saia para o outro lado. O time sobe com você.', criar: criarDribleMeio },
   { id: 'capitao', nome: 'Capitão: mandar correr', grupo: 'Criação', texto: 'Toque em um companheiro para ele arrancar. Depois passe à frente dele. Na carreira, só com a faixa.', criar: (s, n) => ({ ...criarPasse('lancamento', s, n, n), capitao: true }) },

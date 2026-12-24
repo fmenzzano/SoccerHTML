@@ -10,6 +10,7 @@ import { CENTRO_CABECA, DESCANSO, ESCALA_CABECA, ESPELHO, OSSOS, PAI, PARTES, ty
  * e movimentos captados de gente real. Aceita as mesmas chamadas do `Elenco` antigo: onde a pose
  * diz qual é o gesto, toca o movimento gravado; no resto (goleiro), dobra o corpo até os pontos da pose.
  */
+const alvoPe = new THREE.Vector3();
 const N = OSSOS.length;
 interface Movimento extends Clipe { d: Int16Array }
 export interface Pacote { niveis: { geo: THREE.BufferGeometry; i: Uint16Array; partes: Cabecalho['niveis'][number]['partes'] }[]; clipes: Map<string, Movimento> }
@@ -205,6 +206,20 @@ class Ator {
     if (g.maos) this.naBarreira(g.y ?? 0);
     if (g.olha) this.olhar(g.olha); else if (g.tipo === 'parado') this.olhar(Vf.set(g.x - Math.sin(g.giro) * 9, 1.4, g.z - Math.cos(g.giro) * 9));
     c.raiz.applyAxisAngle(CIMA, g.giro); c.raiz.x += g.x; c.raiz.y += g.y ?? 0; c.raiz.z += g.z;
+    if (g.pedala) this.pedalar(g.pedala, g.giro);
+    if (g.toca && g.toca.k > 0.01) { this.posicionar(); const b = g.toca.bola, d = this.pos[14]!.distanceToSquared(Vc.set(b.x, b.y, b.z)) < this.pos[17]!.distanceToSquared(Vc) ? 13 : 16; this.pisar(d, b.x, b.y + 0.17, b.z, g.toca.k, g.giro); }
+  }
+  /** Cada pé dá uma volta por cima da bola, de dentro para fora; o último fecha para o lado da finta. */
+  private pedalar(q: NonNullable<Gesto['pedala']>, giro: number): void {
+    this.posicionar();
+    const segundo = q.k >= 0.45, s = segundo ? q.lado : -q.lado, k = segundo ? (q.k - 0.45) / 0.55 : q.k / 0.45, a = -1.9 + k * 3.8, peso = Math.sin(Math.min(1, k) * Math.PI) ** 0.6;
+    Va.set(s * Math.sin(a) * 0.3, 0, -Math.cos(a) * 0.24).applyAxisAngle(CIMA, giro);
+    this.pisar(s < 0 ? 13 : 16, q.bola.x + Va.x, 0.13 + Math.sin(k * Math.PI) * 0.2, q.bola.z + Va.z, peso, giro);
+  }
+  /** Leva o tornozelo da perna `o` até um ponto, na medida de `k`. */
+  private pisar(o: number, x: number, y: number, z: number, k: number, giro: number): void {
+    alvoPe.set(x, y, z).lerp(this.pos[o + 2]!, 1 - k); polo.set(o === 13 ? -0.25 : 0.25, 0.15, -1).applyAxisAngle(CIMA, giro); F.set(0, 0, -1).applyAxisAngle(CIMA, giro);
+    this.dobrar(o, alvoPe, polo, F);
   }
   /** Gira o membro (dois ossos) para uma direção no espaço do peito. */
   private apontar(osso: number, dx: number, dy: number, dz: number, k: number): void {

@@ -1,4 +1,5 @@
 /** Perfil do jogador e o caminho dele: próximos passos, clubes possíveis e contrato. */
+import { Repertorio } from './Repertorio';
 import { useEffect, useState } from 'react';
 import { avisos } from '../core/avisos';
 import * as K from '../core/carreira';
@@ -49,6 +50,7 @@ export function Perfil() {
       })}</ul>
       <button className="botao-semana" onClick={() => C.irAba('treinos')}><Icone nome="chuteira" /><span><b>Treinar</b>Escolha o atributo que quer melhorar</span></button>
       <button className="botao-semana" onClick={() => C.irAba('trofeus')}><Icone nome="taca" /><span><b>Sala de troféus</b>{c.conquistas.length} de {CONQUISTAS.length} conquistas</span></button>
+      <section><h2>Seus dribles</h2><Repertorio a={K.emCampo(c, 100)} /></section>
       <section><h2>Números</h2>
         <dl><div><dt>Nesta temporada</dt><dd>{s.gols} gols, {s.assist} assist. em {s.jogos}</dd></div><div><dt>Na carreira</dt><dd>{t.gols} gols, {t.assist} assist. em {t.jogos}</dd></div><div><dt>Títulos</dt><dd>{t.titulos}</dd></div></dl>
       </section>

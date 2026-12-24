@@ -6,6 +6,8 @@ export interface Atributos {
   passe?: number;
   drible?: number;
   velocidade?: number;
+  /** Drible sem o cansaço: diz quais dribles você sabe. */
+  repertorio?: number;
   /** Pé bom: o efeito de fora do pé (trivela) sai mais fraco. */
   pe?: 'direito' | 'esquerdo';
 }
@@ -89,10 +91,11 @@ export interface Resultado {
 }
 
 /** O que conta para a partida em um lance, na ordem em que aconteceu. */
+export type NomeDrible = 'corte' | 'pedalada' | 'caneta' | 'elastico' | 'roleta' | 'chapeu';
 export type Etapa =
   | { tipo: 'chute'; gol: boolean; destaques: Destaque[]; quase: boolean }
   | { tipo: 'passe'; ok: boolean; impedido?: boolean }
-  | { tipo: 'drible'; ok: boolean }
+  | { tipo: 'drible'; ok: boolean; qual?: NomeDrible }
   | { tipo: 'companheiro'; gol: boolean }
   /** O goleiro soltou e um companheiro chegou antes de você. */
   | { tipo: 'sobra'; gol: boolean };

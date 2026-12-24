@@ -5,7 +5,7 @@ import { CARROS, CASAS } from '../src/data/vida';
 import { ATRIBUTOS, aceitarProposta, comecarPartida, comprar, emCampo, encerrarPartida, proximoJogo, evoluir, media, meuClube, novaCarreira, type Carreira } from '../src/core/carreira';
 import { paisDe, type Pais } from '../src/data/europa';
 import { CHUTEIRAS } from '../src/data/chuteiras';
-import { janelaDrible, depoisDoDrible } from '../src/core/drible';
+import { janelaDrible, depoisDoDrible, sabe } from '../src/core/drible';
 import { criarRebote } from '../src/core/cenarios';
 import { simular } from '../src/core/lance';
 import { aplicarLance, avancar, etapasDe, situacaoDaChance, mudarPostura, type Postura } from '../src/core/partida';
@@ -25,7 +25,7 @@ export function jogarChance(s: Situacao, a: Atributos, robo: Robo, rng: Rng): Et
     const ok = reacao < janelaDrible(a, s.goleiro.nivel) && rng.next() > (robo === 'iniciante' ? 0.15 : 0.05);
     marca('drible', ok);
     if (!ok || s.meio) return [{ tipo: 'drible', ok }];
-    return [{ tipo: 'drible', ok }, ...jogarChance(depoisDoDrible(s, rng.sinal()), a, robo, rng)];
+    return [{ tipo: 'drible', ok }, ...jogarChance(depoisDoDrible(s, rng.sinal(), rng.next() < 0.5 ? 'corte' : sabe(a, 'chapeu') ? 'chapeu' : sabe(a, 'caneta') ? 'caneta' : 'corte'), a, robo, rng)];
   }
   if (s.tipo === 'passe' || s.tipo === 'lancamento') {
     const m = s.companheiros![rng.next() < (robo === 'iniciante' ? 0.65 : 0.88) ? 0 : 1]!;
