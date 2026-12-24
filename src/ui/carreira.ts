@@ -14,7 +14,7 @@ import { criarPasse } from '../core/passe';
 import { derivar } from '../core/rng';
 import type { Etapa, Resultado, Situacao } from '../core/tipos';
 import type { Figurino, Uniforme } from '../scene/palco';
-import { som } from '../audio/som';
+import { som, vibrar } from '../audio/som';
 import { create } from 'zustand';
 import * as L from './loja';
 
@@ -42,11 +42,13 @@ interface Estado {
   etapas: Etapa[];
   rapido: boolean;
   /** Conquistas a mostrar no canto, uma por vez, e as que este jogo já avisou. */
+  /** Conversa com o presidente aberta na tela. */
+  reuniao: { sim: boolean; de: number; para: number } | null;
   avisos: string[];
   avisadas: string[];
 }
 export const useCarreira = create<Estado>(() => ({
-  rascunho: { nome: '', pe: 'direito', estilo: 'matador', pele: 2, pais: 'BR' }, seed: 1, teste: { i: 0, marcas: [] }, aba: 'inicio', explica: false, treino: { k: 'finalizacao', i: 0, marcas: [] }, atividade: null, recado: '', antes: null, etapas: [], rapido: false, avisos: [], avisadas: [],
+  rascunho: { nome: '', pe: 'direito', estilo: 'matador', pele: 2, pais: 'BR' }, seed: 1, teste: { i: 0, marcas: [] }, aba: 'inicio', explica: false, treino: { k: 'finalizacao', i: 0, marcas: [] }, atividade: null, recado: '', antes: null, etapas: [], rapido: false, reuniao: null, avisos: [], avisadas: [],
 }));
 const { getState: ver, setState: mudar } = useCarreira;
 
@@ -127,7 +129,13 @@ export function viver(f: (c: K.Carreira) => K.Carreira, recado: string): void {
 export const evoluir = (k: K.Atributo) => com((c) => K.evoluir(c, k));
 export const comprar = (id: string) => com((c) => K.comprar(c, id));
 export const aceitar = (i: number) => { com((c) => K.aceitarProposta(c, i)); mudar({ aba: 'inicio' }); };
-export const aumento = () => { com(K.pedirAumento); mudar({ aba: 'inicio' }); };
+export function aumento(): void {
+  const de = atual()!;
+  com(K.pedirAumento);
+  const para = atual()!;
+  if (para.proxAumento !== de.proxAumento) mudar({ reuniao: { sim: para.noticia?.tipo === 'aumentoSim', de: de.salario, para: para.salario } });
+}
+export const fimReuniao = () => mudar({ reuniao: null });
 export const pedir = (id: string) => com((c) => K.candidatar(c, id));
 export function recusar(i: number): void {
   const c = atual()!, q = c.propostas[i]!;
@@ -212,11 +220,14 @@ export function minuto(): void {
   if (!c?.partida || c.partida.fim || c.partida.aberta !== null) return;
   const a = c.partida, p = avancar(a);
   const u = p.linhas.length > a.linhas.length ? p.linhas[p.linhas.length - 1]! : null;
-  if (u?.tipo === 'golNosso') som.gol(); else if (u?.tipo === 'golDeles' || u?.tipo === 'golContra') som.uuh(); else if (u?.tipo === 'perigo') som.uuh();
+  if (u?.tipo === 'perigo') som.uuh();
   else if (u?.tipo === 'penNosso' || u?.tipo === 'penDelesNao') som.ponto(4); else if (u?.tipo === 'penDeles' || u?.tipo === 'penNossoNao') som.uuh();
   else if (u?.tipo === 'penaltis' || u?.tipo === 'intervalo' || u?.tipo === 'fim') som.apito(); else if (u?.tipo === 'chance' || u?.tipo === 'penMinha') som.ponto(4);
-  gravar({ ...c, partida: p });
+  // O minuto não decide nada que o sorteio não refaça: grava aos poucos, sem travar a tela.
+  if (p.fim || p.aberta !== null) gravar({ ...c, partida: p }); else L.salvarDepois({ carreira: { ...c, partida: p } });
 }
+/** Toca quando a bola entra, não quando o minuto vira. */
+export const somDoGol = (nosso: boolean) => { if (nosso) { som.gol(); vibrar([40, 40, 80]); } else som.uuh(); };
 
 export function abrirChance(): void {
   const c = atual();

@@ -423,13 +423,44 @@ test('visual: muda o cabelo e a faixa, namora só adulto e compra um item de lux
   await page.locator('nav').getByRole('button', { name: /Perfil/ }).click();
   await semVazar(); await clica('Mudar visual');
   await clica('Dreads'); await clica('Platinado'); await semVazar();
-  await clica('Rosto'); await clica('100% Jesus'); await clica('Cavanhaque'); await clica('Brilhante'); await semVazar();
+  await clica('Rosto'); await clica('Tom 5'); await clica('Cavanhaque'); await semVazar(); expect(await J(page, 'c.pele')).toBe(4);
+  await clica('Acessórios'); await semVazar();
+  await clica('100% Jesus, R$ 400'); await clica('Comprar por R$ 400'); await clica('Fechar');
+  await clica('Brilhante, R$ 3.000'); await clica('Agora não'); expect(await J(page, 'c.aparencia.brinco')).toBe('sem');
+  await clica('Brilhante, R$ 3.000'); await clica('Comprar por R$ 3.000'); await clica('Fechar'); await expect(page.getByRole('button', { name: 'Brilhante', exact: true })).toBeVisible();
   await clica('Uniforme'); await clica('Para fora'); await clica('Comprida'); await semVazar();
-  expect(await J(page, 'c.aparencia')).toEqual({ corte: 'dreads', cor: 4, barba: 'cavanhaque', cabeca: 'jesus', brinco: 'brilhante', camisa: 'fora', manga: 'comprida', companhia: 'ninguem' });
+  expect(await J(page, 'c.aparencia')).toEqual({ corte: 'dreads', cor: 4, barba: 'cavanhaque', cabeca: 'jesus', brinco: 'brilhante', camisa: 'fora', manga: 'comprida', companhia: 'ninguem', pulso: 'livre' });
   await clica('Vida'); await expect(page.locator('.casa main')).toContainText('a partir dos 18 anos'); await semVazar();
   await clica('Ver a loja'); await clica('Luxo'); await semVazar();
   await clica('R$ 2.500'); await clica('Comprar por R$ 2.500'); await clica('Fechar');
-  expect(await J(page, '[c.dinheiro, c.usa.join()]')).toEqual([17500, 'oculos']);
-  await clica('Guardar'); expect(await J(page, '[c.dinheiro, c.usa.length]')).toEqual([17500, 0]);
+  expect(await J(page, '[c.dinheiro, c.usa.join()]')).toEqual([14100, 'oculos']);
+  await clica('Guardar'); expect(await J(page, '[c.dinheiro, c.usa.length]')).toEqual([14100, 0]);
+  expect(erros).toEqual([]);
+});
+
+test('aumento: o presidente responde na tela, e o salário novo é o que vale', async ({ page }) => {
+  const erros = vigiar(page), clica = (name: string) => page.getByRole('button', { name, exact: true }).click();
+  await criar(page);
+  await clica('Escolher um clube'); await page.locator('.linha-clube').first().click(); await clica('Assinar contrato');
+  await page.locator('nav').getByRole('button', { name: /Jornada/ }).click(); await clica('Contrato');
+  await page.evaluate(`(() => { const { loja } = window.__jogo; const c = loja.useLoja.getState().salvo.carreira; loja.salvar({ carreira: { ...c, rodada: 8, proxAumento: 0 } }); })()`);
+  const antes = await J(page, 'c.salario'); await clica('Pedir aumento');
+  await expect(page.getByRole('heading', { name: 'Você pediu aumento' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Aumento aceito!|Pedido negado/ })).toBeVisible({ timeout: 6000 });
+  const sim = await page.getByRole('heading', { name: 'Aumento aceito!' }).isVisible(), depois = await J(page, 'c.salario');
+  expect(depois > antes).toBe(sim); await clica(sim ? 'Assinar' : 'Entendi');
+  await expect(page.locator('.reuniao')).toHaveCount(0); await expect(page.getByRole('button', { name: /converse daqui a/ })).toBeDisabled();
+  expect(erros).toEqual([]);
+});
+
+test('gol do rival: o placar só vira quando a bola entra, e o fim de jogo segue sozinho', async ({ page }) => {
+  const erros = vigiar(page), clica = (name: string) => page.getByRole('button', { name, exact: true }).click();
+  await criar(page);
+  await clica('Escolher um clube'); await page.locator('.linha-clube').first().click(); await clica('Assinar contrato');
+  await clica('Próximo jogo'); await clica('Jogar'); await page.waitForTimeout(2600);
+  await page.evaluate(`(() => { const { loja } = window.__jogo; const c = loja.useLoja.getState().salvo.carreira, q = c.partida; loja.salvar({ carreira: { ...c, partida: { ...q, prox: 200, min: 89, nos: 0, eles: 1, linhas: [...q.linhas, { min: 89, quem: 'eles', tipo: 'golDeles', texto: 1, gol: true }] } } }); })()`);
+  await expect(page.locator('.gol-tv')).toHaveCount(0); expect(await page.locator('.placar-tv strong').allTextContents()).toEqual(['0', '0']);
+  await expect(page.locator('.gol-tv.deles')).toBeVisible({ timeout: 4000 }); expect((await page.locator('.placar-tv strong').allTextContents()).sort()).toEqual(['0', '1']);
+  await expect(page.locator('.pos-jogo')).toBeVisible({ timeout: 25_000 });
   expect(erros).toEqual([]);
 });

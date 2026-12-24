@@ -54,7 +54,22 @@ export const obterPalco = () => palco;
 
 export const novaSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]!;
 
+let adiado: ReturnType<typeof setTimeout> | undefined;
+/** Mostra já e grava em até 3 s: a carreira inteira a cada minuto de jogo pesava no celular. */
+export function salvarDepois(m: Partial<Salvo>): void {
+  por({ salvo: { ...ler().salvo, ...m, mudou: Date.now() } });
+  adiado ??= setTimeout(gravarAdiado, 3000);
+}
+function gravarAdiado(): void {
+  if (adiado === undefined) return;
+  clearTimeout(adiado); adiado = undefined;
+  void gravar(ler().salvo);
+}
+// Sair do navegador no meio grava o que faltava.
+if (typeof document !== 'undefined') { document.addEventListener('visibilitychange', () => { if (document.hidden) gravarAdiado(); }); window.addEventListener('pagehide', gravarAdiado); }
+
 export function salvar(m: Partial<Salvo>): void {
+  clearTimeout(adiado); adiado = undefined;
   const salvo = { ...ler().salvo, ...m, mudou: Date.now() };
   por({ salvo });
   void gravar(salvo);
