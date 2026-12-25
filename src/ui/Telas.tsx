@@ -385,11 +385,15 @@ export function DisputaDeExemplo() {
     rapido={rapido} calmo={calmo} titulo="Exemplo: nada aqui conta para a carreira." velocidade={C.velocidade} minuto={P.cobrancaDaDisputa} abrir={P.baterNaDisputa} sair={P.sairDaPratica}
     fim={<><button className="principal" onClick={P.denovoDisputa}>De novo</button><button className="texto" onClick={P.sairDaPratica}>Outras situações</button></>} />;
 }
+const TOQUE_QUE_SOBRA = 700;
 function Jogo90({ naDisputa }: { naDisputa: () => void }) {
   const chegou = useRef(C.atual()?.partida?.min ?? 0);
   const c = useMinha(), rapido = C.useCarreira((s) => s.rapido), calmo = L.useLoja((s) => s.salvo.opcoes.reduzir), p = c?.partida;
   const aberta = p?.aberta ?? null, min = p?.min ?? 0, fim = p?.fim ?? true, ultima = p?.linhas[p.linhas.length - 1];
   const gol = p?.linhas.slice(-2).find((l) => l.min === min && (l.tipo === 'golNosso' || l.tipo === 'golEmbalo' || l.tipo === 'golDeles' || l.tipo === 'golContra')), frase = ultima?.min === min, emDisputa = !!p?.disputa;
+  // "Voltar ao jogo" fica em cima destes botões: o toque que sobra do lance não pode mudar a posição nem o esforço.
+  const [solto, setSolto] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setSolto(true), TOQUE_QUE_SOBRA); return () => clearTimeout(t); }, []);
   const [abertura, setAbertura] = useState(min === 0), ritmo = rapido ? 1.9 : 1;
   // O placar e a narração esperam a bola bater na rede. Quem volta para a tela já viu esse minuto.
   const [viu, setViu] = useState(min), suspense = !!gol && viu !== min, festa = !!gol && !suspense && viu > 0 && chegou.current !== min;
@@ -430,7 +434,7 @@ function Jogo90({ naDisputa }: { naDisputa: () => void }) {
       <ol className="narracao" aria-live="polite">{linhas.slice(-14).reverse().map((l, i) => (
         <li key={linhas.length - i} className={`${l.quem} ${l.gol ? 'gol-linha' : ''}`}><i>{l.min}'</i>{textoLinha(l.tipo, l.texto, { ...v, ...(l.gol ? (l.quem === 'eles' ? { rival: fez(l) } : { colega: fez(l) }) : {}), time: l.quem === 'nos' ? eu.nome : el.nome, nome: fez(l) })}</li>))}</ol>
       <Aviso />
-      <footer>
+      <footer className={solto ? '' : 'surdo'}>
         {p.ausente ? <p className="no-banco">{p.ausente === 'lesao' ? 'Você está machucado.' : 'Você está afastado.'} O time joga sem você.</p> : p.min < p.entra ? <p className="no-banco">No banco. Você entra aos {p.entra} minutos.</p> : <Folego v={p.energia} fim={energiaNoFim(p)} ritmo={p.postura === 'poupar' ? 1 : p.postura === 'normal' ? 2 : 3} cada={minutosPorLance(p)} />}
         {acabou ? <Contagem /> : p.ausente ? <button className="secundario" onClick={C.irAoResultado}>Pular para o resultado</button> : emDisputa ? <p className="no-banco">Cinco cobranças para cada lado. A terceira é sua.</p> : <>
           <div className="grupo tres" role="group" aria-label="Posição em campo">{POSICOES.map(([q, n, d]) => <button key={q} aria-pressed={p.posicao === q} onClick={() => C.posicao(q)}><b>{n}</b><small>{d}</small></button>)}</div>

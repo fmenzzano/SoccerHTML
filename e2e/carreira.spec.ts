@@ -728,3 +728,23 @@ test('festa do título: abre depois do apito, dá para pular e rever', async ({ 
   await page.getByRole('button', { name: 'Pular' }).click(); await page.getByRole('button', { name: 'Continuar' }).click(); await expect(page.getByRole('heading', { name: 'Campeões!' })).toBeVisible();
   expect(erros).toEqual([]);
 });
+
+test('posição em campo: toque que sobra do lance não muda, e a escolha vale no próximo jogo', async ({ page }) => {
+  const erros = vigiar(page), c = K.comecarPartida(K.novaCarreira({ nome: 'Tião', pe: 'direito', estilo: 'matador', seed: 11, acertos: 2 }));
+  expect(c.partida!.posicao).toBe('meio');
+  await page.goto(`./?teste=1${LEVE}`); await fase(page, 'mira');
+  await page.evaluate(`window.__jogo.loja.salvar({ tutorial: true, jaJogou: true, carreira: ${JSON.stringify({ ...c, partida: { ...c.partida!, min: 30, prox: 89, entra: 0 } })} })`);
+  // Toca onde está o botão no instante em que a tela aparece, como quem tocou duas vezes em "Voltar ao jogo".
+  const voltarTocando = (nome: string) => page.evaluate(`(async () => {
+    const { loja } = window.__jogo; loja.por({ tela: 'jogo' }); await new Promise((r) => setTimeout(r, 50)); loja.por({ tela: 'partida' });
+    let b; while (!(b = [...document.querySelectorAll('.partida footer button')].find((x) => x.textContent.startsWith('${nome}')))) await new Promise((r) => setTimeout(r, 0));
+    const q = b.getBoundingClientRect(); document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2).click();
+  })()`);
+  await voltarTocando('Recuado'); expect(await J(page, 'c.partida.posicao')).toBe('meio');
+  await page.getByRole('button', { name: /^Avançado/ }).click(); expect(await J(page, 'c.partida.posicao')).toBe('avancado');
+  await voltarTocando('Recuado'); await voltarTocando('Poupar'); expect(await J(page, 'c.partida.posicao')).toBe('avancado'); expect(await J(page, 'c.partida.postura')).toBe('normal');
+  await expect(page.getByRole('button', { name: /^Avançado/ })).toHaveAttribute('aria-pressed', 'true');
+  await page.evaluate(`(() => { const { loja, carreira } = window.__jogo; const c = loja.useLoja.getState().salvo.carreira; loja.salvar({ carreira: { ...c, partida: { ...c.partida, aberta: null, fim: true, min: 90 } } }); carreira.terminar(); carreira.jogar(); })()`);
+  expect(await J(page, 'c.partida.min')).toBeLessThan(5); expect(await J(page, 'c.partida.posicao')).toBe('avancado');
+  expect(erros).toEqual([]);
+});
