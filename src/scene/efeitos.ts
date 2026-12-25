@@ -155,3 +155,31 @@ export class Previa {
     this.malha.instanceMatrix.needsUpdate = true;
   }
 }
+
+/** Setas no gramado, dos dois lados da bola: esperam apagadas e, no bote, só o lado livre acende. */
+export class Setas {
+  readonly grupo = new THREE.Group();
+  private lados: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[];
+  constructor() {
+    const f = new THREE.Shape();
+    for (const x of [0, 0.42]) { f.moveTo(x, 0.42); f.lineTo(x + 0.2, 0.42); f.lineTo(x + 0.5, 0); f.lineTo(x + 0.2, -0.42); f.lineTo(x, -0.42); f.lineTo(x + 0.3, 0); f.closePath(); }
+    const g = new THREE.ShapeGeometry(f);
+    this.lados = [-1, 1].map((l) => {
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+      m.rotation.set(-Math.PI / 2, 0, l < 0 ? Math.PI : 0); m.renderOrder = 3; this.grupo.add(m);
+      return m;
+    });
+    this.grupo.visible = false;
+  }
+  /** `livre`: 0 antes do bote; depois, o lado para onde sair. */
+  atualizar(ver: boolean, x: number, z: number, livre: 1 | -1 | 0, t: number): void {
+    this.grupo.visible = ver;
+    if (!ver) return;
+    this.grupo.position.set(x, 0.03, z);
+    this.lados.forEach((m, i) => {
+      const l = i ? 1 : -1, on = livre === l;
+      m.visible = !livre || on; m.position.x = l * (0.68 + (on ? 0.14 * (0.5 + 0.5 * Math.sin(t * 16)) : 0));
+      m.scale.setScalar(on ? 1.1 : 0.85); m.material.color.set(on ? '#ffc91f' : '#ffffff'); m.material.opacity = on ? 0.95 : 0.32;
+    });
+  }
+}

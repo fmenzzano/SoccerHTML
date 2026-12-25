@@ -2,6 +2,7 @@ import { T, porAtributo } from '../config/tuning';
 import { criarSituacao } from './cenarios';
 import { posicaoBase } from './goleiro';
 import { Rng, derivar } from './rng';
+import type { Ponto } from './gesto';
 import type { Atributos, NomeDrible, Situacao } from './tipos';
 
 export type { NomeDrible };
@@ -27,7 +28,7 @@ export function criarDribleMeio(seed: number, nivel: number): Situacao {
 export interface Drible { nome: string; nivel: number; gesto: string; efeito: string; /** Segundos da finta. */ tempo: number; /** Onde a bola termina, contado do começo: para o lado e para a frente. */ sai: number; anda: number; /** Vai por dentro do marcador, no lado do bote. */ porDentro?: boolean }
 export const DRIBLES: Record<NomeDrible, Drible> = {
   corte: { nome: 'Corte', nivel: 0, gesto: 'Depois do bote, arraste para o lado livre', efeito: 'O básico que funciona', tempo: 0.6, sai: 1.7, anda: 4.2 },
-  pedalada: { nome: 'Pedalada', nivel: 60, gesto: 'Antes do bote, arraste para um lado', efeito: 'Ele cai para esse lado e você sai pelo outro', tempo: 0.7, sai: 1.7, anda: 4.2 },
+  pedalada: { nome: 'Pedalada', nivel: 60, gesto: 'Antes do bote, arraste para onde quer sair', efeito: 'Quase sempre ele cai para o outro lado', tempo: 0.7, sai: 1.7, anda: 4.2 },
   caneta: { nome: 'Caneta', nivel: 68, gesto: 'Depois do bote, arraste curto para cima', efeito: 'Entre as pernas: sai mais perto do gol', tempo: 0.7, sai: 1.25, anda: 5.6, porDentro: true },
   elastico: { nome: 'Elástico', nivel: 76, gesto: 'Arraste para o mesmo lado do bote', efeito: 'A bola vai e volta: o lado errado vira drible', tempo: 0.75, sai: 1.8, anda: 4.6 },
   roleta: { nome: 'Roleta', nivel: 84, gesto: 'Depois do bote, arraste para baixo', efeito: 'Gira em cima da bola e protege do marcador', tempo: 0.9, sai: 1.9, anda: 5 },
@@ -56,6 +57,43 @@ export function bolaNaFinta(d: NomeDrible, k: number, lado: 1 | -1): { x: number
 export function janelaDrible(a: Atributos, nivel: number): number {
   const k = Math.max(0, Math.min(1, (nivel - 40) / 50));
   return porAtributo(T.drible.janela, a.drible ?? 50) * (1 - k * (1 - T.drible.marcadorForte));
+}
+
+export type Puxada = 1 | -1 | 'curto' | 'longo' | 'baixo';
+/** Lê o arraste do drible. Vale o movimento recente: descansar o dedo antes não estraga o gesto. `null`: ainda não dá para saber. */
+export function lerPuxada(pts: readonly Ponto[], altura: number, soltou: boolean, temChapeu: boolean): Puxada | null {
+  const u = pts[pts.length - 1];
+  if (!u) return null;
+  const a = pts.find((p) => u.t - p.t <= 0.3) ?? u, dx = u.x - a.x, dy = u.y - a.y;
+  if (Math.hypot(dx, dy) < (soltou ? 14 : 22)) {
+    // Traço para cima que parou no fim ainda é a caneta.
+    return soltou && pts[0]!.y - u.y > 22 && Math.abs(u.x - pts[0]!.x) < pts[0]!.y - u.y ? 'curto' : null;
+  }
+  // O dedão faz arco: na diagonal, vale o lado.
+  if (Math.abs(dx) >= Math.abs(dy) * 0.7) return dx > 0 ? 1 : -1;
+  if (dy > 0) return 'baixo';
+  if (!temChapeu) return 'curto';
+  return pts[0]!.y - u.y > 0.2 * altura ? 'longo' : soltou ? 'curto' : null;
+}
+
+/** Chance de o marcador cair na finta feita antes do bote dele. */
+export function chanceDeCompra(a: Atributos, nivel: number): number {
+  return porAtributo(T.drible.compra, a.drible ?? 50) - Math.max(0, Math.min(1, (nivel - 40) / 50)) * T.drible.marcadorEsperto;
+}
+export interface Finta { ok: boolean; qual: NomeDrible; /** Para onde você sai. */ sai: 1 | -1; /** Para onde o marcador vai. */ bote: 1 | -1; causa: string }
+/** Toda puxada vira um movimento: ou passa, ou perde a bola. `noBote`: o marcador já se jogou. Drible que você não sabe vira corte. */
+export function decidirFinta(s: Situacao, a: Atributos, q: Puxada, noBote: boolean): Finta {
+  const b = s.bote!.lado, livre = b === 1 ? -1 : 1, d: NomeDrible | null = q === 'curto' ? 'caneta' : q === 'longo' ? 'chapeu' : q === 'baixo' ? 'roleta' : null, certo = { ok: true, bote: b, causa: '' };
+  if (noBote) {
+    if (d) return sabe(a, d) ? { ...certo, qual: d, sai: ladoDaSaida(d, b) } : { ...certo, qual: 'corte', sai: livre };
+    if (q === livre) return { ...certo, qual: 'corte', sai: livre };
+    return sabe(a, 'elastico') ? { ...certo, qual: 'elastico', sai: livre } : { ok: false, qual: 'corte', sai: b, bote: b, causa: 'Foi para cima do marcador' };
+  }
+  const caiu = new Rng(derivar(s.seed, 53)).next() < chanceDeCompra(a, s.goleiro.nivel);
+  if (d && sabe(a, d)) return caiu ? { ...certo, qual: d, sai: ladoDaSaida(d, b) } : { ok: false, qual: 'corte', sai: livre, bote: livre, causa: 'Cedo demais: ele esperou' };
+  const sai = d ? (derivar(s.seed, 54) % 2 ? 1 : -1) : (q as 1 | -1), pedala = !d && sabe(a, 'pedalada'), contra = sai === 1 ? -1 : 1;
+  if (b !== sai || (pedala && caiu)) return { ok: true, qual: pedala ? 'pedalada' : 'corte', sai, bote: contra, causa: '' };
+  return { ok: false, qual: pedala ? 'pedalada' : 'corte', sai, bote: sai, causa: pedala ? 'Ele não caiu na pedalada' : 'Cedo demais: ele adivinhou o lado' };
 }
 
 /** Depois da finta: chute de bola rolando, mais perto, com o marcador batido. */

@@ -27,7 +27,7 @@ export const TESTES = 4;
 
 export interface Medidas { energia: number; moral: number; elenco: number; torcida: number }
 export interface Atividade { tipo: V.Acao | 'treino' | 'fica'; questao?: V.Questao; /** Quiz da torcida: três perguntas e o que já respondeu. */ quiz?: V.Questao[]; vez?: number; acertos?: number; treino?: { k: K.Atributo; marcas: boolean[]; de: number; para: number; subiu: number }; escolha: number | null; antes?: Medidas; titulo?: string; texto?: string; conquista?: string }
-const medir = ({ energia, moral, elenco, torcida }: K.Carreira): Medidas => ({ energia, moral, elenco, torcida });
+const medir = (c: K.Carreira): Medidas => { const { moral, elenco, torcida } = c; return ({ energia: K.energiaHoje(c), moral, elenco, torcida }); };
 
 interface Estado {
   atividade: Atividade | null;

@@ -6,6 +6,7 @@ import { LIMITE, contratar, faltaPara, itemDe, somaDo, travaItem } from '../core
 import { PERFORMANCE, type Performance } from '../data/desempenho';
 import { REMEDIOS, type Remedio } from '../data/vida';
 import { NOME_ATRIBUTO, dinheiro } from '../data/textos';
+import { Barra } from './Barras';
 import { Compra } from './Compra';
 import { Icone } from './Icone';
 import * as C from './carreira';
@@ -18,7 +19,7 @@ const noOverall = (q: Performance) => Math.round(Object.values(somaDo(q)).reduce
 
 export function Remedios({ c }: { c: K.Carreira }) {
   return <div className="remedios">{(Object.keys(REMEDIOS) as Remedio[]).map((id) => { const r = REMEDIOS[id], usado = c.semana.remedios.includes(id); return (
-    <button key={id} disabled={usado || c.dinheiro < r.preco || c.energia >= 100} onClick={() => C.viver((x) => V.tomar(x, id), `${r.nome}: corpo novo.`)}><b>{r.nome}</b><small>{usado ? 'Usado' : `Recupera energia, ${dinheiro(r.preco)}`}</small></button>); })}</div>;
+    <button key={id} disabled={usado || c.dinheiro < r.preco || V.descansado(c) >= 100} onClick={() => C.viver((x) => V.tomar(x, id), `${r.nome}: corpo novo.`)}><b>{r.nome}</b><small>{usado ? 'Usado' : `+${r.energia}% de energia, ${dinheiro(r.preco)}`}</small></button>); })}</div>;
 }
 
 /** Na tela do próximo jogo: o que está valendo, ou o atalho para a loja. */
@@ -32,7 +33,7 @@ export function Desempenho() {
   return (
     <>
       <p className="explica">Seu overall é <b>{K.media(c.ficha)}</b>. Em campo você rende <b>+{Math.max(0, K.maisOverall(c))}</b>, contando a chuteira.</p>
-      <section><h2>Recuperar a perna</h2><Remedios c={c} /></section>
+      <section><h2>Recuperar a perna</h2><Barra v={K.energiaHoje(c)} baixo={V.VIDA.bancoEnergia} rotulo="Energia para o próximo jogo" /><Remedios c={c} /></section>
       <section><h2>Render mais</h2>
         <p>Valem só nos jogos em que você entra em campo. No máximo {LIMITE} ao mesmo tempo.</p>
         <ul className="performance">{PERFORMANCE.map((q) => {

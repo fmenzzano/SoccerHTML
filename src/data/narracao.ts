@@ -35,7 +35,7 @@ export function narrar(r: Resultado, s: Situacao): { titulo: string; sub: string
 }
 
 /** Nome e instrução do que se vê em campo. */
-export const cenario = (s: Situacao) => (s.meio ? (s.tipo === 'drible' ? { nome: 'Drible no meio', como: 'Espere o bote e saia para o outro lado' } : { nome: 'Passe no meio', como: 'Arraste até um companheiro livre' }) : CENARIOS[s.tipo]);
+export const cenario = (s: Situacao) => (s.meio ? (s.tipo === 'drible' ? { nome: 'Drible no meio', como: 'Espere o bote e puxe para o lado da seta' } : { nome: 'Passe no meio', como: 'Arraste até um companheiro livre' }) : CENARIOS[s.tipo]);
 export const CENARIOS = {
   parada: { nome: 'Bola parada', como: 'Com calma: escolha o canto e solte o dedo' },
   rolando: { nome: 'Bola rolando', como: 'Arraste quando o anel encostar na bola' },
@@ -44,7 +44,7 @@ export const CENARIOS = {
   penalti: { nome: 'Pênalti', como: 'Escolha o canto. O goleiro já escolheu o dele' },
   passe: { nome: 'Passe', como: 'Arraste até um companheiro. Anel vermelho: impedido' },
   lancamento: { nome: 'Lançamento', como: 'Mire à frente dele, antes que passe da linha' },
-  drible: { nome: 'Drible', como: 'Espere o bote e arraste para o outro lado' },
+  drible: { nome: 'Drible', como: 'Espere o bote e puxe para o lado da seta' },
 } as const satisfies Record<TipoCenario, { nome: string; como: string }>;
 
 export function avaliarDesafio(gols: number): string {

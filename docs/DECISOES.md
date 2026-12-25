@@ -184,3 +184,10 @@
 ## Câmera do chute
 - **Fica parada no lugar do chute**, a pedido do autor: quem se mexe é a bola. Antes ela avançava, girava e mudava o zoom, e a bola sumia em até 45% do voo. Só recua, no máximo 7 m, depois de a bola bater em alguém e sair do quadro.
 - **O replay também é parado**, atrás de onde a bola vem e mais fechado no gol. Chute bloqueado termina a cena logo depois da batida.
+
+## Drible de um gesto só e energia sem surpresa
+- **Toda puxada responde na hora.** Antes, puxar cedo perdia a bola ou só pedalava no lugar, e a diagonal, a entrada da cena e o drible que o jogador não sabia ficavam sem resposta. Agora o atleta sempre sai para o lado puxado; drible que ele não sabe vira corte.
+- **Esperar o bote continua sendo o certo:** o lado livre sempre passa, e uma seta no gramado acende nele. Puxar antes é aposta (metade das vezes) e a pedalada, no mesmo gesto, melhora essa chance conforme o Drible e o marcador. A sorte sai da semente do lance.
+- **Mais tempo de reação:** de 0,62–1,15 s para 0,8–1,2 s, e quem já está arrastando ganha 0,2 s para terminar.
+- **Uma energia só nas telas:** a do próximo jogo, já com o descanso dos espaços livres e a viagem (`energiaHoje`). Antes o Início mostrava 40% e o jogo começava com 68%.
+- **Abaixo de 50% é banco**, e o botão Jogar para e explica: dá para recuperar ali mesmo ou aceitar o banco. Não trava de vez, para quem está sem dinheiro não ficar preso. Os treinos avisam antes de passar do limite.

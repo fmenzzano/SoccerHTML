@@ -331,6 +331,8 @@ export function proximoJogo(c: Carreira): { rival: Clube; mandante: boolean; pes
 
 /** Finais continentais e Mundial. */
 export const campoNeutro = ({ comp, fase }: { comp: Comp; fase: number }) => comp === 'mundial' || (comp === 'liberta' && fase === FASES_LIB.length - 1) || (comp === 'champions' && fase === FASES_CH.length - 1);
+/** A energia que vale: a do próximo jogo, já com descanso e viagem. É a única que as telas mostram. */
+export const energiaHoje = (c: Carreira) => energiaNoJogo(c, proximoJogo(c).mandante);
 export function comecarPartida(c: Carreira): Carreira {
   const { rival, mandante, peso, comp, fase } = proximoJogo(c);
   const eu = meuClube(c);

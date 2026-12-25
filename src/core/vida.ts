@@ -25,8 +25,8 @@ export const VIDA = {
   fidelidade: { moral: 6, torcida: 8 },
   /** Quem chega como reserva vira titular ao convencer o técnico, ou depois destes jogos. */
   titularMoral: 58, titularJogos: 6,
-  /** Abaixo disto o jogador começa no banco. */
-  bancoEnergia: 40, bancoMoral: 28,
+  /** Abaixo disto o jogador começa no banco. Metade da barra: fácil de lembrar. */
+  bancoEnergia: 50, bancoMoral: 28,
   entraAos: 55,
   torcidaNova: 40, torcidaTraido: 22,
 };
@@ -40,8 +40,10 @@ export const custoSemana = (c: Carreira) => CASAS[c.casa]!.custo + CARROS[c.carr
 /** Energia que volta por espaço livre: quem tem para onde fugir descansa mais. */
 export const descanso = (c: Carreira) => VIDA.descanso + descansoExtra(c);
 export const viagem = (c: Carreira, mandante: boolean) => (mandante ? 0 : CARROS[c.carro]!.viagem);
+/** Já conta o descanso dos espaços livres: acima de 100 não há o que recuperar. */
+export const descansado = (c: Carreira) => lim(c.energia + livres(c) * descanso(c));
 /** Espaço que sobra na semana vira descanso. */
-export const energiaNoJogo = (c: Carreira, mandante: boolean) => lim(lim(c.energia + livres(c) * descanso(c)) - viagem(c, mandante));
+export const energiaNoJogo = (c: Carreira, mandante: boolean) => lim(descansado(c) - viagem(c, mandante));
 export type Banco = 'cansaco' | 'tecnico' | 'reserva' | null;
 export const banco = (c: Carreira, mandante: boolean): Banco => (energiaNoJogo(c, mandante) < VIDA.bancoEnergia ? 'cansaco' : c.moral < VIDA.bancoMoral ? 'tecnico' : c.reserva ? 'reserva' : null);
 
