@@ -3,7 +3,7 @@ import { DILEMAS, type Dilema, type Efeito, type Saida } from '../data/dilemas';
 import { XP_PONTO, type Carreira } from './carreira';
 import { conferir, somar } from './conquistas';
 import { Rng, derivar } from './rng';
-import { subir } from './vida';
+import { subir, tetoEnergia } from './vida';
 
 /** Fica na carreira até você ver o resultado. */
 export interface DilemaAberto { id: string; /** Opção escolhida e o que saiu dela. */ opcao?: number; saida?: number; /** Quanto cada coisa mudou de verdade. */ mudou?: Mudou }
@@ -45,7 +45,7 @@ export function escolher(c0: Carreira, opcao: number): Carreira {
   return conferir(c);
 }
 function aplicar(c: Carreira, e: Efeito): Carreira {
-  c.energia = lim(c.energia + (e.energia ?? 0), 5, 100);
+  c.energia = lim(c.energia + (e.energia ?? 0), 5, tetoEnergia(c));
   for (const k of ['moral', 'elenco', 'torcida'] as const) c[k] = Math.max(5, subir(c[k], e[k] ?? 0));
   c.fama = lim(c.fama + (e.fama ?? 0), 0, 100);
   c.xp += e.xp ?? 0;

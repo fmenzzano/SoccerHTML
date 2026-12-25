@@ -1,6 +1,6 @@
 /** Telas da vida fora de campo: semana, loja de bens, patrocínio e troféus. */
 import { useEffect, useState } from 'react';
-import { Barra, Cresce } from './Barras';
+import { Barra, Cresce, corDe } from './Barras';
 import { Cena } from './Cena';
 import * as K from '../core/carreira';
 import { aluguelDaCasa } from '../core/patrimonio';
@@ -15,6 +15,7 @@ import { luxo } from '../core/aparencia';
 import { LUXOS, type Luxo } from '../data/aparencia';
 import { Compra } from './Compra';
 import { Escudo } from './Escudo';
+import { Radar } from './Carta';
 import { SeloOverall } from './SeloOverall';
 import { Remedios } from './Desempenho';
 import { Icone } from './Icone';
@@ -57,19 +58,31 @@ export const MOTIVO: Record<Exclude<V.Banco, null>, string> = {
   reserva: 'Você ainda é reserva: banco e meio salário. Convença o técnico para virar titular.',
 };
 
+function ComoSobe({ c }: { c: K.Carreira }) {
+  const aberto = C.useCarreira((x) => x.explica), o = Tr.caminhoOverall(c.ficha);
+  return (
+    <section className="como-sobe"><button aria-expanded={aberto} onClick={() => C.explicarOverall(!aberto)}><span>Próximo overall: <b>{o.hoje + 1}</b></span><i role="img" aria-label={`${Math.round(o.quanto * 100)}% do caminho`}><s style={{ width: `${o.quanto * 100}%`, background: corDe(o.quanto * 100) }} /></i><em>{aberto ? 'Fechar' : 'Como sobe?'}</em></button>
+      {aberto && <><p>O overall é a média dos seus sete atributos. {o.faltam === 1 ? 'Falta 1 ponto' : `Faltam ${o.faltam} pontos`} de atributo para o próximo.</p>
+        <ul><li><b>Treinando</b>Cada atributo tem o seu treino, logo abaixo.</li><li><b>Jogando</b>Gol melhora finalização e força. Falta, a curva. Passe, drible e pênalti, o atributo deles.</li><li><b>Com pontos livres</b>Boas notas dão pontos para pôr onde quiser.</li><li><b>Com itens</b>Chuteira e itens de performance somam por cima, no número verde. Os clubes olham só o seu overall.</li></ul></>}</section>
+  );
+}
+
 /** Um treino por atributo. O limite é a perna e o bolso. */
 export function Treinos() {
-  const c = useMinha(), e = K.emCampo(c, 100), preco = Tr.precoTreino(c), hoje = K.energiaHoje(c), depois = K.energiaHoje({ ...c, energia: c.energia - Tr.TREINO.energia }), min = V.VIDA.bancoEnergia, podre = c.energia < Tr.TREINO.energia + 10;
+  const c = useMinha(), e = K.emCampo(c, 100), preco = Tr.precoTreino(c), hoje = K.energiaHoje(c), depois = K.energiaHoje({ ...c, energia: c.energia - Tr.TREINO.energia }), min = V.VIDA.bancoEnergia, podre = c.energia < Tr.TREINO.energia + 10, custoMin = Math.min(...K.ATRIBUTOS.filter((k) => c.ficha[k] < 95).map((k) => K.custoPonto(c.ficha[k]))), gasta = c.pontos >= custoMin;
   return (
     <>
       <div className="semana-topo"><h2>Evoluir</h2><SeloOverall c={c} /></div>
+      <Radar c={c} />
+      <ComoSobe c={c} />
       <Barra rotulo="Energia para o próximo jogo" v={hoje} baixo={V.VIDA.bancoEnergia} />
       {!c.desfalque && (hoje < min || depois < min) && <p className="previsao banco">{hoje < min ? `Abaixo de ${min}% você começa no banco. Recupere a perna na sua semana.` : podre ? `O corpo não aguenta outro treino nesta semana.` : `Cuidado: mais um treino leva você a ${Math.round(depois)}%, e abaixo de ${min}% é banco.`}</p>}
-      {c.pontos > 0 ? <p className="tem-pontos"><b>{c.pontos}</b> {c.pontos === 1 ? 'ponto livre' : 'pontos livres'}. Escolha onde pôr.</p> : <p className="recado">Treine três lances: cada acerto enche a barra. {preco ? `O próximo treino custa ${dinheiro(preco)}.` : 'O primeiro é de graça.'}</p>}
-      <ul className="atributos treinos">{K.ATRIBUTOS.map((k) => { const t = Tr.travaTreino(c, k), custo = K.custoPonto(c.ficha[k]), mais = e[k] - c.ficha[k], sobe = c.pontos >= custo && c.ficha[k] < 95; return (
-        <li key={k} className={c.pontos > 0 ? 'com-ponto' : ''}><div><b>{NOME_ATRIBUTO[k]}</b><small>{DICA_ATRIBUTO[k]}</small><i role="img" aria-label={`Até o próximo: ${Math.round((c.progresso[k] / Tr.barraDe(c.ficha[k])) * 100)}%`}><s style={{ width: `${(c.progresso[k] / Tr.barraDe(c.ficha[k])) * 100}%` }} /></i></div>
+      {gasta ? <p className="tem-pontos"><b>{c.pontos}</b> {c.pontos === 1 ? 'ponto livre' : 'pontos livres'}. Escolha onde pôr.</p> : <p className="recado">{c.pontos > 0 && Number.isFinite(custoMin) ? `Você tem ${c.pontos} ${c.pontos === 1 ? 'ponto' : 'pontos'}. O próximo +1 custa ${custoMin}. ` : ''}Treine três lances: cada acerto enche a barra. {preco ? `O próximo treino custa ${dinheiro(preco)}.` : 'O primeiro é de graça.'}</p>}
+      <ul className="atributos treinos">{K.ATRIBUTOS.map((k) => { const t = Tr.travaTreino(c, k), custo = K.custoPonto(c.ficha[k]), mais = e[k] - c.ficha[k], sobe = c.pontos >= custo && c.ficha[k] < 95, cheia = Math.floor((c.progresso[k] / Tr.barraDe(c.ficha[k])) * 100); return (
+        <li key={k} className={gasta ? 'com-ponto' : ''}>
           <strong>{c.ficha[k]}{mais !== 0 && <small className={mais > 0 ? 'mais' : 'menos'}>{mais > 0 ? '+' : ''}{mais}</small>}</strong>
-          {c.pontos > 0 && <button className="sobe" disabled={!sobe} onClick={() => C.evoluir(k)} aria-label={`Subir ${NOME_ATRIBUTO[k]}, custa ${custo}`}>+1{custo > 1 && <small>{custo} pts</small>}</button>}
+          <div><b>{NOME_ATRIBUTO[k]}</b><small>{DICA_ATRIBUTO[k]}</small><p><i role="img" aria-label={`Até o próximo ponto: ${cheia}%`}><s style={{ width: `${cheia}%`, background: corDe(cheia) }} /></i><em aria-hidden="true">{cheia}%</em></p></div>
+          {gasta && <button className="sobe" disabled={!sobe} onClick={() => C.evoluir(k)} aria-label={`Subir ${NOME_ATRIBUTO[k]}, custa ${custo}`}>+1{custo > 1 && <small>{custo} pts</small>}</button>}
           <button disabled={!!t} onClick={() => C.treinar(k)} aria-label={`Treinar ${NOME_ATRIBUTO[k]}`}>{t === 'feito' ? 'Feito' : t === 'energia' ? 'Cansado' : 'Treinar'}{!t || t === 'dinheiro' ? <small>{preco ? dinheiro(preco) : 'grátis'}</small> : null}</button></li>); })}</ul>
       <button className="botao-semana" onClick={() => C.irAba('loja', 'chuteiras')}><Icone nome="chuteira" /><span><b>Chuteiras</b>Somam direto nos atributos</span></button>
       <section><h2>Seus dribles</h2><Repertorio a={K.emCampo(c, 100)} /></section>
@@ -87,7 +100,7 @@ export function Atividade() {
   const { tipo, escolha, antes } = a;
   if (tipo === 'treino' && a.treino) { const { k, marcas, de, para, subiu } = a.treino; return (
     <div className="atividade"><h2>{a.titulo}</h2><Marcas l={marcas} /><p>{a.texto}</p>
-      <div className="evolucao"><Cresce rotulo={NOME_ATRIBUTO[k]} de={de * 100} para={subiu ? 100 : para * 100} /></div>
+      <div className="evolucao"><Cresce rotulo={NOME_ATRIBUTO[k]} de={de * 100} para={subiu ? 100 : para * 100} sufixo="%" /></div>
       {subiu > 0 && <div className="ganhou-ponto"><b>{NOME_ATRIBUTO[k]} +{subiu}</b>Agora é {c.ficha[k]}. Seu overall está em {K.media(c.ficha)}.</div>}
       <Mudou antes={antes!} chaves={['energia']} />
       <button className="principal preso" onClick={() => C.irAba('treinos')}>Continuar</button></div>); }
@@ -106,7 +119,7 @@ export function Atividade() {
     <div className={`atividade ${foi ? 'respondida' : ''}`} key={a.vez ?? 0}><Cena tipo={tipo as V.Acao} /><small className="local">{quiz ? `Quiz da torcida, pergunta ${a.vez! + 1} de ${a.quiz!.length}` : LOCAL[par]}</small><h2>{pergunta.fala}</h2>
       <div className="opcoes-quiz">{ordem.map((i) => <button key={i} disabled={foi} className={!foi ? '' : i === 0 ? 'certa' : i === escolha ? 'errada' : 'apagada'} onClick={() => (quiz ? C.responderQuiz(i) : C.responder(i))}>{pergunta.opcoes[i]}</button>)}</div>
       {foi ? <><p className={`reacao ${escolha === 0 ? 'boa' : 'ruim'}`} role="status">{escolha === 0 ? pergunta.certo : pergunta.errado}</p>
-        {!quiz && <Mudou antes={antes!} chaves={tipo === 'tecnico' ? [RELACAO[par]] : [RELACAO[par], 'energia']} />}
+        {!quiz && <Mudou antes={antes!} chaves={[RELACAO[par], 'energia']} />}
         {!quiz && a.conquista && <p className="recado">Conquista: {a.conquista}!</p>}
         <button className="principal preso" onClick={() => (quiz ? C.seguirQuiz() : C.irAba('semana'))}>{quiz && a.vez! < a.quiz!.length - 1 ? 'Próxima pergunta' : 'Continuar'}</button></>
         : (!quiz || a.vez === 0) && <button className="texto" onClick={() => C.irAba('semana')}>Agora não</button>}
@@ -118,8 +131,8 @@ export function Marcas({ l }: { l: boolean[] }) {
   return <ol className="marcas-treino" aria-label={`${l.filter(Boolean).length} acertos em ${l.length}`}>{l.map((ok, i) => <li key={i} className={ok ? 'gol' : 'nao'}><Icone nome={ok ? 'bola' : 'x'} /></li>)}</ol>;
 }
 function Mudou({ antes, chaves }: { antes: C.Medidas; chaves: (keyof C.Medidas)[] }) {
-  const c = useMinha();
-  return <div className="evolucao">{chaves.map((k, i) => <Cresce key={k} rotulo={NOME_BARRA[k]} de={antes[k]} para={c[k]} ordem={i} />)}</div>;
+  const c = useMinha(), agora = C.medir(c);
+  return <div className="evolucao">{chaves.map((k, i) => <Cresce key={k} rotulo={NOME_BARRA[k]} de={antes[k]} para={agora[k]} ordem={i} />)}</div>;
 }
 
 export function Bens({ tipo }: { tipo: 'casa' | 'carro' }) {

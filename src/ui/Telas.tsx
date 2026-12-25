@@ -3,8 +3,8 @@ import { ORDEM_PELES, PELES } from '../data/aparencia';
 import { artigo, clubeBase, type ClubeBase } from '../data/clubes';
 import { nomeJogador } from '../data/jogadores';
 import { Ranking } from './Ranking';
-import { Desempenho, EfeitosAtivos } from './Desempenho';
-import { SeloOverall } from './SeloOverall';
+import { Carta, Medidores } from './Carta';
+import { Desempenho, EfeitosAtivos, Remedios } from './Desempenho';
 import { CHUTEIRAS } from '../data/chuteiras';
 import { NOME_ATRIBUTO, NOME_ESTILO, NOME_PESO, dinheiro, textoLinha } from '../data/textos';
 import * as K from '../core/carreira';
@@ -28,7 +28,7 @@ import { MORA, Mais } from './Mais';
 import { SemPerna } from './SemPerna';
 import { Atividade, Bens, Estrelas, MOTIVO, NovasConquistas, Semana, Trofeus, Treinos, Aviso } from './Atleta';
 import { Barra, Conta, Cresce, Falta, Folego } from './Barras';
-import { CartaoPasso, Historico, Jornada, Perfil } from './Jornada';
+import { CartaoPasso, Historico, Jornada } from './Jornada';
 import { Paises } from './Paises';
 import { Campinho } from './Campinho';
 import { Dilema } from './Dilema';
@@ -37,7 +37,9 @@ import { TelaDisputa } from './Disputa';
 import { ATE_A_REDE } from './jogada';
 import { CORES_CABELO } from '../data/aparencia';
 import { Compra } from './Compra';
-import { Visual } from './Visual';
+import { Busto } from './Avatar';
+import { CartaoVida } from './Patrimonio';
+import { Visual, roupa } from './Visual';
 import { Luxos } from './Atleta';
 import { itemDe } from '../core/desempenho';
 import * as C from './carreira';
@@ -119,12 +121,12 @@ export function Casa() {
   return (
     <div className="casa">
       <header className="cabeca">
-        <Escudo id={c.clube} tam={40} />
+        <button className="rosto" onClick={() => C.irAba('vida')} aria-label="Minha vida"><Busto {...roupa(c)} numero={undefined} /></button>
         <div><h1>{c.nome}<Estrelas /></h1><p>{b.nome}, {c.idade} anos</p></div>
         <strong className="caixa">{dinheiro(c.dinheiro)}</strong>
         <button className="redondo" onClick={L.irParaMenu} aria-label="Menu"><Icone nome="ajuste" /></button>
       </header>
-      <main key={aba} className={aba === 'inicio' ? 'com-bola' : ''}>{mora === 'mais' && aba !== 'mais' && aba !== 'atividade' && <button className="volta" onClick={() => C.irAba('mais')}><Icone nome="seta" />Mais</button>}{aba === 'mais' ? <Mais /> : aba === 'inicio' ? <Inicio /> : aba === 'proximo' ? <Proximo /> : aba === 'perfil' ? <Perfil /> : aba === 'tabela' ? <Tabela /> : aba === 'semana' ? <Semana /> : aba === 'treinos' ? <Treinos /> : aba === 'vida' ? <VidaPessoal /> : aba === 'atividade' ? <Atividade /> : aba === 'trofeus' ? <Trofeus /> : aba === 'visual' ? <Visual /> : aba === 'loja' ? <Loja /> : aba === 'situacoes' ? <Situacoes /> : <Jornada />}</main>
+      <main key={aba} className={aba === 'inicio' ? 'com-bola' : ''}>{mora === 'mais' && aba !== 'mais' && aba !== 'atividade' && <button className="volta" onClick={() => C.irAba('mais')}><Icone nome="seta" />Mais</button>}{aba === 'mais' ? <Mais /> : aba === 'inicio' ? <Inicio /> : aba === 'proximo' ? <Proximo /> : aba === 'tabela' ? <Tabela /> : aba === 'semana' ? <Semana /> : aba === 'treinos' ? <Treinos /> : aba === 'vida' ? <VidaPessoal /> : aba === 'atividade' ? <Atividade /> : aba === 'trofeus' ? <Trofeus /> : aba === 'visual' ? <Visual /> : aba === 'loja' ? <Loja /> : aba === 'situacoes' ? <Situacoes /> : <Jornada />}</main>
       {aba === 'inicio' && <BotaoJogar c={c} bola />}
       <nav>{ABAS.map(([k, n, i]) => (
         <button key={k} aria-current={mora === k ? 'page' : undefined} onClick={() => C.irAba(k)}><Icone nome={i} />{n}
@@ -157,13 +159,14 @@ function Inicio() {
     <>
       {c.dilema && <Dilema />}
       <section className="heroi">
-        <Camisa clube={c.clube} nome={c.nome} numero={c.dez ? 10 : C.NUMERO_NOVATO} capitao={c.capitao} />
-        <div><h2>{c.desfalque ? (c.desfalque.motivo === 'lesao' ? 'Machucado' : 'Afastado') : c.capitao ? 'Capitão e camisa 10' : c.dez ? 'Camisa 10 do time' : c.reserva ? 'Reserva' : 'Titular'}<SeloOverall c={c} /></h2>
-          <Barra v={K.energiaHoje(c)} baixo={V.VIDA.bancoEnergia} rotulo="Energia" /><Barra v={c.moral} rotulo="Técnico" /></div>
+        <Carta c={c} />
+        <div><h2>{c.desfalque ? (c.desfalque.motivo === 'lesao' ? 'Machucado' : 'Afastado') : c.capitao ? 'Capitão e 10' : c.dez ? 'Camisa 10' : c.reserva ? 'Reserva' : 'Titular'}</h2><Medidores c={c} /></div>
       </section>
+      <Remedios c={c} />
       <CartaoJogo c={c} />
       <CartaoPasso />
       {novo && <button className="alerta" onClick={() => C.irAba(novo.aba, novo.secao)}><b>{novo.titulo}</b>{novo.texto}</button>}
+      <CartaoVida c={c} />
     </>
   );
 }
@@ -502,7 +505,7 @@ function Depois({ c, r }: { c: K.Carreira; r: K.PosJogo }) {
         <Cresce rotulo="Técnico" de={c.moral - r.moral} para={c.moral} />
         <Cresce rotulo="Elenco" de={c.elenco - r.elenco} para={c.elenco} ordem={1} />
         <Cresce rotulo="Torcida" de={c.torcida - r.torcida} para={c.torcida} ordem={2} /></div></div>
-      {r.pontos > 0 && <div className="ganhou-ponto"><b>Você evoluiu!</b>{r.pontos === 1 ? '1 ponto livre' : `${r.pontos} pontos livres`} para usar no Perfil.</div>}
+      {r.pontos > 0 && <div className="ganhou-ponto"><b>Você evoluiu!</b>{r.pontos === 1 ? '1 ponto livre' : `${r.pontos} pontos livres`} para usar em Evoluir.</div>}
       <NovasConquistas ids={r.conquistas} />
     </>
   );
@@ -510,7 +513,7 @@ function Depois({ c, r }: { c: K.Carreira; r: K.PosJogo }) {
 const MARCOS: Record<K.Marco, [string, string]> = {
   titular: ['Você é titular!', 'O técnico se convenceu. O lugar no time agora é seu.'],
   dez: ['A camisa 10 é sua!', 'Você passou a bater as faltas e os pênaltis do time.'],
-  capitao: ['Capitão!', 'Nos passes, toque em um companheiro para ele correr. Uma vez por jogo, levante o time.'],
+  capitao: ['Capitão!', 'Nos passes, toque em um companheiro para ele correr. Uma vez por jogo, anime o time.'],
   perdeuFaixa: ['Você perdeu a faixa', 'O elenco se afastou. Sirva os companheiros e recupere a amizade deles.'],
 };
 function Marco({ c, marco }: { c: K.Carreira; marco: K.Marco }) {

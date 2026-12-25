@@ -14,7 +14,7 @@ export interface Patrocinio { marca: number; meta: MetaPatrocinio; alvo: number;
 export const VIDA = {
   espacos: 2,
   /** Energia que volta de graça entre dois jogos, fora a moradia. */
-  recupera: 10,
+  recupera: 12,
   descanso: 14,
   churrasco: 6, evento: 12,
   /** Resposta certa e errada. */
@@ -40,7 +40,9 @@ export const custoSemana = (c: Carreira) => CASAS[c.casa]!.custo + CARROS[c.carr
 /** Energia que volta por espaço livre: quem tem para onde fugir descansa mais. */
 export const descanso = (c: Carreira) => VIDA.descanso + descansoExtra(c);
 export const viagem = (c: Carreira, mandante: boolean) => (mandante ? 0 : CARROS[c.carro]!.viagem);
-/** Já conta o descanso dos espaços livres: acima de 100 não há o que recuperar. */
+/** O máximo guardado: com o descanso dos espaços livres, a barra fecha em 100. Sem isso, o que passava de 100 escondia o gasto do dilema e do treino. */
+export const tetoEnergia = (c: Carreira) => 100 - livres(c) * descanso(c);
+/** Já conta o descanso dos espaços livres. */
 export const descansado = (c: Carreira) => lim(c.energia + livres(c) * descanso(c));
 /** Espaço que sobra na semana vira descanso. */
 export const energiaNoJogo = (c: Carreira, mandante: boolean) => lim(descansado(c) - viagem(c, mandante));
@@ -92,8 +94,8 @@ export function responderQuiz(c0: Carreira, acertos: number): Carreira {
 }
 export function tomar(c: Carreira, id: Remedio): Carreira {
   const r = REMEDIOS[id];
-  if (c.semana.remedios.includes(id) || c.dinheiro < r.preco || c.energia >= 100) return c;
-  return { ...c, dinheiro: c.dinheiro - r.preco, energia: lim(c.energia + r.energia), semana: { ...c.semana, remedios: [...c.semana.remedios, id] } };
+  if (c.semana.remedios.includes(id) || c.dinheiro < r.preco || c.energia >= tetoEnergia(c)) return c;
+  return { ...c, dinheiro: c.dinheiro - r.preco, energia: lim(c.energia + r.energia, 0, tetoEnergia(c)), semana: { ...c.semana, remedios: [...c.semana.remedios, id] } };
 }
 
 /** Compra e já usa. O que é seu continua seu: dá para voltar ao mais barato quando o dinheiro aperta. */
@@ -122,6 +124,7 @@ export function virarSemana(c: Carreira, energiaFim: number): { contas: number; 
   c.torcida = subir(c.torcida, CARROS[c.carro]!.torcida - Math.max(0, c.torcida - 45) * 0.045);
   const foi = andarNamoro(c);
   c.semana = semanaNova();
+  c.energia = Math.min(c.energia, tetoEnergia(c));
   return { contas, atrasou, foi };
 }
 

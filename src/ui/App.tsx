@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { APP } from '../config/app';
 import { T } from '../config/tuning';
 import { CHUTES } from '../core/desafio';
@@ -9,6 +9,7 @@ import { Continuar, Icone } from './Icone';
 import * as L from './loja';
 import * as C from './carreira';
 import { Janela } from './Janela';
+import { Riscos, Vento } from './Vento';
 import { Aposentado, Casa, Contrato, Criar, FimTemporada, DisputaDeExemplo, Partida, PosJogo } from './Telas';
 import { Conta } from './Conta';
 import { Aprender, MaoGuia, TelaSituacoes, PlacarPenaltis, TopoPratica } from './Situacoes';
@@ -66,7 +67,7 @@ export function App() {
       {tela === 'situacoes' && <TelaSituacoes />}
       {tela === 'disputa' && <DisputaDeExemplo />}
       {tela === 'aprender' && <Aprender />}
-      {tela === 'conta' && <Conta fechar={() => C.abrir('perfil')} trocou={L.irParaMenu} />}
+      {tela === 'conta' && <Conta fechar={() => C.abrir('mais')} trocou={L.irParaMenu} />}
       {/* Cortina que abre a cada ida e volta do campo 3D. */}
       <div key={`${tela}-${sitId}`} className={`varre varre-${tela}`} aria-hidden="true"><i /><i /></div>
       {semContexto && <div className="aviso" role="status">Recuperando a imagem…</div>}
@@ -98,11 +99,13 @@ function Jogo() {
           {(modo === 'desafio' || modo === 'treino') && <button className="redondo" onClick={L.irParaMenu} aria-label="Voltar ao menu"><Icone nome="casa" /></button>}
         </div>
       </header>
+      {sit && sit.vento !== 0 && (mirando || fase === 'golpe' || fase === 'voo') && <Riscos s={sit} />}
+      {!mirando && sit && sit.vento !== 0 && (fase === 'golpe' || fase === 'voo') && <div className="contexto parado"><Vento s={sit} /></div>}
       {mirando && sit && (
         <div className="contexto">
           {modo !== 'primeiro' && modo !== 'tutorial' && <strong>{modo === 'situacao' ? pratica(P.usePratica.getState().id).nome : cenario(sit).nome}</strong>}
           <span>{modo === 'primeiro' ? 'Põe o dedo na bola e arrasta até o gol' : modo === 'tutorial' ? TUTORIAL[P.usePratica.getState().passo]!.texto : sit.capitao && sit.companheiros ? 'Capitão: toque em um companheiro para ele correr, depois passe' : sit.escanteio ? 'Mire em quem ataca a área. Aqui não há impedimento' : sit.meio ? cenario(sit).como : CENARIOS[L.obterPalco()?.tipoAtual ?? sit.tipo].como}</span>
-          {sit.vento !== 0 && <span className="vento"><i style={{ transform: sit.vento < 0 ? 'scaleX(-1)' : undefined }}><Icone nome="seta" /></i>Vento para a {sit.vento < 0 ? 'esquerda' : 'direita'}, {Math.abs(sit.vento) > 0.55 ? 'forte' : 'fraco'}</span>}
+          <Vento s={sit} />
         </div>
       )}
       {mirando && modo === 'primeiro' && !s.arrastando && <Dedo />}
@@ -110,7 +113,7 @@ function Jogo() {
       {dica && !resultado && <div key={dica.n} className={`dica ${sit?.tipo === 'drible' || fase === 'finta' ? 'no-alto' : ''}`} role="status">{dica.texto}</div>}
       {resultado && sit && fase !== 'replay' && <Manchete />}
       {fase === 'replay' && <button className="replay" onClick={() => L.obterPalco()?.encerrar()}><b>Replay</b> toque para pular</button>}
-      {fase === 'fim' && resultado && <Depois />}
+      {fase === 'fim' && resultado && (modo === 'partida' ? <VoltaSozinho /> : <Depois />)}
       {modo === 'partida' && <Aviso />}
     </>
   );
@@ -163,19 +166,25 @@ function Manchete() {
   const selo = !colega && sit!.temAnel && resultado!.desfecho !== 'desarme'
     ? { perfeito: 'Contato perfeito', bom: 'Bom contato', ruim: c.atrasoContato < 0 ? 'Pegou cedo' : 'Pegou tarde' }[c.contato] : null;
   return (
-    <div className={`manchete ${resultado!.gol || (sit!.meio && resultado!.desfecho === 'recebido') ? 'feliz' : 'triste'}`} role="status">
-      <h2>{n.titulo}</h2>
+    <div className={`manchete ${resultado!.gol || resultado!.desfecho === 'recebido' ? 'feliz' : 'triste'}`} role="status">
+      <h2>{sit!.companheiros && !colega && <i className={resultado!.desfecho === 'recebido' ? 'certo' : 'errado'} aria-hidden="true">{resultado!.desfecho === 'recebido' ? '✓' : '✕'}</i>}{n.titulo}</h2>
       <p>{n.sub}</p>
       {selo && selo !== n.sub && <em className={c.contato}>{selo}</em>}
     </div>
   );
 }
 
+/** Na partida o jogo volta sozinho. Passe e drible: a manchete já deu o recado, segue direto. Chute: o botão vai enchendo, e tocar adianta. */
+function VoltaSozinho() {
+  const { resultado: r, sit: s } = L.useLoja(), direto = !L.obterPalco()?.vezDoColega && !r!.gol && (!!s!.companheiros || !!s!.meio || s!.tipo === 'drible' || r!.desfecho === 'desarme'), ms = direto ? 250 : 1600;
+  useEffect(() => { const t = setTimeout(L.proximo, ms); return () => clearTimeout(t); }, [ms]);
+  return <div className="depois" onClick={L.proximo}>{!direto && <button className="principal enchendo" style={{ '--ms': `${ms}ms` } as CSSProperties}><span>Voltar ao jogo</span></button>}</div>;
+}
 function Depois() {
   const { modo, marcas, pontos, resultado } = L.useLoja();
   const acabou = modo === 'desafio' && marcas.length >= CHUTES;
   const tut = P.usePratica();
-  const texto = modo === 'tutorial' ? (!tut.acertou ? 'Tentar de novo' : tut.passo + 1 < TUTORIAL.length ? `Próximo: ${TUTORIAL[tut.passo + 1]!.titulo}` : 'Pronto, vamos jogar') : modo === 'situacao' ? (tut.id === 'disputa' ? 'Voltar à disputa' : 'De novo') : modo === 'partida' ? 'Voltar ao jogo' : modo === 'treinoClube' ? (C.useCarreira.getState().treino.i + 1 < TREINO.tentativas ? 'Próxima tentativa' : 'Ver o que rendeu') : modo === 'teste' ? (C.useCarreira.getState().teste.i + 1 < C.TESTES ? 'Próximo lance' : 'Ouvir o técnico') : modo === 'primeiro' ? (resultado!.gol ? 'Começar a carreira' : 'Chutar de novo') : acabou ? 'Ver resultado' : 'Próximo chute';
+  const texto = modo === 'tutorial' ? (!tut.acertou ? 'Tentar de novo' : tut.passo + 1 < TUTORIAL.length ? `Próximo: ${TUTORIAL[tut.passo + 1]!.titulo}` : 'Pronto, vamos jogar') : modo === 'situacao' ? (tut.id === 'disputa' ? 'Voltar à disputa' : 'De novo') : modo === 'treinoClube' ? (C.useCarreira.getState().treino.i + 1 < TREINO.tentativas ? 'Próxima tentativa' : 'Ver o que rendeu') : modo === 'teste' ? (C.useCarreira.getState().teste.i + 1 < C.TESTES ? 'Próximo lance' : 'Ouvir o técnico') : modo === 'primeiro' ? (resultado!.gol ? 'Começar a carreira' : 'Chutar de novo') : acabou ? 'Ver resultado' : 'Próximo chute';
   return (
     <div className="depois" onClick={L.proximo}>
       {pontos && pontos.itens.length > 0 && (

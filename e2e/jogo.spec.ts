@@ -192,3 +192,16 @@ test('câmera do chute fica parada, e a bola não sai da tela no voo nem no repl
   })()`) as { andou: number; fora: number; voo: number }[];
   for (const x of r) { expect(x.voo).toBeGreaterThan(5); expect(x.andou).toBeLessThan(0.05); expect(x.fora).toBe(0); }
 });
+
+test('vento da falta fica na tela da mira até a batida', async ({ page }) => {
+  await page.goto('./?teste=1'); await fase(page, 'mira');
+  const vento = page.locator('.vento');
+  await expect(async () => { await page.evaluate("window.__jogo.pratica.praticar('falta')"); await expect(vento).toBeVisible({ timeout: 800 }); }).toPass();
+  await fase(page, 'mira'); await page.waitForTimeout(2500);
+  await expect(vento).toContainText(/Vento (fraco|médio|forte)/); await expect(vento).toContainText(/Leva a bola \d+ cm para a (direita|esquerda)/);
+  const { width: w, height: h } = page.viewportSize()!;
+  await page.mouse.move(w / 2, h * 0.8); await page.mouse.down();
+  for (let i = 1; i < 8; i++) await page.mouse.move(w / 2 + i * 3, h * 0.8 - i * 42);
+  await expect(vento).toBeVisible(); await page.mouse.up();
+  await fase(page, 'voo'); await expect(vento).toBeVisible();
+});

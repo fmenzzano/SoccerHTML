@@ -1,10 +1,14 @@
 import { useState } from 'react';
 import { APARENCIA, type Aparencia } from '../data/aparencia';
 import { dinheiro } from '../data/textos';
-import { APLICACOES, EQUIPE, NEGOCIOS, VERANEIOS, type Aplicacao, type Funcao, type Negocio } from '../data/vida';
+import { APLICACOES, CARROS, CASAS, EQUIPE, NEGOCIOS, VERANEIOS, type Aplicacao, type Funcao, type Negocio } from '../data/vida';
 import * as P from '../core/patrimonio';
 import { Busto, Par } from './Avatar';
-import { Barra } from './Barras';
+import { Barra, corDe } from './Barras';
+import { Icone } from './Icone';
+import { Foto } from './Visual';
+import { faltaAbrir } from '../core/abertura';
+import type { Carreira } from '../core/carreira';
 import { Quadro } from './Bem';
 import { Compra } from './Compra';
 import * as C from './carreira';
@@ -72,14 +76,25 @@ export function EquipeParticular() {
 }
 
 /** Estilo de vida e namoro. */
+/** Estilo de vida no Início: a nota e um toque para a vida inteira. */
+export function CartaoVida({ c }: { c: Carreira }) {
+  const e = P.estiloDeVida(c);
+  return <button className="cartao-vida" onClick={() => C.irAba('vida')} aria-label={`Minha vida: ${P.nivelDeVida(e)}, ${e} de 100`}><Icone nome="casa" /><span>{P.nivelDeVida(e)}</span><em>{e}</em><i><s style={{ width: `${e}%`, background: corDe(e) }} /></i></button>;
+}
+/** Minha vida: a foto, o estilo de vida e o namoro. */
 export function VidaPessoal() {
-  const c = useMinha(), recado = C.useCarreira((s) => s.recado), e = P.estiloDeVida(c), n = c.namoro, [fim, setFim] = useState(false), pode = P.podeSair(c), custo = P.custoSair(c);
+  const c = useMinha(), recado = C.useCarreira((s) => s.recado), e = P.estiloDeVida(c), prox = P.NIVEIS_VIDA.find(([n]) => n > e), n = c.namoro, [fim, setFim] = useState(false), pode = P.podeSair(c), custo = P.custoSair(c);
   const trava = c.semana.feitas.includes('sair') ? 'Vocês já saíram nesta semana.' : c.dinheiro < custo ? `Sair custa ${dinheiro(custo)}.` : pode ? '' : c.energia < P.NAMORO.cansa + 10 ? 'Sem energia para sair.' : 'A semana está cheia. Fica para depois do jogo.';
   const conhecer = (quem: P.Namoro['quem']) => { const antes = C.atual()!; C.viver((x) => P.sair(x, quem), ''); const d = C.atual()!; if (d !== antes) C.avisar_(d.namoro ? `Você conheceu ${d.namoro.nome}. Já têm outro encontro marcado!` : 'Boa conversa, mas não rolou. Tente de novo na outra semana.'); };
   return (
     <>
-      <section className="estilo"><h2>{P.nivelDeVida(e)}</h2><Barra rotulo="Estilo de vida" v={e} baixo={0} />
-        <p>Casa, carro, lugar de folga e o que você usa contam aqui.</p>
+      <button className="abre-visual" onClick={() => C.irAba('visual')} aria-label="Mudar visual"><Foto c={c} /><b>Mudar visual</b></button>
+      <section className="estilo"><div className="semana-topo"><h2>{P.nivelDeVida(e)}</h2><strong>{e}<small>de 100</small></strong></div>
+        <div className="degraus" role="img" aria-label={`Estilo de vida: ${e} de 100`}><i><s style={{ width: `${e}%`, background: corDe(e) }} /></i>{P.NIVEIS_VIDA.slice(1).map(([n]) => <u key={n} style={{ left: `${n}%` }} className={e >= n ? 'feito' : ''} />)}</div>
+        <p>{prox ? <>Faltam <b>{prox[0] - e}</b> para “{prox[1]}”. Melhore um destes:</> : 'Não dá para viver melhor do que isso.'}</p>
+        <div className="moradas">{([['casa', 'casa', 'Moradia', CASAS[c.casa]!.nome], ['carro', 'carro', 'Carro', CARROS[c.carro]!.nome], ['luxo', 'estrela', 'Luxo', c.usa.length ? `${c.usa.length} em uso` : 'Nada em uso'], ['praia', 'parada', 'Folga', c.patrimonio.veraneios.length ? VERANEIOS[Math.max(...c.patrimonio.veraneios)]!.nome : 'Nenhum lugar']] as const).map(([k, icone, nome, tem]) => { const f = faltaAbrir(c, k); return (
+          <button key={k} disabled={f > 0} onClick={() => C.irAba('loja', k)}><Icone nome={icone} /><span><small>{nome}</small><b>{f ? `Abre em ${f} ${f === 1 ? 'jogo' : 'jogos'}` : tem}</b></span></button>); })}</div>
+        <h3>O que isso rende</h3>
         <dl><div><dt>Marcas pagam a mais</dt><dd>+{Math.round((P.bonusMarca(c) - 1) * 100)}%</dd></div><div><dt>Cachê de evento</dt><dd>+{Math.round(e * 0.3)}%</dd></div><div><dt>Tudo o que é seu</dt><dd>{dinheiro(P.fortuna(c))}</dd></div></dl>
         {P.ostenta(c) && <p className="menos-texto">Vida boa e bola murcha: a torcida está cobrando. Um gol ou um passe para gol resolve.</p>}</section>
       <section className="namoro"><h2>{n ? (n.casados ? `Com ${n.nome}, para a vida toda` : `Com ${n.nome}`) : 'Namoro'}</h2>
@@ -93,7 +108,7 @@ export function VidaPessoal() {
           : <><p>Sair custa {dinheiro(custo)}, um pouco de energia e um espaço da semana. Chance de dar certo: <b>{Math.round(P.chanceDeConhecer(c) * 100)}%</b>. Estilo de vida e fama ajudam.</p>
             {trava && <p>{trava}</p>}
             <div className="grupo dois"><button disabled={!pode} onClick={() => conhecer('namorada')}><b>Procurar namorada</b></button><button disabled={!pode} onClick={() => conhecer('namorado')}><b>Procurar namorado</b></button></div></>}</section>
-      <button className="secundario" onClick={() => C.irAba('semana')}>Voltar para a semana</button>
+      <button className="secundario" onClick={() => C.irAba('semana')}>Ver sua semana</button>
     </>
   );
 }

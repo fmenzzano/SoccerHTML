@@ -109,7 +109,7 @@ export const PADRAO = {
     pesoLance: 1.35,
     /** Quanto o empenho muda o número de lances: poupando, um a cada 30 minutos; dando tudo, um a cada 10. */
     ritmo: { poupar: 0.41, normal: 1, tudo: 1.36 },
-    gasto: { poupar: 0.17, normal: 0.27, tudo: 0.42 },
+    gasto: { poupar: 0.18, normal: 0.3, tudo: 0.46 },
     /** Energia de cada lance seu. */
     gastoLance: 1.2,
     /** Chance por minuto de a narração começar uma jogada. */

@@ -10,7 +10,7 @@ import { dinheiro } from '../data/textos';
 import * as C from './carreira';
 import * as L from './loja';
 
-const roupa = (c: K.Carreira) => ({ pele: c.pele, a: c.aparencia, usa: c.usa, clube: c.clube, chuteira: chuteira(c.calcada).cor, numero: c.dez ? 10 : C.NUMERO_NOVATO });
+export const roupa = (c: K.Carreira) => ({ pele: c.pele, a: c.aparencia, usa: c.usa, clube: c.clube, chuteira: chuteira(c.calcada).cor, numero: c.dez ? 10 : C.NUMERO_NOVATO });
 
 /** A vida do jogador em um quadro: casa, carro, companhia e o que comprou. */
 export function Foto({ c }: { c: K.Carreira }) {
@@ -60,7 +60,7 @@ export function Visual() {
             <svg viewBox={titulo === 'Longo' || titulo === 'Afro' ? '12 -12 76 90' : JANELA[k] ?? '19 -11 62 74'} aria-hidden="true"><Pessoa {...r} usa={[]} a={{ ...a, ...(k === 'cabeca' || k === 'brinco' ? { corte: a.corte } : { cabeca: 'nada' }), ...m }} /></svg><span>{n}</span>{falta && <em>{dinheiro(ACESSORIOS[falta])}</em>}</button>; })}</div>{k === 'brinco' && a.brinco !== 'sem' && <><h2>Cor do brinco</h2><div className="tons cabelos">{(Object.keys(METAIS) as (keyof typeof METAIS)[]).map((v) => <button key={v} aria-pressed={a.metal === v} aria-label={NOMES_METAL[v]} style={{ background: METAIS[v] }} onClick={() => mudar({ metal: v })} />)}</div></>}</section>)}
       {q.nome === 'Vida' && <section><h2>O que aparece na foto</h2>{c.luxos.length ? <div className="paises">{c.luxos.map((k) => <button key={k} aria-pressed={c.usa.includes(k)} onClick={() => C.viver((x) => luxo(x, k), '')}>{LUXOS[k].nome}</button>)}</div> : <><p>Você ainda não tem itens de luxo.</p><button className="secundario" onClick={() => C.irAba('loja')}>Ver a loja</button></>}</section>}
       <p>{q.nome === 'Vida' ? 'Casa e carro em uso aparecem sozinhos.' : q.nome === 'Acessórios' ? `Você tem ${dinheiro(c.dinheiro)}. Comprou uma vez, é seu para sempre.` : 'Aparece na foto e também em campo.'}</p>
-      <button className="secundario" onClick={() => C.irAba('perfil')}>Voltar ao perfil</button>
+      <button className="secundario" onClick={() => C.irAba('vida')}>Voltar para a sua vida</button>
       {quer && <Compra nome={quer.nome} preco={ACESSORIOS[quer.k]} saldo={c.dinheiro} foto={<svg className="prova" viewBox="4 -14 92 150" aria-hidden="true"><Pessoa {...r} a={{ ...a, ...quer.m }} /></svg>} linhas={['Só muda o visual: não mexe na habilidade.', 'É seu para sempre.']} pronto="já está com você." comprar={() => C.viver((x) => comprarAcessorio(x, quer.k, quer.m), '')} fechar={() => setQuer(null)} />}
     </>
   );

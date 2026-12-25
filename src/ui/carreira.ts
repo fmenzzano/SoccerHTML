@@ -22,12 +22,12 @@ import { create } from 'zustand';
 import * as L from './loja';
 
 export interface Rascunho { nome: string; pe: 'direito' | 'esquerdo'; estilo: K.Estilo; pele: number; pais: Pais }
-export type Aba = 'inicio' | 'mais' | 'proximo' | 'semana' | 'treinos' | 'vida' | 'atividade' | 'trofeus' | 'visual' | 'perfil' | 'tabela' | 'loja' | 'jornada' | 'situacoes';
+export type Aba = 'inicio' | 'mais' | 'proximo' | 'semana' | 'treinos' | 'vida' | 'atividade' | 'trofeus' | 'visual' | 'tabela' | 'loja' | 'jornada' | 'situacoes';
 export const TESTES = 4;
 
 export interface Medidas { energia: number; moral: number; elenco: number; torcida: number }
 export interface Atividade { tipo: V.Acao | 'treino' | 'fica'; questao?: V.Questao; /** Quiz da torcida: três perguntas e o que já respondeu. */ quiz?: V.Questao[]; vez?: number; acertos?: number; treino?: { k: K.Atributo; marcas: boolean[]; de: number; para: number; subiu: number }; escolha: number | null; antes?: Medidas; titulo?: string; texto?: string; conquista?: string }
-const medir = (c: K.Carreira): Medidas => { const { moral, elenco, torcida } = c; return ({ energia: K.energiaHoje(c), moral, elenco, torcida }); };
+export const medir = (c: K.Carreira): Medidas => { const { moral, elenco, torcida } = c; return ({ energia: K.energiaHoje(c), moral, elenco, torcida }); };
 
 interface Estado {
   atividade: Atividade | null;
@@ -37,7 +37,7 @@ interface Estado {
   aba: Aba;
   /** Seção em que a aba deve abrir. */
   secao: string;
-  /** Explicação do overall aberta no Perfil. */
+  /** Explicação do overall aberta em Evoluir. */
   explica: boolean;
   treino: { k: K.Atributo; i: number; marcas: boolean[] };
   /** Última coisa que aconteceu na semana. */
@@ -125,7 +125,7 @@ export function abrir(aba: Aba = 'inicio'): void {
 /** `secao` abre a tela já no lugar certo, para quem veio de um aviso. */
 export const irAba = (aba: Aba, secao = '') => { mudar({ aba, secao, recado: '', explica: false }); if (!secao) marcarVisto(aba); som.toque(); };
 export function marcarVisto(aba: string, secao?: string): void { const c = atual(); if (!c) return; const d = ver_(c, aba, secao); if (d !== c) gravar(d); }
-export const explicarOverall = (explica = true) => { mudar({ aba: 'perfil', explica }); som.toque(); };
+export const explicarOverall = (explica = true) => { mudar({ aba: 'treinos', explica }); som.toque(); };
 /** Ação da vida fora de campo. Conquista nova entra no recado. */
 export function viver(f: (c: K.Carreira) => K.Carreira, recado: string): void {
   const c = atual();

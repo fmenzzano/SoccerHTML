@@ -23,7 +23,7 @@ describe('treino por atributo', () => {
   it('dá para treinar mais, pagando: o primeiro é grátis e cada um custa mais que o anterior', () => {
     let c: K.Carreira = { ...nova(), dinheiro: 100_000 }; const precos: number[] = [];
     for (const k of K.ATRIBUTOS) { if (T.travaTreino(c, k)) break; precos.push(T.precoTreino(c)); const d = T.comecarTreino(c, k); expect(d.dinheiro).toBe(c.dinheiro - precos.at(-1)!); expect(T.comecarTreino(d, k)).toBe(d); c = d; }
-    expect(precos[0]).toBe(0); expect(precos.length).toBeGreaterThanOrEqual(5); expect(precos).toEqual([...new Set(precos)].sort((a, b) => a - b));
+    expect(precos[0]).toBe(0); expect(precos.length).toBe(4); expect(precos).toEqual([...new Set(precos)].sort((a, b) => a - b));
     expect(V.livres(c)).toBe(V.VIDA.espacos);
     expect(T.travaTreino({ ...nova(), energia: 20 }, 'passe')).toBe('energia');
     expect(T.travaTreino({ ...T.comecarTreino(nova(), 'passe'), dinheiro: 0 }, 'drible')).toBe('dinheiro');
