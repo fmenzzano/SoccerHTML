@@ -3,10 +3,11 @@ import { CHUTEIRAS } from '../data/chuteiras';
 import { CARROS, CASAS } from '../data/vida';
 import { ATRIBUTOS, custoPonto, janelaAberta, meuClube, contratam, type Carreira } from './carreira';
 import { DRIBLES, melhorDrible } from './drible';
+import { faltaAbrir } from './abertura';
 import { interesse } from './jornada';
 import { artilharia, melhores } from './premios';
 
-export type AbaAviso = 'perfil' | 'jornada' | 'tabela' | 'loja';
+export type AbaAviso = 'treinos' | 'jornada' | 'tabela' | 'loja';
 export interface Aviso { id: string; aba: AbaAviso; secao?: string; titulo: string; texto: string; /** O que já foi visto; vazio fica até você resolver. */ marca: string }
 
 /** O mais caro que cabe no bolso e é melhor do que tudo o que você já tem. */
@@ -19,9 +20,9 @@ export function avisos(c: Carreira): Aviso[] {
   const l: Aviso[] = [], por = (id: string, aba: AbaAviso, secao: string | undefined, titulo: string, texto: string, marca = '') => l.push({ id, aba, ...(secao ? { secao } : {}), titulo, texto, marca });
   if (c.propostas.length) por('proposta', 'jornada', undefined, c.propostas.length === 1 ? 'Chegou proposta' : `${c.propostas.length} propostas`, 'Ver quem quer você');
   if (c.patrocinio && !c.patrocinio.ativo) por('patrocinio', 'jornada', 'contrato', 'Patrocínio na mesa', 'Responda antes de entrar em campo');
-  if (ATRIBUTOS.some((a) => c.pontos >= custoPonto(c.ficha[a]) && c.ficha[a] < 95)) por('pontos', 'perfil', undefined, 'Ponto livre', 'Escolha o que melhorar');
+  if (ATRIBUTOS.some((a) => c.pontos >= custoPonto(c.ficha[a]) && c.ficha[a] < 95)) por('pontos', 'treinos', undefined, 'Ponto livre', 'Escolha o que melhorar');
   const novo = melhorDrible(c.ficha.drible);
-  if (novo !== 'corte') por('drible', 'perfil', undefined, `Drible novo: ${DRIBLES[novo].nome}`, 'Ver como se faz', novo);
+  if (novo !== 'corte') por('drible', 'treinos', undefined, `Drible novo: ${DRIBLES[novo].nome}`, 'Ver como se faz', novo);
   // No começo da carreira não há o que pedir: espera alguns jogos com números para mostrar.
   if (c.rodada >= c.proxAumento && c.temporada.jogos >= 3) por('aumento', 'jornada', 'contrato', 'Hora de falar de salário', 'Já dá para pedir aumento', `${c.ano}.${c.proxAumento}`);
   if (!c.playoff && !c.mundial && !c.candidatura && c.rodada >= c.proxCandidatura && c.temporada.jogos >= 3) {
@@ -36,9 +37,11 @@ export function avisos(c: Carreira): Aviso[] {
     ['casa', subiu(CASAS.map((q) => q.preco), c.casas, c.dinheiro), 'Dá para morar melhor'], ['carro', subiu(CARROS.map((q) => q.preco), c.carros, c.dinheiro), 'Dá para trocar de carro'],
     ['chuteiras', subiu(CHUTEIRAS.map((q) => q.preco), c.chuteiras.map((id) => CHUTEIRAS.findIndex((q) => q.id === id)), c.dinheiro), 'Dá para comprar chuteira melhor'],
   ];
-  for (const [k, preco, titulo] of lojas) if (preco) por(`loja-${k}`, 'loja', k, titulo, 'Ver na loja', String(preco));
+  for (const [k, preco, titulo] of lojas) if (preco && !faltaAbrir(c, k)) por(`loja-${k}`, 'loja', k, titulo, 'Ver na loja', String(preco));
   return l.filter((a) => !a.marca || c.vistos?.[a.id] !== a.marca);
 }
+/** O que vale parar para ver antes do próximo jogo. O resto só acende a bolinha. */
+export const avisoDaVez = (c: Carreira): Aviso | undefined => avisos(c).find((a) => (a.aba !== 'loja' && a.aba !== 'tabela') || a.secao === 'chuteiras');
 /** Marca como visto o que estava nesta tela. */
 export function ver(c: Carreira, aba: string, secao?: string): Carreira {
   const l = avisos(c).filter((a) => a.marca && a.aba === aba && a.secao === secao);

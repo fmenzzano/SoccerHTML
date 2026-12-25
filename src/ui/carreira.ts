@@ -22,7 +22,7 @@ import { create } from 'zustand';
 import * as L from './loja';
 
 export interface Rascunho { nome: string; pe: 'direito' | 'esquerdo'; estilo: K.Estilo; pele: number; pais: Pais }
-export type Aba = 'inicio' | 'proximo' | 'semana' | 'treinos' | 'vida' | 'atividade' | 'trofeus' | 'visual' | 'perfil' | 'tabela' | 'loja' | 'jornada' | 'situacoes';
+export type Aba = 'inicio' | 'mais' | 'proximo' | 'semana' | 'treinos' | 'vida' | 'atividade' | 'trofeus' | 'visual' | 'perfil' | 'tabela' | 'loja' | 'jornada' | 'situacoes';
 export const TESTES = 4;
 
 export interface Medidas { energia: number; moral: number; elenco: number; torcida: number }
