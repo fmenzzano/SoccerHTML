@@ -25,7 +25,7 @@ export const TREINO = {
   piso: [0, 150, 300, 500, 750, 1000, 1300],
 };
 /** Em campo, por ação. */
-export const CAMPO_TREINA = { gol: 14, golForca: 6, falta: 30, penalti: 22, passe: 9, assist: 8, drible: 13, arranque: 7, correu: 5, frio: 9 };
+export const CAMPO_TREINA = { gol: 17, golForca: 8, falta: 38, penalti: 26, passe: 14, assist: 10, drible: 19, arranque: 10, correu: 6, frio: 10 };
 
 /** Soma na barra e sobe o atributo quando ela enche. */
 export function encher(c: Carreira, k: Atributo, quanto: number): number {

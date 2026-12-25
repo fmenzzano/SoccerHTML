@@ -109,9 +109,9 @@ export function novaPartida(o: Entrada): Partida {
 }
 
 const PESOS: Record<Posicao, Record<TipoChance, number>> = {
-  recuado: { rolando: 1.2, falta: 0.8, passe: 3, lancamento: 3, drible: 1.1, penalti: 0.1, passeMeio: 2.6, dribleMeio: 1.5 },
-  meio: { rolando: 2.4, falta: 1.2, passe: 2.4, lancamento: 1.3, drible: 1.7, penalti: 0.16, passeMeio: 1.7, dribleMeio: 1.3 },
-  avancado: { rolando: 4, falta: 1, passe: 1.4, lancamento: 0.4, drible: 2.3, penalti: 0.3, passeMeio: 0.7, dribleMeio: 0.7 },
+  recuado: { rolando: 1.8, falta: 1, passe: 3, lancamento: 3, drible: 1.3, penalti: 0.14, passeMeio: 1.6, dribleMeio: 0.9 },
+  meio: { rolando: 3.4, falta: 1.5, passe: 2.6, lancamento: 1.4, drible: 2.2, penalti: 0.24, passeMeio: 0.8, dribleMeio: 0.6 },
+  avancado: { rolando: 5, falta: 1.2, passe: 1.4, lancamento: 0.4, drible: 2.8, penalti: 0.42, passeMeio: 0.3, dribleMeio: 0.3 },
 };
 function sortearTipo(p: Partida, rng: Rng): TipoChance {
   const antes = p.chances[p.chances.length - 1]?.tipo;
@@ -259,7 +259,7 @@ export function aplicarLance(antes: Partida, etapas: readonly Etapa[]): Partida 
     } else if (e.gol) { p.eu.assist++; p.nos++; m += 14; linha('minhaAssist', true); } else linha('bomPasse');
   });
   p.erros = errou ? p.erros + 1 : 0;
-  p.momento = lim(p.momento + m, -100, 100);
+  p.momento = lim(p.momento + m * J.pesoLance, -100, 100);
   p.bola = p.nos > antes.nos ? 0 : 0.3;
   p.energia = Math.max(0, p.energia - J.gastoLance);
   return p;
@@ -287,7 +287,7 @@ export function partesDaNota(p: Partida): { item: ItemNota; valor: number }[] {
     { item: 'gols', valor: gols }, { item: 'assist', valor: e.assist * 0.7 },
     { item: 'passes', valor: e.passesCertos * 0.15 }, { item: 'dribles', valor: e.driblesCertos * 0.15 },
     { item: 'erros', valor: -erros * 0.6 }, { item: 'defesas', valor: -e.quase * 0.12 },
-    { item: 'limpo', valor: erros === 0 && e.chutes + e.passes + e.dribles >= 5 ? 0.8 : 0 },
+    { item: 'limpo', valor: erros === 0 && e.chutes + e.passes + e.dribles >= 4 ? 0.8 : 0 },
     { item: 'resultado', valor: Math.sign(p.nos - p.eles) * 0.3 },
   ];
   return itens.filter((x) => Math.abs(x.valor) > 0.01);

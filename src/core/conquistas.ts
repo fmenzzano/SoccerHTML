@@ -37,7 +37,7 @@ escada('partida', 'jogos', m('jogos'), (n) => `Jogue ${n} partidas`, [[10, 'Já 
 escada('partida', 'vit', m('vitorias'), (n) => `Vença ${n} partidas`, [[5, 'Pé quente', 'bronze'], [50, 'Acostumado a vencer', 'prata'], [200, 'Vencedor', 'ouro']]);
 escada('partida', 'nota', m('notas10'), (n) => (n === '1' ? 'Tire nota 10' : `Tire nota 10 em ${n} jogos`), [[1, 'Nota 10', 'prata'], [10, 'Aluno exemplar', 'ouro'], [50, 'Perfeição', 'lenda']]);
 escada('partida', 'craque', m('craques'), (n) => (n === '1' ? 'Seja o craque da partida' : `Seja o craque em ${n} partidas`), [[1, 'Craque do jogo', 'bronze'], [10, 'Presença na TV', 'prata'], [50, 'Prateleira cheia', 'ouro'], [150, 'Rotina de craque', 'lenda']]);
-escada('partida', 'limpo', m('semErro'), (n) => (n === '1' ? 'Termine um jogo com 5 lances e nenhum erro' : `Termine ${n} jogos com 5 lances e nenhum erro`), [[1, 'Sem sujar o calção', 'bronze'], [15, 'Relojoeiro', 'prata'], [60, 'Impecável', 'ouro']]);
+escada('partida', 'limpo', m('semErro'), (n) => (n === '1' ? 'Termine um jogo com 4 lances e nenhum erro' : `Termine ${n} jogos com 4 lances e nenhum erro`), [[1, 'Sem sujar o calção', 'bronze'], [15, 'Relojoeiro', 'prata'], [60, 'Impecável', 'ouro']]);
 escada('partida', 'classico', m('classicos'), (n) => (n === '1' ? 'Vença um clássico da cidade' : `Vença ${n} clássicos da cidade`), [[1, 'A cidade é nossa', 'bronze'], [5, 'Freguês', 'prata']]);
 escada('clube', 'dez', (c) => Number(c.dez), () => 'Vista a camisa 10', [[1, 'O número é seu', 'prata']]);
 escada('clube', 'faixa', (c) => Number(c.capitao), () => 'Vire capitão', [[1, 'Braçadeira', 'prata']]);

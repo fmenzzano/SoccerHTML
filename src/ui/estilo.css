@@ -616,3 +616,19 @@ button.anel { background: none; border-radius: 50%; } .como-link { justify-self:
 /* Sem energia para ser titular */
 .sem-perna .barra { width: 100%; text-align: left; } .sem-perna .barra i { background: #d9cfb4; } .sem-perna p { margin: 0; font-size: 17px; line-height: 1.25; }
 .sem-perna .remedios { width: 100%; } .sem-perna .remedios button { color: var(--tinta); }
+
+/* Navegação enxuta: quatro abas e a tela Mais */
+.casa nav { grid-template-columns: repeat(4, 1fr); } .casa nav button { font-size: 16px; min-height: 62px; }
+.volta { justify-self: start; display: flex; align-items: center; gap: 6px; min-height: 44px; font-size: 18px; font-weight: 700; color: var(--sol); } .volta .icone { width: 20px; height: 20px; transform: scaleX(-1); }
+.mais-tela { display: grid; gap: 18px; } .mais-tela section { display: grid; gap: 9px; } .mais-tela section > div { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.mais-tela button { position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 9px; text-align: left; min-height: 82px; padding: 9px 12px; background: var(--noite-2); border-radius: 10px; line-height: 1.1; }
+.mais-tela .icone { color: var(--sol); } .mais-tela b { font-size: 20px; font-weight: 800; } .mais-tela small { grid-column: 1 / -1; font-size: 16px; color: #d6deea; }
+.mais-tela u { position: absolute; top: 9px; right: 9px; width: 13px; height: 13px; border-radius: 50%; background: var(--brasa); }
+.cartao-jogo { display: grid; gap: 8px; justify-items: center; background: var(--noite-2); border-radius: 10px; padding: 11px 12px 12px; line-height: 1.1; } .cartao-jogo > small { font-size: 17px; color: #d6deea; }
+.cartao-jogo > span { position: relative; display: grid; grid-template-columns: 1fr 1fr; width: 100%; } .cartao-jogo > span > span { display: grid; justify-items: center; align-content: start; gap: 4px; text-align: center; } .cartao-jogo b { font-size: 20px; font-weight: 800; padding: 0 8px; }
+.cartao-jogo i { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); font-style: normal; font-size: 22px; color: #d6deea; } .cartao-jogo em { font-style: normal; font-size: 17px; } .cartao-jogo .banco { font-size: 16px; width: 100%; }
+.gramado span { font-size: 30px; padding: 11px 26px 13px; }
+.tem-pontos { background: var(--sol); color: var(--tinta); border-radius: 8px; padding: 7px 12px; font-size: 18px; } .tem-pontos b { font-size: 24px; font-weight: 800; }
+.treinos .com-ponto { grid-template-columns: 1fr auto 54px 84px; gap: 8px; } .treinos .sobe { background: #7fe0d2; } .treinos strong .mais { color: #7fe0d2; } .treinos strong .menos { color: #ff9b80; }
+.com-ponto div small { display: none !important; }
+.jornal h2 { font-size: 24px; }

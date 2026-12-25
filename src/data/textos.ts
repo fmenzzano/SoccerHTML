@@ -120,11 +120,6 @@ export const DICA_ATRIBUTO = {
   finalizacao: 'O chute vai mais perto da mira', forca: 'Bola mais rápida', efeito: 'Mais curva no traço', passe: 'Passe e lançamento mais certos',
   drible: 'Mais tempo para sair do bote', velocidade: 'Marcador mais longe de você', mentalidade: 'Treme menos na hora H',
 } as const;
-/** O lance que cada atributo treina. */
-export const TREINO_DE = {
-  finalizacao: 'Três chutes com marcador', forca: 'Três bombas de longe', efeito: 'Três faltas com barreira', passe: 'Dois passes e um lançamento',
-  drible: 'Três botes para escapar', velocidade: 'Três arrancadas até o gol', mentalidade: 'Três pênaltis',
-} as const;
 export const NOME_ESTILO = { matador: ['Matador', 'Chute e força'], garcom: ['Garçom', 'Passe e curva'], driblador: ['Driblador', 'Drible e velocidade'] } as const;
 export const NOME_ITEM = { gols: 'Gols', assist: 'Assistências', passes: 'Passes certos', dribles: 'Dribles certos', erros: 'Erros', defesas: 'Chutes defendidos', limpo: 'Jogo sem erro', resultado: 'Resultado' } as const;
 export const NOME_PESO = { comum: '', importante: 'Jogo importante', decisivo: 'Jogo decisivo' } as const;

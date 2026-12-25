@@ -38,6 +38,7 @@ test('primeiro acesso: chuta em segundos, vê o resultado e chega ao menu', asyn
   await page.getByRole('button', { name: 'Pronto' }).click();
   await expect(page.getByRole('button', { name: 'Ligar som' })).toBeVisible();
   for (const t of ['Bola rolando', 'Falta']) {
+    await page.getByRole('button', { name: 'Treino livre e desafio' }).click();
     await page.getByRole('button', { name: t }).click();
     await fase(page, 'mira');
     await foto(`5-${t}`);

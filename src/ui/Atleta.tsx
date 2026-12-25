@@ -9,7 +9,7 @@ import * as Tr from '../core/treino';
 import { CONQUISTAS, conquista, estrelas, type Conquista, type Familia, type Metal } from '../core/conquistas';
 import { CARROS, CASAS, MARCAS } from '../data/vida';
 import { clubeBase } from '../data/clubes';
-import { NOME_ATRIBUTO, TREINO_DE, dinheiro } from '../data/textos';
+import { NOME_ATRIBUTO, DICA_ATRIBUTO, dinheiro } from '../data/textos';
 import { Bem, Item } from './Bem';
 import { luxo } from '../core/aparencia';
 import { LUXOS, type Luxo } from '../data/aparencia';
@@ -18,6 +18,7 @@ import { Escudo } from './Escudo';
 import { SeloOverall } from './SeloOverall';
 import { Remedios } from './Desempenho';
 import { Icone } from './Icone';
+import { Repertorio } from './Repertorio';
 import * as C from './carreira';
 import * as L from './loja';
 
@@ -58,18 +59,20 @@ export const MOTIVO: Record<Exclude<V.Banco, null>, string> = {
 
 /** Um treino por atributo. O limite é a perna e o bolso. */
 export function Treinos() {
-  const c = useMinha(), preco = Tr.precoTreino(c), hoje = K.energiaHoje(c), depois = K.energiaHoje({ ...c, energia: c.energia - Tr.TREINO.energia }), min = V.VIDA.bancoEnergia, podre = c.energia < Tr.TREINO.energia + 10;
+  const c = useMinha(), e = K.emCampo(c, 100), preco = Tr.precoTreino(c), hoje = K.energiaHoje(c), depois = K.energiaHoje({ ...c, energia: c.energia - Tr.TREINO.energia }), min = V.VIDA.bancoEnergia, podre = c.energia < Tr.TREINO.energia + 10;
   return (
     <>
-      <div className="semana-topo"><h2>Treinos</h2><SeloOverall c={c} /></div>
+      <div className="semana-topo"><h2>Evoluir</h2><SeloOverall c={c} /></div>
       <Barra rotulo="Energia para o próximo jogo" v={hoje} baixo={V.VIDA.bancoEnergia} />
       {!c.desfalque && (hoje < min || depois < min) && <p className="previsao banco">{hoje < min ? `Abaixo de ${min}% você começa no banco. Recupere a perna na sua semana.` : podre ? `O corpo não aguenta outro treino nesta semana.` : `Cuidado: mais um treino leva você a ${Math.round(depois)}%, e abaixo de ${min}% é banco.`}</p>}
-      <p className="recado">Três tentativas. Quanto mais acertar, mais o atributo enche. {preco ? `O próximo treino custa ${dinheiro(preco)}.` : 'O primeiro da semana é de graça.'}</p>
-      <ul className="atributos treinos">{K.ATRIBUTOS.map((k) => { const t = Tr.travaTreino(c, k); return (
-        <li key={k}><div><b>{NOME_ATRIBUTO[k]}</b><small>{TREINO_DE[k]}</small><i><s style={{ width: `${(c.progresso[k] / Tr.barraDe(c.ficha[k])) * 100}%` }} /></i></div>
-          <strong>{c.ficha[k]}</strong>
+      {c.pontos > 0 ? <p className="tem-pontos"><b>{c.pontos}</b> {c.pontos === 1 ? 'ponto livre' : 'pontos livres'}. Escolha onde pôr.</p> : <p className="recado">Treine três lances: cada acerto enche a barra. {preco ? `O próximo treino custa ${dinheiro(preco)}.` : 'O primeiro é de graça.'}</p>}
+      <ul className="atributos treinos">{K.ATRIBUTOS.map((k) => { const t = Tr.travaTreino(c, k), custo = K.custoPonto(c.ficha[k]), mais = e[k] - c.ficha[k], sobe = c.pontos >= custo && c.ficha[k] < 95; return (
+        <li key={k} className={c.pontos > 0 ? 'com-ponto' : ''}><div><b>{NOME_ATRIBUTO[k]}</b><small>{DICA_ATRIBUTO[k]}</small><i role="img" aria-label={`Até o próximo: ${Math.round((c.progresso[k] / Tr.barraDe(c.ficha[k])) * 100)}%`}><s style={{ width: `${(c.progresso[k] / Tr.barraDe(c.ficha[k])) * 100}%` }} /></i></div>
+          <strong>{c.ficha[k]}{mais !== 0 && <small className={mais > 0 ? 'mais' : 'menos'}>{mais > 0 ? '+' : ''}{mais}</small>}</strong>
+          {c.pontos > 0 && <button className="sobe" disabled={!sobe} onClick={() => C.evoluir(k)} aria-label={`Subir ${NOME_ATRIBUTO[k]}, custa ${custo}`}>+1{custo > 1 && <small>{custo} pts</small>}</button>}
           <button disabled={!!t} onClick={() => C.treinar(k)} aria-label={`Treinar ${NOME_ATRIBUTO[k]}`}>{t === 'feito' ? 'Feito' : t === 'energia' ? 'Cansado' : 'Treinar'}{!t || t === 'dinheiro' ? <small>{preco ? dinheiro(preco) : 'grátis'}</small> : null}</button></li>); })}</ul>
-      <button className="secundario" onClick={() => C.irAba('semana')}>Voltar para a semana</button>
+      <button className="botao-semana" onClick={() => C.irAba('loja', 'chuteiras')}><Icone nome="chuteira" /><span><b>Chuteiras</b>Somam direto nos atributos</span></button>
+      <section><h2>Seus dribles</h2><Repertorio a={K.emCampo(c, 100)} /></section>
     </>
   );
 }

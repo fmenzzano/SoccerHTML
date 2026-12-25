@@ -29,7 +29,7 @@ describe('lances de meio-campo', () => {
       if (q.min >= 89) continue;
       const d = avancar(q); expect(['embalo', 'golEmbalo']).toContain(d.linhas.at(-1)!.tipo); expect(d.embalo).toBe(false); expect(d.nos).toBe(q.nos + (d.linhas.at(-1)!.tipo === 'golEmbalo' ? 1 : 0)); ataques++; gols += d.nos - q.nos;
     }
-    expect(meio / total).toBeGreaterThan(0.2); expect(gols / ataques).toBeGreaterThan(0.05); expect(gols / ataques).toBeLessThan(0.25);
+    expect(meio / total).toBeGreaterThan(0.08); expect(gols / ataques).toBeGreaterThan(0.05); expect(gols / ataques).toBeLessThan(0.25);
   });
   it('o time marca sem você em boa parte dos jogos', () => {
     let com = 0;

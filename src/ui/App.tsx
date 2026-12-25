@@ -202,7 +202,7 @@ function Menu() {
   const { salvo } = L.useLoja();
   const [opcoes, abrir] = useState(false);
   const [conta, setConta] = useState(false);
-  const [nova, setNova] = useState(false);
+  const [nova, setNova] = useState(false), [livre, setLivre] = useState(!!salvo.desafio);
   const c = salvo.carreira;
   if (conta) return <Conta fechar={() => setConta(false)} trocou={() => setConta(false)} />;
   const d = salvo.desafio;
@@ -221,7 +221,8 @@ function Menu() {
               <div className="grupo"><button onClick={() => setNova(false)}><b>Cancelar</b></button><button aria-pressed onClick={C.recomecar}><b>Começar do zero</b></button></div></div>
           ) : <button className="secundario" onClick={() => setNova(true)}>Nova carreira</button>)}
           {!c && <button className="secundario" onClick={() => setConta(true)}>Já tenho uma carreira</button>}
-          <h2>Treino livre</h2>
+          <button className="secundario" aria-expanded={livre} onClick={() => setLivre(!livre)}>Treino livre e desafio</button>
+          {livre && <>
           <div className="figurinhas">
             {(['parada', 'rolando', 'falta'] as const).map((t) => (
               <button key={t} className={`figurinha ${t}`} onClick={() => L.comecarTreino(t)}><Icone nome={t} /><span>{CENARIOS[t].nome}</span></button>
@@ -233,7 +234,7 @@ function Menu() {
               <button className="texto" onClick={() => L.comecarDesafio()}>Começar outro desafio</button>
             </>
           ) : <button className="secundario" onClick={() => L.comecarDesafio()}>Desafio: 10 chutes</button>}
-          <button className="secundario" onClick={() => P.abrirSituacoes('menu')}>Situações de jogo</button>
+          <button className="secundario" onClick={() => P.abrirSituacoes('menu')}>Situações de jogo</button></>}
         </div>
       )}
     </div>

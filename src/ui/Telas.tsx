@@ -6,7 +6,7 @@ import { Ranking } from './Ranking';
 import { Desempenho, EfeitosAtivos } from './Desempenho';
 import { SeloOverall } from './SeloOverall';
 import { CHUTEIRAS } from '../data/chuteiras';
-import { NOME_ATRIBUTO, NOME_ESTILO, NOME_PESO, dinheiro, textoLinha, textoNoticia } from '../data/textos';
+import { NOME_ATRIBUTO, NOME_ESTILO, NOME_PESO, dinheiro, textoLinha } from '../data/textos';
 import * as K from '../core/carreira';
 import { caiEm, classificar, divisoesDe, playoffEm, pontos, sobeEm, type Divisao } from '../core/liga';
 import { DATAS_CH, FASES_CH, LIGA_CH, PASSAM_CH, campeaoCh, hojeNaChampions, tabelaCh, vivoNaCh } from '../core/champions';
@@ -20,9 +20,11 @@ import { Icone } from './Icone';
 import { Situacoes } from './Situacoes';
 import { Bola, Camisa } from './Camisa';
 import * as V from '../core/vida';
-import { avisos } from '../core/avisos';
+import { avisoDaVez, avisos } from '../core/avisos';
 import { FATIA, artilharia, concorre, melhores, naLiga, valorPremio, type Lider, type TipoPremio } from '../core/premios';
 import { MARCAS } from '../data/vida';
+import { faltaAbrir, proximaAbertura } from '../core/abertura';
+import { MORA, Mais } from './Mais';
 import { SemPerna } from './SemPerna';
 import { Atividade, Bens, Estrelas, MOTIVO, NovasConquistas, Semana, Trofeus, Treinos, Aviso } from './Atleta';
 import { Barra, Conta, Cresce, Falta, Folego } from './Barras';
@@ -110,10 +112,10 @@ export function Contrato() {
 
 // ---------- Casa ----------
 
-const ABAS: [C.Aba, string, string][] = [['inicio', 'Início', 'casa'], ['perfil', 'Perfil', 'pessoa'], ['jornada', 'Jornada', 'subir'], ['tabela', 'Tabela', 'tabela'], ['loja', 'Loja', 'loja'], ['situacoes', 'Lances', 'apito']];
+const ABAS: [C.Aba, string, string][] = [['inicio', 'Início', 'casa'], ['treinos', 'Evoluir', 'subir'], ['jornada', 'Carreira', 'taca'], ['mais', 'Mais', 'mais']];
 export function Casa() {
   const c = useMinha()!, aba = C.useCarreira((s) => s.aba);
-  const b = clubeBase(c.clube), novos = avisos(c);
+  const b = clubeBase(c.clube), novos = avisos(c), mora = MORA[aba] ?? aba;
   return (
     <div className="casa">
       <header className="cabeca">
@@ -122,31 +124,46 @@ export function Casa() {
         <strong className="caixa">{dinheiro(c.dinheiro)}</strong>
         <button className="redondo" onClick={L.irParaMenu} aria-label="Menu"><Icone nome="ajuste" /></button>
       </header>
-      <main key={aba} className={aba === 'inicio' ? 'com-bola' : ''}>{aba === 'inicio' ? <Inicio /> : aba === 'proximo' ? <Proximo /> : aba === 'perfil' ? <Perfil /> : aba === 'tabela' ? <Tabela /> : aba === 'semana' ? <Semana /> : aba === 'treinos' ? <Treinos /> : aba === 'vida' ? <VidaPessoal /> : aba === 'atividade' ? <Atividade /> : aba === 'trofeus' ? <Trofeus /> : aba === 'visual' ? <Visual /> : aba === 'loja' ? <Loja /> : aba === 'situacoes' ? <Situacoes /> : <Jornada />}</main>
-      {aba === 'inicio' && <div className="gramado"><button onClick={() => C.irAba('proximo')}><span>Próximo jogo</span><Bola /></button></div>}
+      <main key={aba} className={aba === 'inicio' ? 'com-bola' : ''}>{mora === 'mais' && aba !== 'mais' && aba !== 'atividade' && <button className="volta" onClick={() => C.irAba('mais')}><Icone nome="seta" />Mais</button>}{aba === 'mais' ? <Mais /> : aba === 'inicio' ? <Inicio /> : aba === 'proximo' ? <Proximo /> : aba === 'perfil' ? <Perfil /> : aba === 'tabela' ? <Tabela /> : aba === 'semana' ? <Semana /> : aba === 'treinos' ? <Treinos /> : aba === 'vida' ? <VidaPessoal /> : aba === 'atividade' ? <Atividade /> : aba === 'trofeus' ? <Trofeus /> : aba === 'visual' ? <Visual /> : aba === 'loja' ? <Loja /> : aba === 'situacoes' ? <Situacoes /> : <Jornada />}</main>
+      {aba === 'inicio' && <BotaoJogar c={c} bola />}
       <nav>{ABAS.map(([k, n, i]) => (
-        <button key={k} aria-current={aba === k ? 'page' : undefined} onClick={() => (k === 'situacoes' ? P.abrirSituacoes('casa') : C.irAba(k))}><Icone nome={i} />{n}
-          {novos.some((a) => a.aba === k) && <u aria-label="novidade" />}
+        <button key={k} aria-current={mora === k ? 'page' : undefined} onClick={() => C.irAba(k)}><Icone nome={i} />{n}
+          {novos.some((a) => (MORA[a.aba] ?? a.aba) === k) && <u aria-label="novidade" />}
         </button>))}</nav>
     </div>
   );
 }
 
+/** O botão que abre a partida. Sem perna, para e explica antes. */
+function BotaoJogar({ c, bola }: { c: K.Carreira; bola?: boolean }) {
+  const [semPerna, setSemPerna] = useState(false), texto = c.desfalque ? 'Ver o jogo' : 'Jogar', ir = () => (!c.desfalque && V.banco(c, K.proximoJogo(c).mandante) === 'cansaco' ? setSemPerna(true) : C.jogar());
+  return <>{bola ? <div className="gramado"><button onClick={ir}><span>{texto}</span><Bola /></button></div> : <button className="principal preso" onClick={ir}>{texto}</button>}
+    {semPerna && <SemPerna c={c} fechar={() => setSemPerna(false)} />}</>;
+}
+/** O jogo de hoje em um cartão. Tocar mostra a comparação completa. */
+function CartaoJogo({ c }: { c: K.Carreira }) {
+  const j = K.proximoJogo(c), banco = V.banco(c, j.mandante), n = dificuldade(c), ids = j.mandante ? [c.clube, j.rival.id] : [j.rival.id, c.clube];
+  return <button className="cartao-jogo" onClick={() => C.irAba('proximo')} aria-label={`Próximo jogo, ${nomeDoJogo(c)}: ${ids.map((id) => clubeBase(id).nome).join(' x ')}. ${NIVEL_JOGO[n]}. Ver detalhes`}>
+    <small>{nomeDoJogo(c)}</small>
+    <span>{ids.map((id, i) => <span key={id}><Escudo id={id} tam={46} /><b>{clubeBase(id).nome}</b>{i === 0 && <i>x</i>}</span>)}</span>
+    {c.desfalque ? <em className="previsao banco">{c.desfalque.motivo === 'lesao' ? 'Você está machucado' : 'O técnico afastou você'}. O time vai sem você.</em> : banco ? <em className="previsao banco">{MOTIVO[banco]}</em> : <em>{K.meuClube(c).j > 0 && `Você está em ${posicaoNaTabela(c, c.clube)}º. `}Jogo {NIVEL_JOGO[n]!.toLowerCase()}</em>}
+  </button>;
+}
+function dificuldade(c: K.Carreira): number { const d = K.proximoJogo(c).rival.forca - K.meuClube(c).forca; return d < -8 ? 0 : d < -3 ? 1 : d <= 3 ? 2 : d <= 8 ? 3 : 4; }
+
 function Inicio() {
-  const c = useMinha()!, livres = V.livres(c), novo = avisos(c)[0];
-  const n = textoNoticia(c.noticia, c.nome, clubeBase(c.clube).nome, c.noticia.a ? clubeBase(c.noticia.a).nome : '', K.meuPais(c));
+  const c = useMinha()!, novo = avisoDaVez(c);
   return (
     <>
       {c.dilema && <Dilema />}
       <section className="heroi">
         <Camisa clube={c.clube} nome={c.nome} numero={c.dez ? 10 : C.NUMERO_NOVATO} capitao={c.capitao} />
         <div><h2>{c.desfalque ? (c.desfalque.motivo === 'lesao' ? 'Machucado' : 'Afastado') : c.capitao ? 'Capitão e camisa 10' : c.dez ? 'Camisa 10 do time' : c.reserva ? 'Reserva' : 'Titular'}<SeloOverall c={c} /></h2>
-          <Barra v={K.energiaHoje(c)} baixo={V.VIDA.bancoEnergia} rotulo="Energia" /><Barra v={c.moral} rotulo="Técnico" /><Barra v={c.elenco} rotulo="Elenco" /><Barra v={c.torcida} rotulo="Torcida" /></div>
+          <Barra v={K.energiaHoje(c)} baixo={V.VIDA.bancoEnergia} rotulo="Energia" /><Barra v={c.moral} rotulo="Técnico" /></div>
       </section>
-      <button className="botao-semana" onClick={() => C.irAba('semana')}><Icone nome="agenda" /><span><b>Sua semana</b>{livres === 0 ? 'Tudo feito' : livres === 1 ? '1 espaço livre' : `${livres} espaços livres`}</span><i className="espacos" aria-hidden="true">{Array.from({ length: V.VIDA.espacos }, (_, i) => <i key={i} className={i < V.VIDA.espacos - livres ? 'usado' : ''} />)}</i></button>
+      <CartaoJogo c={c} />
       <CartaoPasso />
       {novo && <button className="alerta" onClick={() => C.irAba(novo.aba, novo.secao)}><b>{novo.titulo}</b>{novo.texto}</button>}
-      {!novo && <article className="jornal"><h2>{n.titulo}</h2><p>{n.texto}</p></article>}
     </>
   );
 }
@@ -173,10 +190,10 @@ function regraDoJogo(c: K.Carreira): string {
 }
 const paisDoClube = (id: string) => estrangeiro(id)?.pais ?? 'Brasil';
 function Proximo() {
-  const c = useMinha()!, j = K.proximoJogo(c), eu = K.meuClube(c), e = V.energiaNoJogo(c, j.mandante), banco = V.banco(c, j.mandante), tira = V.viagem(c, j.mandante), [semPerna, setSemPerna] = useState(false);
+  const c = useMinha()!, j = K.proximoJogo(c), eu = K.meuClube(c), e = V.energiaNoJogo(c, j.mandante), banco = V.banco(c, j.mandante), tira = V.viagem(c, j.mandante);
   const extra = [...(V.livres(c) && c.energia < 100 ? ['descanso'] : []), ...(tira ? ['viagem'] : [])];
   const ids = j.mandante ? [c.clube, j.rival.id] : [j.rival.id, c.clube];
-  const d = j.rival.forca - eu.forca, n = d < -8 ? 0 : d < -3 ? 1 : d <= 3 ? 2 : d <= 8 ? 3 : 4;
+  const n = dificuldade(c);
   const [a0, b0] = [eu, j.rival], fora = c.clubes.some((x) => x.id === j.rival.id) ? undefined : { pais: paisDoClube(j.rival.id) }, regra = regraDoJogo(c);
   const linhas: [string, (x: typeof eu) => number][] = [...(a0.div === b0.div && !fora ? [['Posição', (x) => posicaoNaTabela(c, x.id)] as [string, (x: typeof eu) => number]] : []), ...(regra ? [] : [['Pontos', pontos]] as [string, (x: typeof eu) => number][]), ...(fora ? [] : [['Gols feitos', (x) => x.gp], ['Gols sofridos', (x) => x.gc]] as [string, (x: typeof eu) => number][]), ['Força do time', (x) => x.forca]];
   const [a, b] = ids.map((id) => (id === eu.id ? eu : j.rival)) as [typeof eu, typeof eu];
@@ -190,8 +207,7 @@ function Proximo() {
       <div className="dificuldade"><span>Dificuldade</span><i aria-hidden="true">{NIVEL_JOGO.map((x, i) => <u key={x} className={i <= n ? 'on' : ''} />)}</i><b>{NIVEL_JOGO[n]}</b></div>
       <Barra v={e} baixo={V.VIDA.bancoEnergia} rotulo={`Sua energia no jogo${extra.length ? `, com ${extra.join(' e ')}` : ''}`} />
       <EfeitosAtivos c={c} />
-      <button className="principal preso" onClick={() => (banco === 'cansaco' && !c.desfalque ? setSemPerna(true) : C.jogar())}>{c.desfalque ? 'Ver o jogo' : 'Jogar'}</button>
-      {semPerna && <SemPerna c={c} fechar={() => setSemPerna(false)} />}
+      <BotaoJogar c={c} />
     </section>
   );
 }
@@ -299,10 +315,11 @@ function Playoffs() {
 }
 
 const SECOES = [['chuteiras', 'Chuteiras'], ['performance', 'Performance'], ['casa', 'Moradia'], ['carro', 'Carro'], ['luxo', 'Luxo'], ['praia', 'Folga'], ['negocios', 'Negócios'], ['investir', 'Investir'], ['equipe', 'Equipe']] as const;
+const listar = (l: string[]) => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} e ${l.at(-1)}`;
 function Loja() {
-  const c = useMinha()!, abre = C.useCarreira((x) => x.secao), [s, setS] = useState<(typeof SECOES)[number][0]>(SECOES.find(([k]) => k === abre)?.[0] ?? 'chuteiras'), novos = avisos(c);
+  const c = useMinha()!, abre = C.useCarreira((x) => x.secao), aberta = proximaAbertura(c), secoes = SECOES.filter(([k]) => !faltaAbrir(c, k)), [s, setS] = useState<(typeof SECOES)[number][0]>(secoes.find(([k]) => k === abre)?.[0] ?? 'chuteiras'), novos = avisos(c);
   useEffect(() => { C.marcarVisto('loja', s); }, [s]);
-  return <><div className="grupo quatro secoes-loja">{SECOES.map(([k, n]) => <button key={k} aria-pressed={s === k} onClick={() => setS(k)}><b>{n}</b>{novos.some((a) => a.aba === 'loja' && a.secao === k) && <u aria-label="novidade" />}</button>)}</div>{s === 'chuteiras' ? <Chuteiras /> : s === 'performance' ? <Desempenho /> : s === 'luxo' ? <Luxos /> : s === 'praia' ? <Folgas /> : s === 'negocios' ? <Negocios /> : s === 'investir' ? <Investir /> : s === 'equipe' ? <EquipeParticular /> : <Bens tipo={s} />}</>;
+  return <><div className={`grupo ${secoes.length > 2 ? 'quatro' : ''} secoes-loja`}>{secoes.map(([k, n]) => <button key={k} aria-pressed={s === k} onClick={() => setS(k)}><b>{n}</b>{novos.some((a) => a.aba === 'loja' && a.secao === k) && <u aria-label="novidade" />}</button>)}</div>{s === 'chuteiras' ? <Chuteiras /> : s === 'performance' ? <Desempenho /> : s === 'luxo' ? <Luxos /> : s === 'praia' ? <Folgas /> : s === 'negocios' ? <Negocios /> : s === 'investir' ? <Investir /> : s === 'equipe' ? <EquipeParticular /> : <Bens tipo={s} />}{aberta && <p className="explica">{listar(aberta.blocos.map((k) => SECOES.find(([q]) => q === k)![1]))} {aberta.blocos.length === 1 ? 'abre' : 'abrem'} daqui a {aberta.falta} {aberta.falta === 1 ? 'jogo' : 'jogos'}.</p>}</>;
 }
 /** Uma lista só, da mais simples à mais cara. */
 const RANQUE = [...CHUTEIRAS].sort((a, b) => a.preco - b.preco);
@@ -368,20 +385,20 @@ function Jogo90({ naDisputa }: { naDisputa: () => void }) {
   const c = useMinha(), rapido = C.useCarreira((s) => s.rapido), calmo = L.useLoja((s) => s.salvo.opcoes.reduzir), p = c?.partida;
   const aberta = p?.aberta ?? null, min = p?.min ?? 0, fim = p?.fim ?? true, ultima = p?.linhas[p.linhas.length - 1];
   const gol = p?.linhas.slice(-2).find((l) => l.min === min && (l.tipo === 'golNosso' || l.tipo === 'golEmbalo' || l.tipo === 'golDeles' || l.tipo === 'golContra')), frase = ultima?.min === min, emDisputa = !!p?.disputa;
-  const [abertura, setAbertura] = useState(min === 0), ritmo = rapido ? 1.9 : 1;
+  const [mexe, setMexe] = useState(false), [abertura, setAbertura] = useState(min === 0), ritmo = rapido ? 1.9 : 1;
   // O placar e a narração esperam a bola bater na rede. Quem volta para a tela já viu esse minuto.
   const [viu, setViu] = useState(min), suspense = !!gol && viu !== min, festa = !!gol && !suspense && viu > 0 && chegou.current !== min;
   useEffect(() => {
     if (!abertura) return;
-    const t = setTimeout(() => setAbertura(false), 2300);
+    const t = setTimeout(() => setAbertura(false), 1600);
     return () => clearTimeout(t);
   }, [abertura]);
   useEffect(() => {
     if (fim || abertura) return;
     // O empate no último minuto é visto até o fim antes da tela dos pênaltis.
-    if (emDisputa) { const t = setTimeout(naDisputa, (gol ? ATE_A_REDE + 3000 : 1900) / ritmo); return () => clearTimeout(t); }
+    if (emDisputa) { const t = setTimeout(naDisputa, (gol ? ATE_A_REDE + 2400 : 1700) / ritmo); return () => clearTimeout(t); }
     // Para em cada frase o tempo de ler; corre quando nada acontece.
-    const t = setTimeout(aberta !== null ? C.abrirChance : C.minuto, aberta !== null ? 1500 : gol ? (ATE_A_REDE + 3000) / ritmo : (frase ? 1350 : 260) / (rapido ? 2.6 : 1));
+    const t = setTimeout(aberta !== null ? C.abrirChance : C.minuto, aberta !== null ? 1100 : gol ? (ATE_A_REDE + 2400) / ritmo : (frase ? 1150 : 170) / (rapido ? 2.6 : 1));
     return () => clearTimeout(t);
   }, [min, aberta, fim, rapido, ritmo, gol, frase, abertura, emDisputa, naDisputa]);
   useEffect(() => {
@@ -411,8 +428,9 @@ function Jogo90({ naDisputa }: { naDisputa: () => void }) {
       <footer>
         {p.ausente ? <p className="no-banco">{p.ausente === 'lesao' ? 'Você está machucado.' : 'Você está afastado.'} O time joga sem você.</p> : p.min < p.entra ? <p className="no-banco">No banco. Você entra aos {p.entra} minutos.</p> : <Folego v={p.energia} fim={energiaNoFim(p)} ritmo={p.postura === 'poupar' ? 1 : p.postura === 'normal' ? 2 : 3} cada={minutosPorLance(p)} />}
         {acabou ? <Contagem /> : p.ausente ? <button className="secundario" onClick={C.irAoResultado}>Pular para o resultado</button> : emDisputa ? <p className="no-banco">Cinco cobranças para cada lado. A terceira é sua.</p> : <>
-          <div className="grupo tres" role="group" aria-label="Posição em campo">{POSICOES.map(([q, n, d]) => <button key={q} aria-pressed={p.posicao === q} onClick={() => C.posicao(q)}><b>{n}</b><small>{d}</small></button>)}</div>
+          {mexe && <div className="grupo tres" role="group" aria-label="Posição em campo">{POSICOES.map(([q, n, d]) => <button key={q} aria-pressed={p.posicao === q} onClick={() => C.posicao(q)}><b>{n}</b><small>{d}</small></button>)}</div>}
           <div className="grupo tres" role="group" aria-label="Esforço">{POSTURAS.map(([q, n, d]) => <button key={q} aria-pressed={p.postura === q} onClick={() => C.postura(q)}><b>{n}</b><small>{d}</small></button>)}</div>
+          <button className="texto" aria-expanded={mexe} onClick={() => setMexe(!mexe)}>{mexe ? 'Esconder posição' : `Posição: ${POSICOES.find(([q]) => q === p.posicao)![1]}. Mudar`}</button>
           {p.capitao && <button className="secundario grito" disabled={p.gritou || aberta !== null || p.min < p.entra} onClick={C.levantar}><b>{p.gritou ? 'Time ligado' : 'Levantar o time'}</b></button>}</>}
       </footer>
     </div>

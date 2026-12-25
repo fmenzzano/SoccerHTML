@@ -1,20 +1,18 @@
 /** Perfil do jogador e o caminho dele: próximos passos, clubes possíveis e contrato. */
-import { Repertorio } from './Repertorio';
 import { useEffect, useState } from 'react';
 import { avisos } from '../core/avisos';
 import * as K from '../core/carreira';
 import * as V from '../core/vida';
-import { barraDe, caminhoOverall } from '../core/treino';
+import { caminhoOverall } from '../core/treino';
 import { exige, fase, interesse, overall, passos, proximoPasso, type Interesse } from '../core/jornada';
 import { classificar, divisoesDe, type Divisao } from '../core/liga';
 import { PAISES, divisao, paisDe, type Pais } from '../data/europa';
 import { Paises } from './Paises';
 import { Foto } from './Visual';
-import { CONQUISTAS } from '../core/conquistas';
 import { artigo, clubeBase } from '../data/clubes';
 import { nomeJogador, SETORES, posicaoDe } from '../data/jogadores';
 import { overDe } from '../core/elenco';
-import { DICA_ATRIBUTO, NOME_ATRIBUTO, dinheiro } from '../data/textos';
+import { dinheiro, textoNoticia } from '../data/textos';
 import { Patrocinio } from './Atleta';
 import { Falta } from './Barras';
 import { Camisa } from './Camisa';
@@ -27,7 +25,7 @@ import * as L from './loja';
 const useMinha = () => L.useLoja((s) => s.salvo.carreira)!;
 
 export function Perfil() {
-  const c = useMinha(), aberto = C.useCarreira((x) => x.explica), e = K.emCampo(c, 100), t = K.totais(c), s = c.temporada, v = 2 * Math.PI * 44, o = caminhoOverall(c.ficha), mais = K.maisOverall(c);
+  const c = useMinha(), aberto = C.useCarreira((x) => x.explica), t = K.totais(c), s = c.temporada, v = 2 * Math.PI * 44, o = caminhoOverall(c.ficha), mais = K.maisOverall(c);
   return (
     <>
       <button className="abre-visual" onClick={() => C.irAba('visual')} aria-label="Mudar visual"><Foto c={c} /><b>Mudar visual</b></button>
@@ -38,22 +36,8 @@ export function Perfil() {
       {aberto ? <section className="como-sobe"><h2>Como sobe o overall</h2>
         <p>Ele é a média dos seus sete atributos. {o.faltam === 1 ? 'Falta 1 ponto' : `Faltam ${o.faltam} pontos`} de atributo para chegar a <b>{o.hoje + 1}</b>.</p>
         <ul><li><b>Treinando</b>Cada atributo tem o seu treino.</li><li><b>Jogando</b>Gol melhora finalização e força. Falta, a curva. Passe, drible e pênalti, o atributo deles.</li><li><b>Com pontos livres</b>Boas notas dão pontos para pôr onde quiser.</li><li><b>Com itens</b>Chuteira e itens de performance somam por cima, no número verde. Os clubes olham só o seu overall.</li></ul>
-        <button className="principal" onClick={() => C.irAba('treinos')}>Ver treinos</button></section>
+        <button className="principal" onClick={() => C.irAba('treinos')}>Ir para Evoluir</button></section>
         : <button className="texto como-link" onClick={() => C.explicarOverall()}>Como sobe o overall?</button>}
-      <div className={`saldo ${c.pontos ? 'tem-ponto' : ''}`}><b>{c.pontos}</b> {c.pontos === 1 ? 'ponto livre' : 'pontos livres'}<i className="prox-ponto" role="img" aria-label={`Próximo ponto livre: ${Math.round((c.xp / K.XP_PONTO) * 100)}%`}><s style={{ width: `${(c.xp / K.XP_PONTO) * 100}%` }} /></i></div>
-      <ul className="atributos">{K.ATRIBUTOS.map((k) => {
-        const custo = K.custoPonto(c.ficha[k]), bonus = e[k] - c.ficha[k], cheio = c.ficha[k] >= 95;
-        return (
-          <li key={k}><div><b>{NOME_ATRIBUTO[k]}</b><small>{DICA_ATRIBUTO[k]}</small><i role="img" aria-label={`Até o próximo: ${Math.round((c.progresso[k] / barraDe(c.ficha[k])) * 100)}%`}><s style={{ width: `${(c.progresso[k] / barraDe(c.ficha[k])) * 100}%` }} /></i></div>
-            <strong>{c.ficha[k]}{bonus !== 0 && <small className={bonus > 0 ? 'mais' : 'menos'}>{bonus > 0 ? '+' : ''}{bonus}</small>}</strong>
-            <button disabled={cheio || c.pontos < custo} onClick={() => C.evoluir(k)} aria-label={`Subir ${NOME_ATRIBUTO[k]}, custa ${custo}`}>{cheio ? 'Máx.' : `+1`}{!cheio && custo > 1 && <small>{custo} pts</small>}</button></li>
-        );
-      })}</ul>
-      <button className="botao-semana" onClick={() => C.irAba('treinos')}><Icone nome="chuteira" /><span><b>Treinar</b>Escolha o atributo que quer melhorar</span></button>
-      <button className="botao-semana" onClick={() => C.irAba('tabela', 'ranking')}><Icone nome="estrela" /><span><b>Ranking de jogadores</b>Os melhores do mundo e o seu lugar</span></button>
-      <button className="botao-semana" onClick={() => C.irAba('trofeus')}><Icone nome="taca" /><span><b>Sala de troféus</b>{c.conquistas.length} de {CONQUISTAS.length} conquistas</span></button>
-      <button className="botao-semana" onClick={() => C.abrirConta()}><Icone nome="nuvem" /><span><b>Salvar em arquivo</b>Levar a carreira para outro aparelho</span></button>
-      <section><h2>Seus dribles</h2><Repertorio a={K.emCampo(c, 100)} /></section>
       <section><h2>Números</h2>
         <dl><div><dt>Nesta temporada</dt><dd>{s.gols} gols, {s.assist} assist. em {s.jogos}</dd></div><div><dt>Na carreira</dt><dd>{t.gols} gols, {t.assist} assist. em {t.jogos}</dd></div><div><dt>Títulos</dt><dd>{t.titulos}</dd></div></dl>
       </section>
@@ -98,8 +82,9 @@ function Proposta({ p, i }: { p: K.Proposta; i: number }) {
 }
 
 function Passos() {
-  const l = passos(useMinha()), vez = l.findIndex((p) => !p.feito);
-  return <ol className="caminho">{l.map((p, i) => <li key={p.id} className={p.feito ? 'cumprido' : i === vez ? 'da-vez' : ''}><i aria-hidden="true">{p.feito ? '✓' : i + 1}</i><div><b>{p.titulo}</b><small>{p.ganha}</small>{!p.feito && p.itens.map((x) => <Falta key={x.nome} {...x} />)}</div></li>)}</ol>;
+  const c = useMinha(), l = passos(c), vez = l.findIndex((p) => !p.feito);
+  const n = textoNoticia(c.noticia, c.nome, clubeBase(c.clube).nome, c.noticia.a ? clubeBase(c.noticia.a).nome : '', K.meuPais(c));
+  return <><article className="jornal"><h2>{n.titulo}</h2><p>{n.texto}</p></article><ol className="caminho">{l.map((p, i) => <li key={p.id} className={p.feito ? 'cumprido' : i === vez ? 'da-vez' : ''}><i aria-hidden="true">{p.feito ? '✓' : i + 1}</i><div><b>{p.titulo}</b><small>{p.ganha}</small>{!p.feito && p.itens.map((x) => <Falta key={x.nome} {...x} />)}</div></li>)}</ol></>;
 }
 
 const DIZ: Record<Interesse, string> = { meu: 'Seu clube', titular: 'Quer você', reserva: 'Pode aceitar', longe: 'Longe ainda' };
