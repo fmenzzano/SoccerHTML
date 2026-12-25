@@ -1,5 +1,6 @@
 /** Telas da vida fora de campo: semana, loja de bens, patrocínio e troféus. */
 import { useEffect, useState } from 'react';
+import { Escola } from './Metas';
 import { Barra, Cresce, corDe } from './Barras';
 import { Cena } from './Cena';
 import * as K from '../core/carreira';
@@ -75,6 +76,7 @@ export function Treinos() {
     <>
       <div className="semana-topo"><h2>Evoluir</h2><SeloOverall c={c} /></div>
       <Radar c={c} />
+      <Escola c={c} />
       <ComoSobe c={c} />
       <Barra rotulo="Energia para o próximo jogo" v={hoje} baixo={V.VIDA.bancoEnergia} />
       {!c.desfalque && (hoje < min || depois < min) && <p className="previsao banco">{hoje < min ? `Abaixo de ${min}% você começa no banco. Recupere a perna na sua semana.` : podre ? `O corpo não aguenta outro treino nesta semana.` : `Cuidado: mais um treino leva você a ${Math.round(depois)}%, e abaixo de ${min}% é banco.`}</p>}

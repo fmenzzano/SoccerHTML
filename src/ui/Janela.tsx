@@ -7,6 +7,7 @@ import { interesse } from '../core/jornada';
 import { PAISES, divisao, paisDe, type Pais } from '../data/europa';
 import { clubeBase } from '../data/clubes';
 import { dinheiro } from '../data/textos';
+import { Ensina } from './Metas';
 import { Escudo } from './Escudo';
 import { Paises } from './Paises';
 import * as C from './carreira';
@@ -31,6 +32,7 @@ export function Janela() {
         : c.propostas.map((p, i) => { const b = clubeBase(p.clube), d = p.salario - c.salario, ja = j.negociou.includes(p.clube); return (
           <section className="oferta" key={p.clube}><div><Escudo id={p.clube} tam={48} /><p><small>{p.pedida ? 'Aceitou conversar' : 'Proposta'}</small><b>{b.nome}</b>{onde(c, p.clube)}, {p.reserva ? 'para brigar por posição' : 'como titular'}</p></div>
             <p>{dinheiro(p.salario)} por jogo{d !== 0 && <em className={d > 0 ? 'mais' : 'menos'}>{dinheiro(Math.abs(d))} a {d > 0 ? 'mais' : 'menos'}</em>}</p>
+            {!!p.luvas && <p>Luvas na assinatura: <b>{dinheiro(p.luvas)}</b></p>}<Ensina c={c} id={p.clube} />
             {conf === p.clube ? <><p>Técnico, elenco e torcida começam do zero lá.</p><div className="grupo"><button onClick={() => setConf('')}><b>Voltar</b></button><button aria-pressed onClick={() => C.assinarCom(i)}><b>Assinar</b></button></div></>
               : <div className="grupo"><button disabled={ja} onClick={() => setRecado(`${b.nome}: ${DISSE[C.negociar(i)]}`)}><b>{ja ? 'Já negociou' : 'Pedir mais'}</b></button><button aria-pressed onClick={() => setConf(p.clube)}><b>Aceitar</b></button></div>}</section>); })}
       <div className="fim-folha">{sair ? <><p>Seu contrato segue como está, {dinheiro(c.salario)} por jogo, e as propostas acabam.</p><div className="grupo"><button onClick={() => setSair(false)}><b>Voltar</b></button><button aria-pressed onClick={C.sairDaJanela}><b>Fechar janela</b></button></div></> : <button className="texto" onClick={() => setSair(true)}>Seguir sem assinar nada</button>}</div>

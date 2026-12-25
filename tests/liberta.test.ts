@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { novasMetas } from '../src/core/metas';
 import * as K from '../src/core/carreira';
 import { BRASIL_2027, DATAS_LIB, FASES_LIB, GRUPOS, campeaoLib, fasesLib, grupoDe, hojeNaLiberta, novaLiberta, passarLiberta, tabelaGrupo, vagasBrasil, vivoNaLib, type Liberta } from '../src/core/liberta';
 import { DATAS, chaveDe } from '../src/core/copa';
@@ -53,7 +54,7 @@ describe('Libertadores', () => {
 
 describe('Libertadores na carreira', () => {
   it('ganhar tudo: América, Mundial, taças, conquistas e vaga; a tabela só conta o campeonato', () => {
-    let c = novaCom('SAN'); const comps: string[] = [];
+    let c = novaCom('SAN'); c = { ...c, metas: novasMetas(c) }; const comps: string[] = [];
     while (c.ano === 1) {
       const j = K.proximoJogo(c); comps.push(j.comp);
       if (j.comp === 'liberta') { expect(c.rodada).toBe(DATAS_LIB[j.fase]); expect(hojeNaLiberta(c.liberta, 'SAN')).toBeTruthy(); }

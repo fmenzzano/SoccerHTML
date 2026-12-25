@@ -5,7 +5,7 @@ import { CARROS, CASAS } from '../data/vida';
 
 export type Metal = 'bronze' | 'prata' | 'ouro' | 'lenda';
 export type Familia = 'gols' | 'passe' | 'partida' | 'clube' | 'selecao' | 'vida';
-export type Marca = 'gols' | 'assist' | 'jogos' | 'vitorias' | 'faltas' | 'penaltis' | 'triplos' | 'passes' | 'dribles' | 'notas10' | 'craques' | 'semErro' | 'acessos' | 'treinos' | 'churrascos' | 'eventos' | 'patrocinios' | 'maisGols' | 'artilharias' | 'melhores' | 'seqGols' | 'classicos' | 'certas' | 'mata' | 'copas' | 'libertas' | 'mundiais' | 'copasFora' | 'orelhudas' | 'dilemas' | 'saidas' | 'casamentos' | 'alugueis' | 'convocacoes' | 'jogosSelecao' | 'golsSelecao' | 'copasAmerica' | 'copasMundo' | 'mundiaisClubes';
+export type Marca = 'gols' | 'assist' | 'jogos' | 'vitorias' | 'faltas' | 'penaltis' | 'triplos' | 'passes' | 'dribles' | 'notas10' | 'craques' | 'semErro' | 'acessos' | 'treinos' | 'churrascos' | 'eventos' | 'patrocinios' | 'maisGols' | 'artilharias' | 'melhores' | 'seqGols' | 'classicos' | 'certas' | 'mata' | 'copas' | 'libertas' | 'mundiais' | 'copasFora' | 'orelhudas' | 'dilemas' | 'saidas' | 'casamentos' | 'alugueis' | 'convocacoes' | 'jogosSelecao' | 'golsSelecao' | 'copasAmerica' | 'copasMundo' | 'mundiaisClubes' | 'listaMundo' | 'melhorMundo' | 'metasCheias';
 export type Marcas = Partial<Record<Marca, number>>;
 export interface Conquista { id: string; familia: Familia; nome: string; como: string; metal: Metal; meta: number; valor: (c: Carreira) => number }
 
@@ -56,6 +56,9 @@ escada('clube', 'champions', m('orelhudas'), (n) => (n === '1' ? 'Ganhe a Champi
 escada('clube', 'oceanos', (c) => Math.min(c.marcas.libertas ?? 0, c.marcas.orelhudas ?? 0), () => 'Ganhe a Libertadores e a Champions', [[1, 'Dono dos dois lados', 'lenda']]);
 escada('clube', 'artilheiro', m('artilharias'), (n) => (n === '1' ? 'Seja artilheiro de um campeonato' : `Seja artilheiro ${n} vezes`), [[1, 'Chuteira de ouro', 'ouro'], [5, 'Matador de coleção', 'lenda']]);
 escada('clube', 'melhor', m('melhores'), (n) => (n === '1' ? 'Tenha a melhor média de um campeonato' : `Seja o melhor do campeonato ${n} vezes`), [[1, 'Bola de ouro da casa', 'ouro'], [5, 'Fora de série', 'lenda']]);
+escada('clube', 'lista', m('listaMundo'), (n) => (n === '1' ? 'Fique entre os 10 melhores do mundo' : `Fique ${n} vezes entre os 10 melhores do mundo`), [[1, 'Nome na lista', 'ouro'], [5, 'Sempre lembrado', 'lenda']]);
+escada('clube', 'melhormundo', m('melhorMundo'), (n) => (n === '1' ? 'Seja o melhor jogador do mundo' : `Seja o melhor do mundo ${n} vezes`), [[1, 'O melhor do mundo', 'lenda'], [3, 'Era de um só', 'lenda']]);
+escada('clube', 'metas', m('metasCheias'), (n) => (n === '1' ? 'Cumpra todas as metas da diretoria em um ano' : `Cumpra todas as metas em ${n} anos`), [[1, 'Palavra cumprida', 'prata'], [5, 'Homem de confiança', 'ouro']]);
 escada('clube', 'mundial', m('mundiais'), () => 'Ganhe o Mundial', [[1, 'Topo do mundo', 'lenda']]);
 escada('selecao', 'convocado', m('convocacoes'), (n) => (n === '1' ? 'Seja convocado para a seleção' : `Seja convocado ${n} vezes`), [[1, 'Chamado do Brasil', 'prata'], [4, 'Cadeira cativa', 'ouro']]);
 escada('selecao', 'amarela', m('jogosSelecao'), (n) => (n === '1' ? 'Jogue pela seleção' : `Jogue ${n} vezes pela seleção`), [[1, 'Hino na garganta', 'prata'], [20, 'Dono da amarelinha', 'ouro']]);

@@ -72,7 +72,7 @@ describe('energia e dinheiro do jogo', () => {
     // Fim de ano com título: o prêmio entra na mesma conta.
     c = { ...nova(), rodada: 18 }; c.clubes = c.clubes.map((x) => ({ ...x, j: 18, v: x.id === c.clube ? 18 : 0 })); const antes = c.dinheiro; c = K.comecarPartida(c);
     const f = K.encerrarPartida({ ...c, partida: { ...c.partida!, fim: true, min: 90, nos: 1 } }); expect(f.fimTemporada!.titulo).toBe(true);
-    expect(f.posJogo!.extrato!.reduce((s, x) => s + x.valor, 0)).toBe(f.dinheiro - antes); expect(f.posJogo!.extrato!.at(-1)!.tipo).toBe('titulo');
+    expect(f.posJogo!.extrato!.reduce((s, x) => s + x.valor, 0)).toBe(f.dinheiro - antes); expect(f.posJogo!.extrato!.map((x) => x.tipo)).toContain('titulo'); expect(f.posJogo!.extrato!.at(-1)).toEqual({ tipo: 'metas', valor: f.fimTemporada!.premioMetas });
   });
   it('quiz: quanto mais acerto, mais torcida; nenhum acerto tira um pouco', () => {
     const c = nova(), t = [0, 1, 2, 3].map((n) => V.responderQuiz(c, n).torcida); expect(t[0]).toBeLessThan(c.torcida); expect(t[1]).toBeGreaterThan(c.torcida); expect(t).toEqual([...t].sort((a, b) => a - b));

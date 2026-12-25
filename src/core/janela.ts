@@ -21,9 +21,9 @@ const sorte = (c: Carreira, k: number) => new Rng(derivar(c.seed, 21000 + c.ano 
 
 /** O clube paga pela temporada que você fez: nota, prêmios e a divisão em que ele vai jogar. */
 export function novaJanela(c: Carreira): Janela {
-  const h = c.historico.at(-1)!, bom = lim((h.media - 6.4) * 0.12, 0, 0.18) + (h.artilheiro ? 0.06 : 0) + (h.melhor ? 0.06 : 0) + (h.titulo ? 0.05 : 0);
+  const h = c.historico.at(-1)!, bom = lim((h.media - 6.4) * 0.12, 0, 0.18) + (h.artilheiro ? 0.06 : 0) + (h.melhor ? 0.06 : 0) + (h.titulo ? 0.05 : 0) + (h.mundo ? 0.08 : 0), metas = h.metas;
   const teto = Math.max(c.salario, salarioDe(meuClube(c)) * 3);
-  return { pedidos: JANELA.pedidos, respostas: [], renova: Math.max(c.salario, Math.min(teto, dez(c.salario * (1 + bom)))), assinou: false, pediuMais: false, negociou: [] };
+  return { pedidos: JANELA.pedidos, respostas: [], renova: Math.max(c.salario, Math.min(teto, dez(c.salario * (1 + (!metas ? bom : metas[0] === metas[1] ? bom + 0.08 : metas[0] ? bom : 0))))), assinou: false, pediuMais: false, negociou: [] };
 }
 /** Abre depois de fechar o ano, com mais clubes interessados do que durante o campeonato. */
 export function abrirJanela(c: Carreira, rng: Rng): void {
@@ -45,7 +45,7 @@ export function procurar(c: Carreira, id: string): Carreira {
 export function negociar(c: Carreira, i: number): { c: Carreira; deu: 'sim' | 'nao' | 'saiu' } {
   const p = c.propostas[i], j = c.janela;
   if (!p || !j || j.negociou.includes(p.clube)) return { c, deu: 'nao' };
-  const k = acharClube(c, p.clube)!, folga = vistoPeloMercado(c) - exige(k.forca), r = sorte(c, 20 + j.negociou.length).next(), sim = r < lim(0.45 + folga * 0.05, 0.15, 0.85), saiu = !sim && r > 0.93;
+  const k = acharClube(c, p.clube)!, folga = vistoPeloMercado(c) - exige(k.forca), r = sorte(c, 20 + j.negociou.length).next(), sim = r < lim(0.45 + folga * 0.05 + (c.propostas.length - 1) * 0.1, 0.15, 0.85), saiu = !sim && r > 0.93;
   const propostas = saiu ? c.propostas.filter((x) => x !== p) : c.propostas.map((x) => (x === p && sim ? { ...x, salario: dez(x.salario * JANELA.pede) } : x));
   return { c: { ...comJanela(c, { negociou: [...j.negociou, p.clube] }), propostas }, deu: sim ? 'sim' : saiu ? 'saiu' : 'nao' };
 }

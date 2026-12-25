@@ -13,6 +13,7 @@ import { overDe } from '../core/elenco';
 import { dinheiro, textoNoticia } from '../data/textos';
 import { Patrocinio } from './Atleta';
 import { Falta } from './Barras';
+import { Ensina, MetasDoAno } from './Metas';
 import { Escudo } from './Escudo';
 import { Icone } from './Icone';
 import { Reuniao } from './Reuniao';
@@ -37,7 +38,7 @@ function Numeros() {
   );
 }
 export function Historico({ h }: { h: K.Temporada[] }) {
-  return <section><h2>Temporadas</h2><ul className="historico">{[...h].reverse().map((x) => <li key={x.ano}><Escudo id={x.clube} tam={22} /><span><b>{x.pos}º na {divisao(paisDe(x.clube), x.div)}{paisDe(x.clube) !== 'BR' && `, ${PAISES[paisDe(x.clube)].nome}`}</b>{x.gols} gols, {x.assist} assist., nota {x.media.toLocaleString('pt-BR', { minimumFractionDigits: 1 })}</span>{(x.titulo || x.copa || x.liberta || x.champions || x.mundial || x.torneio || x.artilheiro || x.melhor) && <em className="tacas-ano"><Icone nome="taca" /><small>{[x.titulo && divisao(paisDe(x.clube), x.div), x.copa && 'Copa', x.liberta && 'América', x.champions && 'Champions', x.mundial && 'Mundial', x.torneio && NOME_T[x.torneio], x.artilheiro && 'Artilheiro', x.melhor && 'Melhor jogador'].filter(Boolean).join(', ')}</small></em>}</li>)}</ul></section>;
+  return <section><h2>Temporadas</h2><ul className="historico">{[...h].reverse().map((x) => <li key={x.ano}><Escudo id={x.clube} tam={22} /><span><b>{x.pos}º na {divisao(paisDe(x.clube), x.div)}{paisDe(x.clube) !== 'BR' && `, ${PAISES[paisDe(x.clube)].nome}`}</b>{x.gols} gols, {x.assist} assist., nota {x.media.toLocaleString('pt-BR', { minimumFractionDigits: 1 })}</span>{(x.titulo || x.copa || x.liberta || x.champions || x.mundial || x.torneio || x.artilheiro || x.melhor || x.mundo) && <em className="tacas-ano"><Icone nome="taca" /><small>{[x.titulo && divisao(paisDe(x.clube), x.div), x.copa && 'Copa', x.liberta && 'América', x.champions && 'Champions', x.mundial && 'Mundial', x.torneio && NOME_T[x.torneio], x.artilheiro && 'Artilheiro', x.melhor && 'Melhor jogador', x.mundo && (x.mundo === 1 ? 'Melhor do mundo' : `${x.mundo}º do mundo`)].filter(Boolean).join(', ')}</small></em>}</li>)}</ul></section>;
 }
 
 /** O passo da vez, na tela inicial. */
@@ -66,6 +67,7 @@ function Proposta({ p, i }: { p: K.Proposta; i: number }) {
   return (
     <section className="oferta"><div><Escudo id={p.clube} tam={52} /><p><small>{p.pedida ? 'Aceitou seu pedido' : 'Proposta'}</small><b>{b.nome}</b>{divisao(pais, k.div)}{muda && `, ${PAISES[pais].nome}`}, {p.reserva ? 'para brigar por posição' : 'como titular'}</p></div>
       <p>{dinheiro(p.salario)} por jogo{d !== 0 && <em className={d > 0 ? 'mais' : 'menos'}>{dinheiro(Math.abs(d))} a {d > 0 ? 'mais' : 'menos'}</em>}</p>
+      {!!p.luvas && <p>Luvas na assinatura: <b>{dinheiro(p.luvas)}</b></p>}<Ensina c={c} id={p.clube} />
       {conf ? <><p>{muda && `Você passa a jogar ${NO_PAIS[pais]}. `}Mudar de clube zera a relação com técnico, elenco e torcida.</p><div className="grupo"><button onClick={() => setConf(false)}><b>Voltar</b></button><button aria-pressed onClick={() => C.aceitar(i)}><b>Assinar</b></button></div></>
         : <div className="grupo"><button onClick={() => C.recusar(i)}><b>Recusar</b></button><button aria-pressed onClick={() => setConf(true)}><b>Aceitar</b></button></div>}
     </section>
@@ -75,7 +77,7 @@ function Proposta({ p, i }: { p: K.Proposta; i: number }) {
 function Passos() {
   const c = useMinha(), l = passos(c), vez = l.findIndex((p) => !p.feito);
   const n = textoNoticia(c.noticia, c.nome, clubeBase(c.clube).nome, c.noticia.a ? clubeBase(c.noticia.a).nome : '', K.meuPais(c));
-  return <><article className="jornal"><h2>{n.titulo}</h2><p>{n.texto}</p></article><ol className="caminho">{l.map((p, i) => <li key={p.id} className={p.feito ? 'cumprido' : i === vez ? 'da-vez' : ''}><i aria-hidden="true">{p.feito ? '✓' : i + 1}</i><div><b>{p.titulo}</b><small>{p.ganha}</small>{!p.feito && p.itens.map((x) => <Falta key={x.nome} {...x} />)}</div></li>)}</ol></>;
+  return <><article className="jornal"><h2>{n.titulo}</h2><p>{n.texto}</p></article><MetasDoAno c={c} /><ol className="caminho">{l.map((p, i) => <li key={p.id} className={p.feito ? 'cumprido' : i === vez ? 'da-vez' : ''}><i aria-hidden="true">{p.feito ? '✓' : i + 1}</i><div><b>{p.titulo}</b><small>{p.ganha}</small>{!p.feito && p.itens.map((x) => <Falta key={x.nome} {...x} />)}</div></li>)}</ol></>;
 }
 
 const DIZ: Record<Interesse, string> = { meu: 'Seu clube', titular: 'Quer você', reserva: 'Pode aceitar', longe: 'Longe ainda' };
