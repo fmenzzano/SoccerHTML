@@ -68,7 +68,7 @@ test('cria o jogador, escolhe clube e joga uma partida inteira', async ({ page, 
   await page.getByRole('button', { name: /Subir Curva/ }).click();
   expect(await J(page, 'c.pontos')).toBe(pontos - 1);
   await expect(page.locator('nav button')).toHaveCount(5);
-  for (const a of ['Carreira', 'Mais', 'Tabela', 'Troféus', 'Lances', 'Sua semana', 'Loja', 'Perfil', 'Início']) {
+  for (const a of ['Carreira', 'Mais', 'Tabela', 'Troféus', 'Lances', 'Sua semana', 'Loja', 'Minha vida', 'Início']) {
     if (['Carreira', 'Mais', 'Tabela', 'Início'].includes(a)) await page.locator('nav').getByRole('button', { name: a }).click(); else await ir(page, a);
     // Nada pode vazar para os lados.
     expect(await page.evaluate(`document.querySelector('.casa main').scrollWidth - document.querySelector('.casa main').clientWidth`)).toBe(0);
@@ -157,7 +157,7 @@ test('semana, moradia e troféus', async ({ page }) => {
   await page.getByRole('button', { name: 'Fechar', exact: true }).click();
   expect(await J(page, 'c.dinheiro')).toBe(7500);
   expect(await J(page, 'c.casa')).toBe(1);
-  await ir(page, 'Perfil');
+  await ir(page, 'Minha vida');
   await ir(page, 'Troféus');
   await page.getByRole('button', { name: 'Vida e dinheiro' }).click();
   // R$ 20 mil na conta e a casa comprada.
@@ -176,7 +176,6 @@ test('treino com três tentativas, quiz da torcida, overall explicado e extrato 
   await page.getByRole('button', { name: 'Assinar contrato' }).click();
   await page.getByRole('button', { name: /^Overall/ }).click();
   await expect(page.getByText('média dos seus sete atributos')).toBeVisible(); await semVazar();
-  await page.getByRole('button', { name: 'Ir para Evoluir' }).click();
   await expect(page.locator('.treinos li')).toHaveCount(7); await semVazar();
   const antes = await J(page, 'c.progresso.mentalidade + 100 * c.ficha.mentalidade');
   await page.getByRole('button', { name: 'Treinar Frieza' }).click();
@@ -236,7 +235,8 @@ test('gol que vale conquista avisa durante o jogo', async ({ page, context }) =>
     const gols = await J(page, 'c.partida.eu.gols') as number, avisadas = await page.evaluate(`window.__jogo.carreira.useCarreira.getState().avisadas`) as string[];
     expect(avisadas.includes('triplo1')).toBe(gols === 3);
     if (gols === 3) { await expect(page.locator('.feito-agora')).toBeVisible(); break; }
-    await page.getByRole('button', { name: 'Voltar ao jogo' }).click();
+    // Tocar adianta; sem tocar, volta sozinho.
+    await page.getByRole('button', { name: 'Voltar ao jogo' }).click({ timeout: 1200 }).catch(() => undefined); await expect.poll(() => J(page, 's.tela')).toBe('partida');
     expect(i).toBeLessThan(7);
   }
   expect(erros).toEqual([]);
@@ -460,7 +460,7 @@ test('visual: muda o cabelo e a faixa, namora só adulto e compra um item de lux
   await criar(page);
   await clica('Escolher um clube'); await page.locator('.linha-clube').first().click(); await clica('Assinar contrato');
   await page.evaluate(`(() => { const { loja } = window.__jogo; const c = loja.useLoja.getState().salvo.carreira; loja.salvar({ carreira: { ...c, dinheiro: 20000, marcas: { ...c.marcas, jogos: 8 } } }); })()`);
-  await ir(page, 'Perfil');
+  await ir(page, 'Minha vida');
   await semVazar(); await clica('Mudar visual');
   await clica('Dreads'); await clica('Platinado'); await semVazar();
   await clica('Rosto'); await clica('Tom 5'); await clica('Cavanhaque'); await semVazar(); expect(await J(page, 'c.pele')).toBe(ORDEM_PELES[4]);
@@ -632,7 +632,7 @@ test('performance e ranking: item soma no overall, isotônico na loja, jogadores
   await page.getByRole('button', { name: 'Fechar', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Faltam 5' })).toBeDisabled();
   await page.screenshot({ path: `.shots/${info.project.name}-performance.png`, scale: 'css' });
-  await ir(page, 'Perfil');
+  await page.locator('nav').getByRole('button', { name: 'Evoluir' }).click();
   await expect(page.locator('main sup', { hasText: `+${antes + 3}` }).first()).toBeVisible();
   await page.locator('nav').getByRole('button', { name: 'Tabela' }).click(); await page.getByRole('button', { name: 'Ranking', exact: true }).click(); await semVazar();
   await expect(page.getByText('Kylian Mbappé')).toBeVisible();
@@ -643,5 +643,38 @@ test('performance e ranking: item soma no overall, isotônico na loja, jogadores
   await page.getByLabel('Posição').selectOption('G');
   await expect(page.locator('.ranking li').first()).toContainText('goleiro');
   await page.screenshot({ path: `.shots/${info.project.name}-ranking.png`, scale: 'css' });
+  expect(erros).toEqual([]);
+});
+
+test('Início mostra carta, quatro medidores e energético; Evoluir tem o radar', async ({ page }, info) => {
+  const erros = vigiar(page), semVazar = async () => expect(await page.evaluate(`document.querySelector('.casa main').scrollWidth - document.querySelector('.casa main').clientWidth`)).toBe(0);
+  const c = { ...K.novaCarreira({ nome: 'Tião', pe: 'direito', estilo: 'matador', seed: 11, acertos: 2 }), dinheiro: 5000, energia: 55, moral: 61, elenco: 72, torcida: 33 };
+  await page.goto(`./?teste=1${LEVE}`); await fase(page, 'mira');
+  await page.evaluate(`(() => { const g = window.__jogo; g.loja.salvar({ tutorial: true, jaJogou: true, carreira: ${JSON.stringify(c)} }); g.carreira.abrir('inicio'); })()`);
+  await expect(page.locator('.medidores button')).toHaveCount(4); await semVazar();
+  for (const [n, v] of [['Técnico', 61], ['Elenco', 72], ['Torcida', 33]] as const) await expect(page.getByRole('button', { name: `${n}: ${v}%` })).toBeVisible();
+  await page.getByRole('button', { name: /Isotônico/ }).click(); expect(await J(page, 'c.energia')).toBe(65); expect(await J(page, 'c.dinheiro')).toBe(4700);
+  await page.waitForTimeout(400); await page.screenshot({ path: `.shots/${info.project.name}-carta.png`, scale: 'css' });
+  await page.getByRole('button', { name: /^Torcida/ }).click(); await expect(page.getByRole('heading', { name: 'Sua semana' })).toBeVisible();
+  await page.locator('nav').getByRole('button', { name: 'Evoluir' }).click();
+  await expect(page.getByRole('img', { name: /Seus atributos: Finalização/ })).toBeVisible(); await semVazar();
+  await page.locator('nav').getByRole('button', { name: 'Início' }).click(); await page.getByRole('button', { name: /^Minha vida: Vida simples/ }).click();
+  await expect(page.getByText(/para “Vida confortável”/)).toBeVisible(); await semVazar();
+  await page.locator('nav').getByRole('button', { name: 'Carreira' }).click(); await page.getByRole('button', { name: 'Números' }).click();
+  await expect(page.getByRole('heading', { name: 'Na carreira' })).toBeVisible(); await semVazar();
+  expect(erros).toEqual([]);
+});
+
+test('passe na partida: dá o retorno na hora e volta sozinho ao jogo', async ({ page, context }, info) => {
+  const erros = vigiar(page), cdp = await context.newCDPSession(page), vp = page.viewportSize()!;
+  const c = K.comecarPartida({ ...K.novaCarreira({ nome: 'Tião', pe: 'direito', estilo: 'garcom', seed: 11, acertos: 2 }), reserva: false, moral: 60 });
+  await page.goto(`./?teste=1${LEVE}`); await fase(page, 'mira');
+  await page.evaluate(`(() => { const g = window.__jogo, c = ${JSON.stringify(c)}; g.loja.salvar({ tutorial: true, jaJogou: true, carreira: { ...c, partida: { ...c.partida, min: 30, prox: 99, aberta: 0, chances: [{ min: 30, tipo: 'passeMeio', seed: 5, alivio: false }] } } }); g.carreira.abrir('inicio'); })()`);
+  await expect.poll(() => J(page, 's.tela'), { timeout: 15_000 }).toBe('jogo'); await fase(page, 'mira');
+  const q = await J(page, 'palco.telaDe(s.sit.companheiros[0].x, 0, s.sit.companheiros[0].z)');
+  await arrastar(page, cdp, { x: q.x / vp.width, y: q.y / vp.height }, 200);
+  await expect(page.locator('.manchete')).toBeVisible({ timeout: 20_000 }); await page.screenshot({ path: `.shots/${info.project.name}-passe.png`, scale: 'css' });
+  // Sem tocar em nada.
+  await expect.poll(() => J(page, 's.tela'), { timeout: 15_000 }).toBe('partida');
   expect(erros).toEqual([]);
 });

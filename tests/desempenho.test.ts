@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { energiaNoJogo } from '../src/core/vida';
 import * as K from '../src/core/carreira';
 import { LIMITE, contratar, faltaPara, itemDe, travaItem } from '../src/core/desempenho';
 import { avancar, aplicarLance } from '../src/core/partida';
@@ -10,7 +11,7 @@ const jogar = (c0: K.Carreira, m: Partial<K.Carreira> = {}) => { const c = K.com
 describe('itens de performance', () => {
   it('sobem o overall por cima e o que ele rende em campo, sem mexer na ficha', () => {
     const c = nova(), d = contratar(c, 'final'), mais = K.maisOverall(d) - K.maisOverall(c);
-    expect(mais).toBe(11); expect(K.media(d.ficha)).toBe(K.media(c.ficha)); expect(d.dinheiro).toBe(500000 - 45000); expect(d.energia).toBe(90);
+    expect(mais).toBe(11); expect(K.media(d.ficha)).toBe(K.media(c.ficha)); expect(d.dinheiro).toBe(500000 - 45000); expect(energiaNoJogo(d, true)).toBe(100);
     expect(K.emCampo(d, 100).finalizacao).toBeGreaterThan(K.emCampo(c, 100).finalizacao + 9);
   });
   it('valem pelos jogos prometidos, só contam quando você joga e avisam no fim', () => {

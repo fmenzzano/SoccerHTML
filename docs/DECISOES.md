@@ -195,10 +195,23 @@
 ## Jogo mais simples
 - **Cinco abas em vez de seis:** Início, Evoluir, Tabela, Carreira e Mais. A Tabela chegou a ir para Mais e voltou a pedido do autor. Ranking fica nela; troféus, lances, semana, loja, perfil e arquivo moram em Mais. Novo jogador disse que se assustava com tanta opção.
 - **Jogar está a um toque do Início.** O cartão do jogo abre a comparação completa para quem quiser.
-- **Evoluir junta treino e pontos livres**, que antes ficavam em telas diferentes. O Perfil ficou só com visual e números.
-- **O Início mostra só energia e técnico**, porque são os dois que tiram você do time. Elenco e torcida ficam na semana e nos passos.
+- **Evoluir junta treino e pontos livres**, que antes ficavam em telas diferentes. O Perfil saiu depois (ver abaixo).
+- **O Início mostra os quatro medidores** (energia, técnico, elenco e torcida) com número, ao lado da carta do jogador. Chegou a mostrar só energia e técnico; o autor pediu os quatro à vista, porque são o que ele administra. Isotônico e fisioterapia ficam logo abaixo.
+- **A carta muda de metal com o overall:** bronze até 59, prata 60, ouro 70, craque 80. Desenho nosso.
+- **Radar em Evoluir:** a moldura acompanha o nível do jogador (cada anel vale 10), senão as diferenças entre atributos somem. A lista embaixo detalha.
+- **Não existe mais tela de Perfil.** Repetia camisa e overall, que já estão na carta e no radar. A foto com casa e carro virou **Minha vida**, com a nota de estilo de vida, o que falta para o próximo nível e o namoro; abre pelo rosto no topo, pelo cartão no fim do Início e por Mais. Números e temporadas foram para Carreira, e a explicação do overall para Evoluir.
+- **Barras com número e cor de vermelho a verde.** Antes a tela depois do jogo não tinha número de propósito; o autor sentiu falta.
+- **O vento da falta tem biruta, força e desvio em centímetros** (`core/vento.ts`, calculado pela física do chute). Fica na tela até a bola chegar.
 - **A loja abre aos poucos** (`core/abertura.ts`): moradia e carro com 5 jogos na carreira, luxo com 8, folga e negócios com 12. Carreira antiga já vem aberta.
 - **Só o que importa para jogar vira aviso no Início;** tabela e bens acendem apenas a bolinha.
 - **Partida com uns 5 lances em vez de 7 ou 8**, narração mais rápida e menos lances de meio-campo. Cada lance pesa mais no Momento, no elenco e nos atributos, então vitórias, gols e evolução dos robôs seguem perto do que eram.
 - **As três posições ficam sempre à vista** na partida. Recolhidas, pareciam ter sumido.
 - **"Levantar o time" virou "Animar o time"** e diz no botão o que faz. A regra é a mesma: uma vez por jogo, só o capitão, soma 35 no Momento.
+
+## Energia: o gasto aparece inteiro
+- **A energia guardada tem teto** (`tetoEnergia`): guardada mais o descanso dos espaços livres fecha em 100. Antes a soma passava de 100 e era cortada, então um dilema de 12 ou um treino podiam não tirar nada da barra.
+- **Jogo cansa um pouco mais e casa cara recupera menos** (de 2 a 16, antes de 3 a 22). Quem não faz nada na semana ainda chega cheio; quem treina e sai precisa escolher. Vitórias, gols e evolução dos robôs seguiram iguais.
+- **Toda atividade da semana mostra a energia**, até a conversa com o técnico: ela ocupa um espaço que seria descanso.
+
+## Depois do lance, o jogo segue
+- **Na partida ninguém precisa tocar para voltar.** Passe e drible mostram certo ou errado na hora em que a bola chega e a narração volta logo depois. Chute mostra o botão enchendo; tocar adianta.

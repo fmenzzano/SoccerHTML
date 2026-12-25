@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { chanceDeCompra, criarDrible, decidirFinta, lerPuxada, type Puxada } from '../src/core/drible';
 import type { Ponto } from '../src/core/gesto';
-import { banco, descansado, energiaNoJogo, VIDA } from '../src/core/vida';
-import { energiaHoje, novaCarreira, proximoJogo } from '../src/core/carreira';
+import { banco, descansado, energiaNoJogo, tetoEnergia, VIDA, virarSemana } from '../src/core/vida';
+import { carreiraValida, energiaHoje, novaCarreira, proximoJogo } from '../src/core/carreira';
 
 const com = (v: number) => ({ finalizacao: v, forca: v, efeito: v, mentalidade: v, passe: v, drible: v, velocidade: v });
 /** Traço de 8 pontos em `ms`, depois de `parado` segundos com o dedo quieto. */
@@ -53,5 +53,12 @@ describe('energia e banco', () => {
       expect(energiaHoje(c)).toBe(energiaNoJogo(c, casa)); expect(banco(c, casa)).toBe(energiaHoje(c) < VIDA.bancoEnergia ? 'cansaco' : null);
     }
     expect(banco({ ...c0, energia: 40, moral: 60, semana: cheia }, true)).toBe('cansaco'); expect(descansado({ ...c0, energia: 95 })).toBe(100);
+  });
+  it('gasto aparece inteiro: a energia guardada nunca passa do que cabe na barra', () => {
+    const c = novaCarreira({ nome: 'Zé', pe: 'direito', estilo: 'matador', seed: 5, acertos: 2 });
+    expect(energiaNoJogo(c, true)).toBe(100); expect(energiaNoJogo({ ...c, energia: c.energia - 12 }, true)).toBe(88);
+    const d = { ...c, casa: 7, casas: [7], dinheiro: 1e6 }; virarSemana(d, 95);
+    expect(energiaNoJogo(d, true)).toBe(100); expect(energiaNoJogo({ ...d, energia: d.energia - 15 }, true)).toBe(85);
+    expect(carreiraValida({ ...c, energia: 100 })!.energia).toBe(tetoEnergia(c));
   });
 });

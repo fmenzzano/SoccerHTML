@@ -1,21 +1,18 @@
-/** Perfil do jogador e o caminho dele: próximos passos, clubes possíveis e contrato. */
+/** O caminho do jogador: próximos passos, clubes possíveis, contrato e números. */
 import { useEffect, useState } from 'react';
 import { avisos } from '../core/avisos';
 import * as K from '../core/carreira';
 import * as V from '../core/vida';
-import { caminhoOverall } from '../core/treino';
 import { exige, fase, interesse, overall, passos, proximoPasso, type Interesse } from '../core/jornada';
 import { classificar, divisoesDe, type Divisao } from '../core/liga';
 import { PAISES, divisao, paisDe, type Pais } from '../data/europa';
 import { Paises } from './Paises';
-import { Foto } from './Visual';
 import { artigo, clubeBase } from '../data/clubes';
 import { nomeJogador, SETORES, posicaoDe } from '../data/jogadores';
 import { overDe } from '../core/elenco';
 import { dinheiro, textoNoticia } from '../data/textos';
 import { Patrocinio } from './Atleta';
 import { Falta } from './Barras';
-import { Camisa } from './Camisa';
 import { Escudo } from './Escudo';
 import { Icone } from './Icone';
 import { Reuniao } from './Reuniao';
@@ -24,23 +21,14 @@ import * as L from './loja';
 
 const useMinha = () => L.useLoja((s) => s.salvo.carreira)!;
 
-export function Perfil() {
-  const c = useMinha(), aberto = C.useCarreira((x) => x.explica), t = K.totais(c), s = c.temporada, v = 2 * Math.PI * 44, o = caminhoOverall(c.ficha), mais = K.maisOverall(c);
+/** O que você já fez: temporada, carreira e o histórico ano a ano. */
+function Numeros() {
+  const c = useMinha(), t = K.totais(c), s = c.temporada;
+  const linhas: [string, number, number, number][] = [['Nesta temporada', s.jogos, s.gols, s.assist], ['Na carreira', t.jogos, t.gols, t.assist]];
   return (
     <>
-      <button className="abre-visual" onClick={() => C.irAba('visual')} aria-label="Mudar visual"><Foto c={c} /><b>Mudar visual</b></button>
-      <section className="perfil-topo">
-        <Camisa clube={c.clube} nome={c.nome} numero={c.dez ? 10 : C.NUMERO_NOVATO} capitao={c.capitao} />
-        <button className="anel" aria-expanded={aberto} onClick={() => C.explicarOverall(!aberto)}><svg viewBox="0 0 104 104" role="img" aria-label={`Overall ${o.hoje}. ${Math.round(o.quanto * 100)}% do caminho até ${o.hoje + 1}`}><circle cx="52" cy="52" r="44" /><circle className="cheio" cx="52" cy="52" r="44" strokeDasharray={`${o.quanto * v} ${v}`} /></svg><b>{o.hoje}{mais > 0 && <sup>+{mais}</sup>}</b><span>Overall</span></button>
-      </section>
-      {aberto ? <section className="como-sobe"><h2>Como sobe o overall</h2>
-        <p>Ele é a média dos seus sete atributos. {o.faltam === 1 ? 'Falta 1 ponto' : `Faltam ${o.faltam} pontos`} de atributo para chegar a <b>{o.hoje + 1}</b>.</p>
-        <ul><li><b>Treinando</b>Cada atributo tem o seu treino.</li><li><b>Jogando</b>Gol melhora finalização e força. Falta, a curva. Passe, drible e pênalti, o atributo deles.</li><li><b>Com pontos livres</b>Boas notas dão pontos para pôr onde quiser.</li><li><b>Com itens</b>Chuteira e itens de performance somam por cima, no número verde. Os clubes olham só o seu overall.</li></ul>
-        <button className="principal" onClick={() => C.irAba('treinos')}>Ir para Evoluir</button></section>
-        : <button className="texto como-link" onClick={() => C.explicarOverall()}>Como sobe o overall?</button>}
-      <section><h2>Números</h2>
-        <dl><div><dt>Nesta temporada</dt><dd>{s.gols} gols, {s.assist} assist. em {s.jogos}</dd></div><div><dt>Na carreira</dt><dd>{t.gols} gols, {t.assist} assist. em {t.jogos}</dd></div><div><dt>Títulos</dt><dd>{t.titulos}</dd></div></dl>
-      </section>
+      {linhas.map(([nome, jogos, gols, assist]) => <section key={nome}><h2>{nome}</h2><ul className="placas">{([[jogos, jogos === 1 ? 'jogo' : 'jogos'], [gols, gols === 1 ? 'gol' : 'gols'], [assist, 'assist.']] as const).map(([v, n]) => <li key={n}><b>{v}</b>{n}</li>)}</ul></section>)}
+      <button className="botao-semana" onClick={() => C.irAba('trofeus')}><Icone nome="taca" /><span><b>{t.titulos} {t.titulos === 1 ? 'título' : 'títulos'}</b>Ver troféus e conquistas</span></button>
       {c.historico.length > 0 && <Historico h={c.historico} />}
     </>
   );
@@ -56,15 +44,15 @@ export function CartaoPasso() {
   return <button className="passo-card" onClick={() => C.irAba('jornada')}><small>Próximo passo</small><b>{p.titulo}</b>{p.itens.map((i) => <Falta key={i.nome} {...i} />)}</button>;
 }
 
-const SECOES = [['passos', 'Passos'], ['clubes', 'Clubes'], ['contrato', 'Contrato']] as const;
+const SECOES = [['passos', 'Passos'], ['clubes', 'Clubes'], ['contrato', 'Contrato'], ['numeros', 'Números']] as const;
 export function Jornada() {
   const c = useMinha(), abre = C.useCarreira((x) => x.secao), [s, setS] = useState<(typeof SECOES)[number][0]>(SECOES.find(([k]) => k === abre)?.[0] ?? 'passos'), novos = avisos(c);
   useEffect(() => { C.marcarVisto('jornada', s); }, [s]);
   return (
     <>
       {c.propostas.map((p, i) => <Proposta key={p.clube} p={p} i={i} />)}
-      <div className="grupo tres">{SECOES.map(([k, n]) => <button key={k} aria-pressed={s === k} onClick={() => setS(k)}><b>{n}</b>{novos.some((a) => a.aba === 'jornada' && a.secao === k) && <u aria-label="novidade" />}</button>)}</div>
-      <div className="secao" key={s}>{s === 'passos' ? <Passos /> : s === 'clubes' ? <Clubes /> : <Contrato />}</div>
+      <div className="grupo quatro">{SECOES.map(([k, n]) => <button key={k} aria-pressed={s === k} onClick={() => setS(k)}><b>{n}</b>{novos.some((a) => a.aba === 'jornada' && a.secao === k) && <u aria-label="novidade" />}</button>)}</div>
+      <div className="secao" key={s}>{s === 'passos' ? <Passos /> : s === 'clubes' ? <Clubes /> : s === 'contrato' ? <Contrato /> : <Numeros />}</div>
     </>
   );
 }

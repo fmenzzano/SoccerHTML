@@ -3,14 +3,14 @@ export interface Bem { nome: string; frase: string; preco: number; /** Por seman
 /** `recupera`: energia a mais por semana. */
 export const CASAS: (Bem & { recupera: number; /** Amizade do elenco por semana: a casa vira ponto de encontro. */ elenco?: number })[] = [
   { nome: 'Pensão da Dona Lurdes', frase: 'Quarto dividido e café forte.', preco: 0, custo: 0, recupera: 0 },
-  { nome: 'Casa simples', frase: 'Cama própria e quintal.', preco: 12000, custo: 80, recupera: 6 },
-  { nome: 'Apartamento', frase: 'Silêncio, piscina e elevador.', preco: 60000, custo: 400, recupera: 12 },
-  { nome: 'Cobertura', frase: 'Academia, banheira de gelo e vista.', preco: 400000, custo: 2000, recupera: 18 },
+  { nome: 'Casa simples', frase: 'Cama própria e quintal.', preco: 12000, custo: 80, recupera: 4 },
+  { nome: 'Apartamento', frase: 'Silêncio, piscina e elevador.', preco: 60000, custo: 400, recupera: 8 },
+  { nome: 'Cobertura', frase: 'Academia, banheira de gelo e vista.', preco: 400000, custo: 2000, recupera: 13 },
   // O save guarda a posição na lista: casa nova entra sempre no fim. A loja mostra por preço.
-  { nome: 'Quitinete', frase: 'Cama, fogão e a chave é só sua.', preco: 5000, custo: 40, recupera: 3 },
-  { nome: 'Sobrado', frase: 'Dois andares e vaga na garagem.', preco: 28000, custo: 200, recupera: 9 },
-  { nome: 'Casa em condomínio', frase: 'Portaria, churrasqueira e rua sem buzina.', preco: 160000, custo: 900, recupera: 15, elenco: 0.4 },
-  { nome: 'Mansão', frase: 'Campinho no quintal e cinema em casa.', preco: 1500000, custo: 6000, recupera: 22, elenco: 0.8 },
+  { nome: 'Quitinete', frase: 'Cama, fogão e a chave é só sua.', preco: 5000, custo: 40, recupera: 2 },
+  { nome: 'Sobrado', frase: 'Dois andares e vaga na garagem.', preco: 28000, custo: 200, recupera: 6 },
+  { nome: 'Casa em condomínio', frase: 'Portaria, churrasqueira e rua sem buzina.', preco: 160000, custo: 900, recupera: 10, elenco: 0.4 },
+  { nome: 'Mansão', frase: 'Campinho no quintal e cinema em casa.', preco: 1500000, custo: 6000, recupera: 16, elenco: 0.8 },
 ];
 /** `viagem`: energia que o jogo fora de casa tira. `torcida`: carisma por semana. */
 export const CARROS: (Bem & { viagem: number; torcida: number; /** Energia por semana: chega em casa sem dor nas costas. */ conforto: number })[] = [

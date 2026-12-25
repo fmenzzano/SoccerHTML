@@ -1,5 +1,6 @@
 /** Itens de performance: comprados na loja, valem por alguns jogos e somam no overall. */
 import { PERFORMANCE, type Performance } from '../data/desempenho';
+import { tetoEnergia } from './vida';
 import { ATRIBUTOS, type Carreira, type Ficha } from './carreira';
 
 export interface Efeito { id: string; /** Jogos que ainda faltam. */ jogos: number }
@@ -24,7 +25,7 @@ export function travaItem(c: Carreira, id: string): TravaItem {
 export function contratar(c: Carreira, id: string): Carreira {
   const q = itemDe(id);
   if (!q || travaItem(c, id)) return c;
-  return { ...c, dinheiro: c.dinheiro - q.preco, energia: Math.min(100, c.energia + (q.energia ?? 0)), efeitos: [...(c.efeitos ?? []), { id, jogos: q.jogos }], esperas: { ...c.esperas, [id]: jogados(c) + q.espera } };
+  return { ...c, dinheiro: c.dinheiro - q.preco, energia: Math.max(c.energia, Math.min(tetoEnergia(c), c.energia + (q.energia ?? 0))), efeitos: [...(c.efeitos ?? []), { id, jogos: q.jogos }], esperas: { ...c.esperas, [id]: jogados(c) + q.espera } };
 }
 /** Um jogo a menos para cada um. Devolve os que acabaram. */
 export function andarEfeitos(c: Carreira): string[] {

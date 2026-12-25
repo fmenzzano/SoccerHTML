@@ -19,7 +19,7 @@ const noOverall = (q: Performance) => Math.round(Object.values(somaDo(q)).reduce
 
 export function Remedios({ c }: { c: K.Carreira }) {
   return <div className="remedios">{(Object.keys(REMEDIOS) as Remedio[]).map((id) => { const r = REMEDIOS[id], usado = c.semana.remedios.includes(id); return (
-    <button key={id} disabled={usado || c.dinheiro < r.preco || V.descansado(c) >= 100} onClick={() => C.viver((x) => V.tomar(x, id), `${r.nome}: corpo novo.`)}><b>{r.nome}</b><small>{usado ? 'Usado' : `+${r.energia}% de energia, ${dinheiro(r.preco)}`}</small></button>); })}</div>;
+    <button key={id} disabled={usado || c.dinheiro < r.preco || V.descansado(c) >= 100} onClick={() => C.viver((x) => V.tomar(x, id), `${r.nome}: corpo novo.`)}><Icone nome={id === 'isotonico' ? 'garrafa' : 'cruz'} /><span><b>{r.nome}</b><small>{usado ? 'Já usou' : V.descansado(c) >= 100 ? 'Energia cheia' : `+${r.energia}%, ${dinheiro(r.preco)}`}</small></span></button>); })}</div>;
 }
 
 /** Na tela do próximo jogo: o que está valendo, ou o atalho para a loja. */

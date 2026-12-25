@@ -537,6 +537,8 @@ export class Palco {
     if (this.mostrado || !this.res) return;
     this.mostrado = true;
     if (this.res.desfecho === 'impedido') som.apito();
+    // Passe: a resposta vem na hora em que a bola chega.
+    else if (this.res.desfecho === 'recebido') { som.ponto(4); vibrar(16); this.estadio.animo = Math.max(this.estadio.animo, 0.6); }
     this.escuta.mostrou(this.res);
   }
 

@@ -20,7 +20,7 @@ import { aprenderEmCampo, progressoNovo, type Evoluiu, type Progresso } from './
 import { naLiga, premiosDoAno, type Lider, type Premio } from './premios';
 import { abrirJanela, janelaValida, type Janela } from './janela';
 import { exige, interesse, vistoPeloMercado } from './jornada';
-import { VIDA, andarPatrocinio, banco, energiaNoJogo, reagirTorcida, semanaNova, subir, virarSemana, type Patrocinio, type Semana } from './vida';
+import { VIDA, andarPatrocinio, banco, energiaNoJogo, reagirTorcida, semanaNova, subir, tetoEnergia, virarSemana, type Patrocinio, type Semana } from './vida';
 
 export const ATRIBUTOS = ['finalizacao', 'forca', 'efeito', 'passe', 'drible', 'velocidade', 'mentalidade'] as const;
 export type Atributo = (typeof ATRIBUTOS)[number];
@@ -192,7 +192,7 @@ export function novaCarreira(o: { nome: string; pe: Carreira['pe']; estilo: Esti
   const clube = fracos.find((c) => c.id === o.clube) ?? fracos[lim(o.acertos - 1, 0, 3)]!;
   return {
     versao: 1, resto: novoResto(), efeitos: [], seed: o.seed, nome: o.nome, pe: o.pe, estilo: o.estilo, pele: o.pele ?? 2, ficha: fichaInicial(o.estilo), pontos: Math.ceil(o.acertos / 2), xp: 0, progresso: progressoNovo(), idade: 16,
-    clube: clube.id, clubes, fora, passaporte: [pais], ano: 1, rodada: 0, energia: 100, dinheiro: 500, salario: salarioDe(clube), fama: 3, moral: 45 + o.acertos * 4, elenco: ELENCO_NOVO, jogosClube: 0, dez: false, capitao: false, posicao: 'meio',
+    clube: clube.id, clubes, fora, passaporte: [pais], ano: 1, rodada: 0, energia: 100 - VIDA.espacos * VIDA.descanso, dinheiro: 500, salario: salarioDe(clube), fama: 3, moral: 45 + o.acertos * 4, elenco: ELENCO_NOVO, jogosClube: 0, dez: false, capitao: false, posicao: 'meio',
     chuteiras: ['surrada'], calcada: 'surrada', ...vidaNova(), ...semPedido, proxAumento: 6, propostas: [], janela: null,
     copa: novaCopa(clubes, new Rng(derivar(o.seed, 9001))), liberta: novaLiberta(BRASIL_2027, new Rng(derivar(o.seed, 9501))), champions: primeiraChampions([...clubes, ...Object.values(fora).flat()], o.seed, 1), mundial: null, playoff: null,
     temporada: { jogos: 0, gols: 0, assist: 0, notas: 0 }, historico: [], noticia: { tipo: 'chegada', a: clube.id },
@@ -239,6 +239,8 @@ function comCopa(antigo: Carreira): Carreira | null {
   const c2: Carreira = c1.fora ? c1 : { ...c1, fora: paisesSem('BR'), passaporte: ['BR'] };
   const luxos = luxosValidos(c2.luxos), aparencia = aparenciaValida(c2.aparencia), c: Carreira = { ...comElencos(c2), efeitos: efeitosValidos(c2.efeitos), aparencia, acessorios: acessoriosValidos(c2.acessorios, aparencia), luxos, usa: luxosValidos(c2.usa).filter((k) => luxos.includes(k)), janela: janelaValida(c2.janela) };
   c.namoro = namoroValido(c);
+  // Save de quando a energia guardada passava do teto.
+  c.energia = Math.min(c.energia, tetoEnergia(c));
   if (!Array.isArray(c.passaporte)) return null;
   if (c.champions && ![c.champions.clubes, c.champions.agenda, c.champions.chaves, c.champions.resultados].every(Array.isArray)) return null;
   if (c.copa && !(Array.isArray(c.copa.chaves) && Array.isArray(c.copa.resultados) && (!c.playoff || Array.isArray(c.playoff.chaves)))) return null;
@@ -619,7 +621,7 @@ function fecharTemporada(c: Carreira, rng: Rng): void {
   c.historico.push({ ano: c.ano, clube: eu.id, div, pos, jogos: t.jogos, gols: t.gols, assist: t.assist, media: t.jogos ? Math.round((t.notas / t.jogos) * 10) / 10 : 0, titulo, ...(t.copa ? { copa: true } : {}), ...(t.liberta ? { liberta: true } : {}), ...(t.mundial ? { mundial: true } : {}), ...(t.champions ? { champions: true } : {}), ...(artilheiro.eu ? { artilheiro: true } : {}), ...(melhor.eu ? { melhor: true } : {}) });
   c.dinheiro += premio;
   for (const x of premios) if (x.tipo === 'artilheiro' || x.tipo === 'melhor') { somar(c, x.tipo === 'artilheiro' ? 'artilharias' : 'melhores'); c.fama = lim(c.fama + 4, 0, 100); c.torcida = lim(c.torcida + 4, 0, 100); }
-  c.idade++; c.ano++; c.rodada = 0; c.proxAumento = 4; c.proxCandidatura = 0; c.energia = 100;
+  c.idade++; c.ano++; c.rodada = 0; c.proxAumento = 4; c.proxCandidatura = 0; c.energia = tetoEnergia(c);
   if (titulo) { c.fama = lim(c.fama + 8, 0, 100); c.torcida = lim(c.torcida + 12, 0, 100); }
   if (subiu) { somar(c, 'acessos'); c.torcida = lim(c.torcida + 6, 0, 100); }
   // As pernas pesam a partir dos 31.

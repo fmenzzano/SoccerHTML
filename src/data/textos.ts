@@ -116,6 +116,7 @@ export function textoNoticia(n: Noticia, nome: string, clube: string, outro: str
 
 export const dinheiro = (v: number) => `R$ ${Math.round(v).toLocaleString('pt-BR')}`;
 export const NOME_ATRIBUTO = { finalizacao: 'Finalização', forca: 'Força do chute', efeito: 'Curva', passe: 'Passe', drible: 'Drible', velocidade: 'Velocidade', mentalidade: 'Frieza' } as const;
+export const SIGLA_ATRIBUTO = { finalizacao: 'FIN', forca: 'FOR', efeito: 'CUR', passe: 'PAS', drible: 'DRI', velocidade: 'VEL', mentalidade: 'FRI' } as const;
 export const DICA_ATRIBUTO = {
   finalizacao: 'O chute vai mais perto da mira', forca: 'Bola mais rápida', efeito: 'Mais curva no traço', passe: 'Passe e lançamento mais certos',
   drible: 'Mais tempo para sair do bote', velocidade: 'Marcador mais longe de você', mentalidade: 'Treme menos na hora H',
