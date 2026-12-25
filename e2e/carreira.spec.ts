@@ -67,9 +67,9 @@ test('cria o jogador, escolhe clube e joga uma partida inteira', async ({ page, 
   await page.locator('nav').getByRole('button', { name: 'Evoluir' }).click();
   await page.getByRole('button', { name: /Subir Curva/ }).click();
   expect(await J(page, 'c.pontos')).toBe(pontos - 1);
-  await expect(page.locator('nav button')).toHaveCount(4);
-  for (const a of ['Carreira', 'Mais', 'Tabela', 'Ranking', 'Troféus', 'Lances', 'Sua semana', 'Loja', 'Perfil', 'Início']) {
-    if (['Carreira', 'Mais', 'Início'].includes(a)) await page.locator('nav').getByRole('button', { name: a }).click(); else await ir(page, a);
+  await expect(page.locator('nav button')).toHaveCount(5);
+  for (const a of ['Carreira', 'Mais', 'Tabela', 'Troféus', 'Lances', 'Sua semana', 'Loja', 'Perfil', 'Início']) {
+    if (['Carreira', 'Mais', 'Tabela', 'Início'].includes(a)) await page.locator('nav').getByRole('button', { name: a }).click(); else await ir(page, a);
     // Nada pode vazar para os lados.
     expect(await page.evaluate(`document.querySelector('.casa main').scrollWidth - document.querySelector('.casa main').clientWidth`)).toBe(0);
   }
@@ -205,6 +205,7 @@ test('treino com três tentativas, quiz da torcida, overall explicado e extrato 
   await page.getByRole('button', { name: 'Jogar', exact: true }).click();
   await page.locator('.abertura').click({ timeout: 2000 }).catch(() => undefined);
   await expect(page.getByText(/Um lance a cada 20 min/)).toBeVisible();
+  for (const q of ['Recuado', 'Avançado', 'Meio']) { const b = page.getByRole('button', { name: new RegExp(`^${q}`) }); await b.click(); await expect(b).toHaveAttribute('aria-pressed', 'true'); }
   await page.getByRole('button', { name: /Dar tudo/ }).click(); await expect(page.getByText(/Um lance a cada 15 min/)).toBeVisible();
   await page.evaluate(`(() => { const { loja } = window.__jogo; const c = loja.useLoja.getState().salvo.carreira; loja.salvar({ carreira: { ...c, partida: { ...c.partida, aberta: null, min: 89, prox: 99, contra: false, nos: 3, eles: 0, eu: { ...c.partida.eu, gols: 2, assist: 1 } } } }); })()`);
   await page.getByRole('button', { name: 'Ver resultado' }).click({ timeout: 20_000 });
@@ -298,7 +299,7 @@ test('Copa do Brasil: empate, disputa de pênaltis com a cobrança jogada e vaga
   await page.getByRole('button', { name: 'Escolher um clube' }).click();
   await page.locator('.linha-clube').first().click();
   await page.getByRole('button', { name: 'Assinar contrato' }).click();
-  await ir(page, 'Tabela');
+  await page.locator('nav').getByRole('button', { name: 'Tabela' }).click();
   await page.getByRole('button', { name: 'Copa', exact: true }).click();
   await expect(page.getByText('daqui a 2 rodadas')).toBeVisible(); await expect(page.locator('.chaves').last().locator('li')).toHaveCount(32);
   await semVazar();
@@ -319,13 +320,14 @@ test('Copa do Brasil: empate, disputa de pênaltis com a cobrança jogada e vaga
   expect(await J(page, 'c.partida.disputa.nos.length')).toBe(3); expect(await J(page, 'c.partida.eu.gols')).toBe(0);
   await expect.poll(async () => { await page.evaluate(`(() => { const { palco, loja } = window.__jogo; const s = loja.useLoja.getState(); if (['festa', 'replay'].includes(palco.faseAtual)) palco.encerrar(); else if (palco.faseAtual === 'fim' && s.tela === 'jogo') loja.proximo(); })()`); return J(page, 's.tela'); }, { timeout: 40_000 }).toBe('partida');
   // Da batida em diante, cada cobrança só conta depois de vista.
-  await page.getByRole('button', { name: '2x' }).click();
-  await page.getByRole('button', { name: 'Ver resultado' }).click({ timeout: 60_000 });
+  // Se a terceira cobrança já decidiu, não há mais o que acelerar; o resultado abre sozinho.
+  await page.getByRole('button', { name: '2x' }).click({ timeout: 2000 }).catch(() => undefined);
+  await expect.poll(() => J(page, 's.tela'), { timeout: 60_000 }).toBe('posjogo');
   const passou = await J(page, 'c.posJogo.passou');
   await expect(page.getByRole('heading', { name: passou ? 'Classificados!' : 'Eliminados' })).toBeVisible(); await expect(page.getByText('Nos pênaltis:')).toBeVisible();
   while (await J(page, 's.tela') === 'posjogo') await page.getByRole('button', { name: 'Continuar' }).click();
   expect(await J(page, 'c.rodada')).toBe(2); expect(await J(page, 'c.copa.fase')).toBe(1);
-  await ir(page, 'Tabela');
+  await page.locator('nav').getByRole('button', { name: 'Tabela' }).click();
   await page.getByRole('button', { name: 'Copa', exact: true }).click();
   await semVazar();
   expect(erros).toEqual([]);
@@ -339,7 +341,7 @@ test('Libertadores e Mundial: grupo, final, taça e fim do ano pelas telas', asy
   await page.locator('.linha-clube').first().click();
   await page.getByRole('button', { name: 'Assinar contrato' }).click();
   const muda = (s: string) => page.evaluate(`(() => { const { loja } = window.__jogo; const c = loja.useLoja.getState().salvo.carreira; loja.salvar({ carreira: { ...c, propostas: [], ${s} } }); })()`);
-  const america = async () => { await ir(page, 'Tabela'); await page.getByRole('button', { name: 'América' }).click(); await semVazar(); };
+  const america = async () => { await page.locator('nav').getByRole('button', { name: 'Tabela' }).click(); await page.getByRole('button', { name: 'América' }).click(); await semVazar(); };
   const ganhar = async (titulo: string) => {
     await page.evaluate(`window.__jogo.carreira.irAba('proximo')`); await semVazar();
     await page.getByRole('button', { name: 'Jogar', exact: true }).click();
@@ -437,7 +439,7 @@ test('Europa: começar em Portugal, ver a Champions e voltar ao Brasil', async (
   await page.getByRole('button', { name: 'Assinar contrato' }).click();
   expect(await J(page, 'c.clube.slice(0, 4)')).toBe('POR.');
   await semVazar();
-  await ir(page, 'Tabela');
+  await page.locator('nav').getByRole('button', { name: 'Tabela' }).click();
   for (const [aba, texto] of [['1ª div.', 'Benfica'], ['Taça', 'Taça de Portugal'], ['Europa', 'Champions League']] as const) {
     await page.getByRole('button', { name: aba, exact: true }).click();
     await expect(page.locator('.casa main')).toContainText(texto); await semVazar();
@@ -522,7 +524,7 @@ test('fim do ano: prêmios, janela de transferências e artilharia na tabela', a
   const novo = c.janela!.renova;
   await page.locator('.fica').getByRole('button', { name: 'Renovar' }).click();
   expect(await page.evaluate('window.__jogo.loja.ler().salvo.carreira.salario')).toBe(novo);
-  await ir(page, 'Tabela');
+  await page.locator('nav').getByRole('button', { name: 'Tabela' }).click();
   for (const aba of ['Gols', 'Notas']) { await page.getByRole('button', { name: aba }).click(); await expect(page.getByRole('button', { name: aba })).toHaveAttribute('aria-pressed', 'true'); }
 });
 
@@ -632,7 +634,7 @@ test('performance e ranking: item soma no overall, isotônico na loja, jogadores
   await page.screenshot({ path: `.shots/${info.project.name}-performance.png`, scale: 'css' });
   await ir(page, 'Perfil');
   await expect(page.locator('main sup', { hasText: `+${antes + 3}` }).first()).toBeVisible();
-  await ir(page, 'Ranking'); await semVazar();
+  await page.locator('nav').getByRole('button', { name: 'Tabela' }).click(); await page.getByRole('button', { name: 'Ranking', exact: true }).click(); await semVazar();
   await expect(page.getByText('Kylian Mbappé')).toBeVisible();
   await expect(page.locator('.ranking .eu')).toContainText('Tião');
   await page.getByLabel('Onde').selectOption('BR'); await semVazar();

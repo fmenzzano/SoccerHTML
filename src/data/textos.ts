@@ -108,7 +108,7 @@ export function textoNoticia(n: Noticia, nome: string, clube: string, outro: str
     case 'treino': return { titulo: 'Treino extra até o sol cair', texto: `${nome} ficou depois da hora.` };
     case 'temporada': return { titulo: 'Começa uma nova temporada', texto: `${artigo(clube).toUpperCase()} ${clube} terminou a última em ${n.n}º lugar. Tudo zerado.` };
     case 'dez': return { titulo: `A camisa 10 é de ${nome}`, texto: 'O técnico entregou o número no vestiário. As faltas e os pênaltis agora são seus.' };
-    case 'capitao': return { titulo: `${nome} é o novo capitão`, texto: 'Você já pode mandar um companheiro correr antes do passe e levantar o time durante o jogo.' };
+    case 'capitao': return { titulo: `${nome} é o novo capitão`, texto: 'Você já pode mandar um companheiro correr antes do passe e animar o time uma vez por jogo.' };
     case 'perdeuFaixa': return { titulo: `${nome} perde a faixa`, texto: 'O elenco já não fecha com você. Sirva os companheiros para recuperar.' };
     default: return { titulo: `${nome} joga para o gasto`, texto: `Partida discreta ${contra}. Dá para mais.` };
   }

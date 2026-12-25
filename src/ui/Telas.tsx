@@ -112,7 +112,7 @@ export function Contrato() {
 
 // ---------- Casa ----------
 
-const ABAS: [C.Aba, string, string][] = [['inicio', 'Início', 'casa'], ['treinos', 'Evoluir', 'subir'], ['jornada', 'Carreira', 'taca'], ['mais', 'Mais', 'mais']];
+const ABAS: [C.Aba, string, string][] = [['inicio', 'Início', 'casa'], ['treinos', 'Evoluir', 'subir'], ['tabela', 'Tabela', 'tabela'], ['jornada', 'Carreira', 'taca'], ['mais', 'Mais', 'mais']];
 export function Casa() {
   const c = useMinha()!, aba = C.useCarreira((s) => s.aba);
   const b = clubeBase(c.clube), novos = avisos(c), mora = MORA[aba] ?? aba;
@@ -385,7 +385,7 @@ function Jogo90({ naDisputa }: { naDisputa: () => void }) {
   const c = useMinha(), rapido = C.useCarreira((s) => s.rapido), calmo = L.useLoja((s) => s.salvo.opcoes.reduzir), p = c?.partida;
   const aberta = p?.aberta ?? null, min = p?.min ?? 0, fim = p?.fim ?? true, ultima = p?.linhas[p.linhas.length - 1];
   const gol = p?.linhas.slice(-2).find((l) => l.min === min && (l.tipo === 'golNosso' || l.tipo === 'golEmbalo' || l.tipo === 'golDeles' || l.tipo === 'golContra')), frase = ultima?.min === min, emDisputa = !!p?.disputa;
-  const [mexe, setMexe] = useState(false), [abertura, setAbertura] = useState(min === 0), ritmo = rapido ? 1.9 : 1;
+  const [abertura, setAbertura] = useState(min === 0), ritmo = rapido ? 1.9 : 1;
   // O placar e a narração esperam a bola bater na rede. Quem volta para a tela já viu esse minuto.
   const [viu, setViu] = useState(min), suspense = !!gol && viu !== min, festa = !!gol && !suspense && viu > 0 && chegou.current !== min;
   useEffect(() => {
@@ -428,10 +428,9 @@ function Jogo90({ naDisputa }: { naDisputa: () => void }) {
       <footer>
         {p.ausente ? <p className="no-banco">{p.ausente === 'lesao' ? 'Você está machucado.' : 'Você está afastado.'} O time joga sem você.</p> : p.min < p.entra ? <p className="no-banco">No banco. Você entra aos {p.entra} minutos.</p> : <Folego v={p.energia} fim={energiaNoFim(p)} ritmo={p.postura === 'poupar' ? 1 : p.postura === 'normal' ? 2 : 3} cada={minutosPorLance(p)} />}
         {acabou ? <Contagem /> : p.ausente ? <button className="secundario" onClick={C.irAoResultado}>Pular para o resultado</button> : emDisputa ? <p className="no-banco">Cinco cobranças para cada lado. A terceira é sua.</p> : <>
-          {mexe && <div className="grupo tres" role="group" aria-label="Posição em campo">{POSICOES.map(([q, n, d]) => <button key={q} aria-pressed={p.posicao === q} onClick={() => C.posicao(q)}><b>{n}</b><small>{d}</small></button>)}</div>}
+          <div className="grupo tres" role="group" aria-label="Posição em campo">{POSICOES.map(([q, n, d]) => <button key={q} aria-pressed={p.posicao === q} onClick={() => C.posicao(q)}><b>{n}</b><small>{d}</small></button>)}</div>
           <div className="grupo tres" role="group" aria-label="Esforço">{POSTURAS.map(([q, n, d]) => <button key={q} aria-pressed={p.postura === q} onClick={() => C.postura(q)}><b>{n}</b><small>{d}</small></button>)}</div>
-          <button className="texto" aria-expanded={mexe} onClick={() => setMexe(!mexe)}>{mexe ? 'Esconder posição' : `Posição: ${POSICOES.find(([q]) => q === p.posicao)![1]}. Mudar`}</button>
-          {p.capitao && <button className="secundario grito" disabled={p.gritou || aberta !== null || p.min < p.entra} onClick={C.levantar}><b>{p.gritou ? 'Time ligado' : 'Levantar o time'}</b></button>}</>}
+          {p.capitao && <button className="secundario grito" disabled={p.gritou || aberta !== null || p.min < p.entra} onClick={C.levantar}><b>{p.gritou ? 'Time animado' : 'Animar o time'}</b><small>{p.gritou ? 'Você já usou neste jogo' : 'Mais chance de gol, uma vez por jogo'}</small></button>}</>}
       </footer>
     </div>
   );

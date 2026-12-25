@@ -40,7 +40,7 @@ export function passos(c: Carreira): Passo[] {
   return [
     ...(c.reserva ? [{ id: 'titular', titulo: 'Virar titular', ganha: 'Começa jogando e recebe o salário inteiro.', itens: [item('Confiança do técnico', c.moral, VIDA.titularMoral)], feito: false }] : []),
     { id: 'dez', titulo: 'Vestir a camisa 10', ganha: 'Faltas e pênaltis do time passam a ser seus.', itens: para(PARA_DEZ), feito: c.dez },
-    { id: 'faixa', titulo: 'Virar capitão', ganha: 'Manda o companheiro correr e levanta o time no jogo.', itens: para(PARA_FAIXA), feito: c.capitao },
+    { id: 'faixa', titulo: 'Virar capitão', ganha: 'Manda o companheiro correr e anima o time no jogo.', itens: para(PARA_FAIXA), feito: c.capitao },
     ...(eu.div === 'C' ? [subir('Subir para a Série B', false)] : []),
     { ...subir(br ? 'Chegar à Série A' : 'Chegar à 1ª divisão', eu.div === 'A'), id: 'sobeA', ...(eu.div === 'B' && br ? { ganha: 'Os dois primeiros sobem direto. Do 3º ao 6º, playoffs.' } : {}) },
     { id: 'copa', titulo: `Ganhar a ${PAISES[p].copa}`, ganha: copa.vivo ? 'São seis jogos de mata-mata. Empatou, pênaltis.' : 'Seu clube caiu neste ano. No próximo tem mais.', itens: [item('Fases vencidas neste ano', copa.venceu, FASES.length)], feito: !!c.temporada.copa || daqui.some((h) => h.copa) },
