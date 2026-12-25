@@ -21,7 +21,7 @@ Criar (nome, perna boa, ponto forte, tom de pele) → teste de 4 lances ou escol
 - A nota vira experiência, e experiência vira ponto. Atributo alto custa mais.
 - Salário por jogo, mais 50% por gol e 30% por assistência. Clube maior paga mais.
 - Propostas aparecem no meio e no fim da temporada; dá para se oferecer a um clube, conforme o overall, e recusar proposta agrada a técnico e torcida.
-- Chuteiras em lista única, por preço; só as baratas tiram algum atributo.
+- Chuteiras em cinco séries, por preço; só as baratas tiram algum atributo.
 
 ## Ligar o login (precisa da conta do autor)
 1. Criar um projeto em supabase.com e rodar `supabase/migrations/0001_saves.sql` no SQL Editor.

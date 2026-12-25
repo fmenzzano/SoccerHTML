@@ -69,7 +69,7 @@ function Proposta({ p, i }: { p: K.Proposta; i: number }) {
       <p>{dinheiro(p.salario)} por jogo{d !== 0 && <em className={d > 0 ? 'mais' : 'menos'}>{dinheiro(Math.abs(d))} a {d > 0 ? 'mais' : 'menos'}</em>}</p>
       {!!p.luvas && <p>Luvas na assinatura: <b>{dinheiro(p.luvas)}</b></p>}<Ensina c={c} id={p.clube} />
       {conf ? <><p>{muda && `Você passa a jogar ${NO_PAIS[pais]}. `}Mudar de clube zera a relação com técnico, elenco e torcida.</p><div className="grupo"><button onClick={() => setConf(false)}><b>Voltar</b></button><button aria-pressed onClick={() => C.aceitar(i)}><b>Assinar</b></button></div></>
-        : <div className="grupo"><button onClick={() => C.recusar(i)}><b>Recusar</b></button><button aria-pressed onClick={() => setConf(true)}><b>Aceitar</b></button></div>}
+        : <div className="grupo"><button onClick={() => C.recusar(i)}><b>Recusar</b></button><button aria-pressed disabled={!K.podeTrocar(c)} onClick={() => setConf(true)}><b>{K.podeTrocar(c) ? 'Aceitar' : 'Janela fechada'}</b></button></div>}
     </section>
   );
 }
@@ -81,11 +81,13 @@ function Passos() {
 }
 
 const DIZ: Record<Interesse, string> = { meu: 'Seu clube', titular: 'Quer você', reserva: 'Pode aceitar', longe: 'Longe ainda' };
+const quandoAbre = (c: K.Carreira) => { const j = K.proximaJanela(c); return j ? `Abre de novo da rodada ${j[0]} à ${j[1]}.` : 'Agora, só no fim da temporada.'; };
 function Clubes() {
   const c = useMinha(), [pais, setPais] = useState<Pais>(K.meuPais(c)), [div, setDiv] = useState<Divisao>(K.meuClube(c).div), clubes = pais === K.meuPais(c) ? c.clubes : c.fora[pais]!, [aberto, setAberto] = useState(''), f = fase(c), espera = c.proxCandidatura - c.rodada;
   return (
     <>
       <p className="explica">Seu overall é <b>{overall(c)}</b>{f !== 0 && <>, e a fase {f > 0 ? 'boa soma' : 'ruim tira'} <b>{Math.abs(f)}</b></>}. Cada clube pede um mínimo. Toque para se oferecer.</p>
+      <p className={`janela-agora ${K.janelaAberta(c) ? 'aberta' : ''}`}><b>{K.janelaAberta(c) ? 'Janela aberta' : 'Janela fechada'}</b> {K.janelaAberta(c) ? `Dá para pedir até a rodada ${K.fimDaJanela(c)}, um clube por jogo.` : quandoAbre(c)}</p>
       {c.candidatura && <p className="recado-pedido">Pedido feito {artigo(clubeBase(c.candidatura).nome) === 'a' ? 'à' : 'ao'} {clubeBase(c.candidatura).nome}. A resposta vem depois do próximo jogo.</p>}
       <Paises valor={pais} mudar={(p) => { setPais(p); setAberto(''); if (!PAISES[p].ligas[div]) setDiv('B'); }} />
       <div className={`grupo ${pais === 'BR' ? 'tres' : ''}`}>{divisoesDe(pais).map((d) => <button key={d} aria-pressed={d === div} onClick={() => setDiv(d)}><b>{divisao(pais, d)}</b></button>)}</div>
@@ -95,7 +97,7 @@ function Clubes() {
           <li key={k.id} className={`${q.tipo} ${sel ? 'aberto' : ''}`}><button aria-expanded={sel} onClick={() => setAberto(sel ? '' : k.id)}><Escudo id={k.id} tam={30} /><span><b>{b.nome}</b><small>{DIZ[q.tipo]}</small></span><em>{exige(k.forca)}</em></button>
             {sel && <div><ul className="destaques">{[...k.elenco].sort((x, y) => overDe(k, y) - overDe(k, x)).slice(0, 4).map((j) => <li key={j[0]}><b>{overDe(k, j)}</b>{nomeJogador(j[0])}<small>{SETORES[posicaoDe(j[0])]}</small></li>)}</ul>{q.tipo === 'meu' ? <p>Você já joga aqui.</p> : q.tipo === 'longe' ? <p>Faltam {q.falta} de overall para eles ouvirem você.</p> : <>
               <p>{q.tipo === 'titular' ? 'Aceitam você como titular.' : 'Podem dizer não. Se aceitarem, você começa no banco até convencer o técnico.'} O técnico de agora não vai gostar do pedido.</p>
-              <button className="secundario" disabled={!!c.playoff || !!c.mundial || presoNoTorneio(c) || !!c.candidatura || espera > 0 || tem || !K.janelaAberta(c, k.id)} onClick={() => { setAberto(''); C.pedir(k.id); }}>{c.playoff || c.mundial || presoNoTorneio(c) ? 'Só depois da decisão' : tem ? 'Já fez proposta' : !K.janelaAberta(c, k.id) ? 'Outro país, só na próxima temporada' : c.candidatura ? 'Espere a resposta do outro pedido' : espera > 0 ? `Novo pedido daqui a ${espera} ${espera === 1 ? 'jogo' : 'jogos'}` : 'Pedir para jogar aqui'}</button></>}</div>}</li>
+              <button className="secundario" disabled={!!c.playoff || !!c.mundial || presoNoTorneio(c) || !!c.candidatura || espera > 0 || tem || !K.janelaAberta(c)} onClick={() => { setAberto(''); C.pedir(k.id); }}>{c.playoff || c.mundial || presoNoTorneio(c) ? 'Só depois da decisão' : tem ? 'Já fez proposta' : !K.janelaAberta(c) ? 'Janela fechada' : c.candidatura ? 'Espere a resposta do outro pedido' : espera > 0 ? `Novo pedido daqui a ${espera} ${espera === 1 ? 'jogo' : 'jogos'}` : 'Pedir para jogar aqui'}</button></>}</div>}</li>
         );
       })}</ul>
     </>

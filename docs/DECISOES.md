@@ -262,3 +262,14 @@ Usuários acharam a falta difícil, pouco recompensadora e com gesto pouco claro
 - **Com a bola no ar, arrastar para o lado entorta o chute.** O voo fica mais lento enquanto dá para puxar. O atributo Efeito manda no tamanho da curva, e o goleiro demora mais a reagir a ela.
 - **Não é gol garantido.** Nos robôs, de 18% a 24% antes; agora de 25% a 60%, conforme o atributo e a mão. Puxar até o fim quase sempre manda para fora.
 - **O resultado é salvo ao sair do pé e trocado quando a curva trava**, a 4 m do gol ou no primeiro toque. Fechar o jogo no meio não dá outra chance.
+
+## Chuteiras desenhadas e jornada maior
+- **Cada chuteira tem desenho próprio** (`ui/Bota.tsx`), sem marca nem número de modelo real. A Pé de Craque segue o espírito das chuteiras de batedor dos anos 2000: preto e dourado, com anéis de borracha na zona do chute.
+- **São 29, em cinco séries.** Quem comprava a Pé de Craque na quinta temporada não tinha mais o que buscar: agora há quatro lendas acima dela, de R$ 1,8 a R$ 9 milhões.
+- **O salto entre lendas é pequeno** (de +11 para até +16 em tudo, com teto de 99), para o jogo não ficar fácil. Preço e bônus das 18 antigas não mudaram.
+
+## Duas janelas para trocar de clube
+Um jogador saiu do 10º colocado na rodada 18, foi para o líder e ganhou o título jogando 40 minutos.
+- **Trocar de clube só nas rodadas 1 a 3 e 9 a 11**, além da janela entre temporadas. Vale para pedido, proposta e mudança de país.
+- **Na reta final a janela fica fechada**: ninguém pula para o campeão nem foge de quem vai cair.
+- **Dentro da janela dá para tentar um clube por jogo**, até três; antes era um pedido a cada três jogos. A resposta vem depois do jogo, e quem pediu na última rodada ainda assina antes da seguinte.

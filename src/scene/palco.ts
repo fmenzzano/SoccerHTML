@@ -46,7 +46,7 @@ export interface Escuta {
 }
 
 export interface Uniforme { camisa: string; calcao: string; meiao: string; numero: string }
-export interface Figurino { nos: Uniforme; eles: Uniforme; pele: number; numero: number; chuteira: string; clima?: Clima; aparencia?: Aparencia }
+export interface Figurino { nos: Uniforme; eles: Uniforme; pele: number; numero: number; chuteira: string; sola?: string; clima?: Clima; aparencia?: Aparencia }
 
 const UNIFORMES: { camisa: string; calcao: string; meiao: string; numero: string }[] = [
   { camisa: '#e8482a', calcao: '#ffffff', meiao: '#e8482a', numero: '#ffffff' },
@@ -240,7 +240,7 @@ export class Palco {
     const nosso: Uniforme = fig?.nos ?? { camisa: ATLETA.camisa, calcao: ATLETA.calcao, meiao: ATLETA.meiao, numero: '#123c8c' };
     this.uniNosso = nosso;
     this.estadio.cores(nosso.camisa, uni.camisa, s.seed);
-    this.elenco.vestir(0, { ...ATLETA, ...nosso, ...(fig ? { pele: PELES[fig.pele] ?? ATLETA.pele, chuteira: fig.chuteira, ...doVisual(fig.aparencia) } : {}) }, fig?.numero ?? 10, nosso.numero, fig?.aparencia ?? null);
+    this.elenco.vestir(0, { ...ATLETA, ...nosso, ...(fig ? { pele: PELES[fig.pele] ?? ATLETA.pele, chuteira: fig.chuteira, ...(fig.sola ? { sola: fig.sola } : {}), ...doVisual(fig.aparencia) } : {}) }, fig?.numero ?? 10, nosso.numero, fig?.aparencia ?? null);
     const colegas = s.companheiros?.length ?? 0;
     this.elenco.vestir(1, { camisa: '#12c2ae', calcao: '#0b3d4a', meiao: '#12c2ae', pele: rng.escolher(PELES), cabelo: rng.escolher(CABELOS), chuteira: '#ffffff', luva: '#ffffff', corte: rng.inteiro(0, 2) }, 1, '#0b3d4a');
     for (let i = 0; i < 6; i++) {
@@ -260,7 +260,7 @@ export class Palco {
     for (const o of [this.bola, this.rastro.malha, this.anel.grupo, this.setas.grupo, this.previa.malha, ...this.leque.map((l) => l.malha), this.linhaDebug, this.linha, ...this.marcos]) o.visible = false;
     if (this.novo) this.novo.feliz = true;
     this.estadio.clima('noite'); this.estadio.cores(n.camisa, n.camisa, seed); this.estadio.animo = 0.45;
-    this.elenco.vestir(0, { ...ATLETA, ...n, pele: PELES[fig.pele] ?? ATLETA.pele, chuteira: fig.chuteira, ...doVisual(fig.aparencia) }, fig.numero, n.numero, fig.aparencia ?? null);
+    this.elenco.vestir(0, { ...ATLETA, ...n, pele: PELES[fig.pele] ?? ATLETA.pele, chuteira: fig.chuteira, ...(fig.sola ? { sola: fig.sola } : {}), ...doVisual(fig.aparencia) }, fig.numero, n.numero, fig.aparencia ?? null);
     const numeros = [1, 5, 9, 7, 8, 3, 11].map((x) => (x === fig.numero ? 6 : x));
     for (let i = 1; i < GENTE; i++) { const g = i === 5; this.elenco.vestir(i, { ...(g ? { camisa: '#12c2ae', calcao: '#0b3d4a', meiao: '#12c2ae', luva: '#ffffff' } : n), pele: rng.escolher(PELES), cabelo: rng.escolher(CABELOS), chuteira: '#1a1a22', corte: rng.inteiro(0, 2) }, g ? 1 : numeros[i - 1] === 1 ? 4 : numeros[i - 1]!, g ? '#0b3d4a' : n.numero); }
     if (this.novo) this.novo.feliz = false;

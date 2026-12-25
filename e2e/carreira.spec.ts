@@ -772,3 +772,23 @@ test('trader: escolhe o valor, compra, vende, e a operação aberta não se perd
   expect(await J(page, 'c.patrimonio.trader.aberta')).toBeNull(); expect(await J(page, 'c.dinheiro - c.patrimonio.trader.ultimas[0].saiu')).toBe(antes);
   expect(erros).toEqual([]);
 });
+
+test('loja de chuteiras em séries, compra da lenda e janela fechada na reta final', async ({ page }, info) => {
+  const erros = vigiar(page), base = K.novaCarreira({ nome: 'Tião', pe: 'direito', estilo: 'matador', seed: 11, acertos: 2 });
+  const abrir = (x: K.Carreira) => page.evaluate(`(() => { const g = window.__jogo; g.loja.salvar({ tutorial: true, jaJogou: true, carreira: ${JSON.stringify(x)} }); g.carreira.abrir('inicio'); })()`);
+  const sobra = () => page.evaluate(`(() => { const m = document.querySelector('.casa main'); return m.scrollWidth - m.clientWidth; })()`);
+  await page.goto(`./?teste=1${LEVE}`); await fase(page, 'mira'); await abrir({ ...base, dinheiro: 1000000 });
+  await page.evaluate("window.__jogo.carreira.irAba('loja', 'chuteiras')");
+  await expect(page.locator('.serie')).toHaveCount(5); await expect(page.locator('.no-pe')).toContainText('Surrada'); expect(await sobra()).toBe(0);
+  await page.screenshot({ path: `.shots/${info.project.name}-chuteiras.png`, scale: 'css' });
+  await page.locator('.chuteiras li', { hasText: 'Pé de Craque' }).getByRole('button').click();
+  await page.getByRole('button', { name: /Comprar por/ }).click(); await page.getByRole('button', { name: 'Fechar' }).click();
+  await expect(page.locator('.no-pe')).toContainText('Pé de Craque'); expect(await J(page, 'c.calcada')).toBe('camisa10');
+  const ofertas = [{ clube: 'REM', salario: 900, validade: 30 }];
+  await abrir({ ...base, rodada: 17, propostas: ofertas }); await page.locator('nav').getByRole('button', { name: 'Carreira' }).click();
+  await expect(page.getByRole('button', { name: 'Janela fechada' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Clubes', exact: true }).click(); await expect(page.locator('.janela-agora')).toContainText('só no fim da temporada');
+  await abrir({ ...base, rodada: 9, propostas: ofertas }); await page.locator('nav').getByRole('button', { name: 'Carreira' }).click();
+  await expect(page.getByRole('button', { name: 'Aceitar' })).toBeEnabled();
+  expect(erros).toEqual([]);
+});

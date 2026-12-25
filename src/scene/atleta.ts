@@ -111,7 +111,7 @@ class Ator {
     this.geo.setIndex(indices(nv, ap.camisa === 'dentro'));
     const cor = CORES_CABELO[ap.cor]![1], c = this.uni.uCor.value, por = (p: ParteCorpo, x: string) => c[PARTES.indexOf(p)]!.set(x);
     por('pele', ap.manga === 'comprida' ? v.camisa : v.pele); por('cabeca', v.pele); por('mao', v.luva ?? (ap.pulso === 'luvas' ? '#23262f' : v.pele)); por('camisa', v.camisa); por('camisaDentro', v.camisa); por('gola', corNumero); por('calcao', v.calcao); por('meia', v.meiao); por('chuteira', v.chuteira);
-    por('sola', new THREE.Color(v.chuteira).getHSL({ h: 0, s: 0, l: 0 }).l > 0.6 ? '#2a2f3c' : '#f3f0e4');
+    por('sola', v.sola ?? (new THREE.Color(v.chuteira).getHSL({ h: 0, s: 0, l: 0 }).l > 0.6 ? '#2a2f3c' : '#f3f0e4'));
     this.uni.uFriso.value.set(corNumero); this.uni.uFaixa.value.set(v.pele); this.uni.uCabelo.value.set(cor); this.uni.uLuva.value = v.luva ? 0.011 : ap.pulso === 'luvas' ? 0.003 : 0; this.uni.uPunho.value = (ap.manga === 'comprida' ? -1 : 1) * (ap.pulso === 'fitas' ? 3 : ap.pulso === 'munhequeira' || ap.pulso === 'escura' ? 2 : 1) * (ap.manga === 'comprida' || ['munhequeira', 'escura', 'fitas'].includes(ap.pulso) ? 1 : 0);
     this.uni.uPulseira.value.set(ap.pulso === 'escura' ? '#23262f' : '#f3f3f3');
     const t = ap.tatuagem, bracos = ap.manga === 'curta'; this.uni.uTatu.value.set(Number(bracos && (t === 'braco' || t === 'bracos' || t === 'fechado')), Number(bracos && (t === 'bracos' || t === 'fechado')), Number(t === 'perna' || t === 'fechado'));

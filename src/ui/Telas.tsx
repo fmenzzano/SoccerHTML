@@ -5,7 +5,8 @@ import { nomeJogador } from '../data/jogadores';
 import { Ranking } from './Ranking';
 import { Carta, Medidores } from './Carta';
 import { Desempenho, EfeitosAtivos, Remedios } from './Desempenho';
-import { CHUTEIRAS } from '../data/chuteiras';
+import { CHUTEIRAS, SERIES } from '../data/chuteiras';
+import { Bota } from './Bota';
 import { NOME_ATRIBUTO, NOME_ESTILO, NOME_PESO, dinheiro, textoLinha } from '../data/textos';
 import * as K from '../core/carreira';
 import { caiEm, classificar, divisoesDe, playoffEm, pontos, sobeEm, type Divisao } from '../core/liga';
@@ -326,19 +327,20 @@ function Loja() {
   useEffect(() => { C.marcarVisto('loja', s); }, [s]);
   return <><div className={`grupo ${secoes.length > 2 ? 'quatro' : ''} secoes-loja`}>{secoes.map(([k, n]) => <button key={k} aria-pressed={s === k} onClick={() => setS(k)}><b>{n}</b>{novos.some((a) => a.aba === 'loja' && a.secao === k) && <u aria-label="novidade" />}</button>)}</div>{s === 'chuteiras' ? <Chuteiras /> : s === 'performance' ? <Desempenho /> : s === 'luxo' ? <Luxos /> : s === 'praia' ? <Folgas /> : s === 'negocios' ? <Negocios /> : s === 'investir' ? <Investir /> : s === 'equipe' ? <EquipeParticular /> : <Bens tipo={s} />}{aberta && <p className="explica">{listar(aberta.blocos.map((k) => SECOES.find(([q]) => q === k)![1]))} {aberta.blocos.length === 1 ? 'abre' : 'abrem'} daqui a {aberta.falta} {aberta.falta === 1 ? 'jogo' : 'jogos'}.</p>}</>;
 }
-/** Uma lista só, da mais simples à mais cara. */
+/** Por série e, dentro dela, da mais simples à mais cara. */
 const RANQUE = [...CHUTEIRAS].sort((a, b) => a.preco - b.preco);
-const nivel = (preco: number) => (preco < 3000 ? 1 : preco < 12000 ? 2 : preco < 40000 ? 3 : preco < 200000 ? 4 : 5);
+/** Quem soma em tudo cabe em uma linha: "Tudo +12", ou "Tudo +12 a +16". */
+const porAtributoIgual = (b: object) => { const v = Object.values(b) as number[], a = Math.min(...v), z = Math.max(...v); return a === z ? `Tudo +${a}` : `Tudo +${a} a +${z}`; };
 function Chuteiras() {
-  const c = useMinha()!, [quer, setQuer] = useState<(typeof RANQUE)[number] | null>(null);
-  return <>{quer && <Compra nome={quer.nome} preco={quer.preco} saldo={c.dinheiro} foto={<span className="foto" style={{ color: quer.cor }}><Icone nome="chuteiraCheia" /></span>} linhas={[Object.entries(quer.bonus).map(([k, v]) => `${NOME_ATRIBUTO[k as K.Atributo]} ${v > 0 ? '+' : ''}${v}`).join(', '), 'Você paga uma vez só.']} pronto="já está no pé." comprar={() => C.comprar(quer.id)} fechar={() => setQuer(null)} />}<ul className="chuteiras">{RANQUE.map((q) => {
-    const tem = c.chuteiras.includes(q.id), usa = c.calcada === q.id, n = nivel(q.preco);
+  const c = useMinha()!, calcada = CHUTEIRAS.find((q) => q.id === c.calcada) ?? CHUTEIRAS[0]!, [quer, setQuer] = useState<(typeof RANQUE)[number] | null>(null);
+  return <>{quer && <Compra nome={quer.nome} preco={quer.preco} saldo={c.dinheiro} foto={<Bota id={quer.id} />} linhas={[Object.entries(quer.bonus).map(([k, v]) => `${NOME_ATRIBUTO[k as K.Atributo]} ${v > 0 ? '+' : ''}${v}`).join(', '), quer.frase, 'Você paga uma vez só.']} pronto="já está no pé." comprar={() => C.comprar(quer.id)} fechar={() => setQuer(null)} />}<section className="no-pe"><Bota id={calcada.id} /><div><small>No pé</small><b>{calcada.nome}</b><span>{calcada.frase}</span></div><p><b>{c.chuteiras.length} de {CHUTEIRAS.length}</b> na coleção</p></section>{SERIES.map(([serie, titulo]) => { const l = RANQUE.filter((q) => q.serie === serie); return <section key={serie} className={`serie s-${serie}`}><h2>{titulo}<small>{l.filter((q) => c.chuteiras.includes(q.id)).length} de {l.length}</small></h2><ul className="chuteiras">{l.map((q) => {
+    const tem = c.chuteiras.includes(q.id), usa = c.calcada === q.id;
     return (
-      <li key={q.id} className={usa ? 'usa' : ''}><span className="foto" style={{ color: q.cor }}><Icone nome="chuteiraCheia" /></span>
-        <div><b>{q.nome}</b><small className="nivel" role="img" aria-label={`Nível ${n} de 5`}>{'★'.repeat(n)}<i>{'★'.repeat(5 - n)}</i></small><p>{Object.entries(q.bonus).map(([k, v]) => <em key={k} className={v > 0 ? 'mais' : 'menos'}>{NOME_ATRIBUTO[k as K.Atributo]} {v > 0 ? '+' : ''}{v}</em>)}</p></div>
+      <li key={q.id} className={usa ? 'usa' : ''}><Bota id={q.id} />
+        <div><b>{q.nome}</b><p>{Object.keys(q.bonus).length === K.ATRIBUTOS.length ? <em className="mais">{porAtributoIgual(q.bonus)}</em> : Object.entries(q.bonus).map(([k, v]) => <em key={k} className={v > 0 ? 'mais' : 'menos'}>{NOME_ATRIBUTO[k as K.Atributo]} {v > 0 ? '+' : ''}{v}</em>)}</p></div>
         <button disabled={usa || (!tem && c.dinheiro < q.preco)} onClick={() => (tem ? C.comprar(q.id) : setQuer(q))}>{usa ? 'No pé' : tem ? 'Calçar' : dinheiro(q.preco)}</button></li>
     );
-  })}</ul></>;
+  })}</ul></section>; })}</>;
 }
 
 // ---------- Partida ----------

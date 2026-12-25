@@ -26,8 +26,8 @@ export function avisos(c: Carreira): Aviso[] {
   if (novo !== 'corte') por('drible', 'treinos', undefined, `Drible novo: ${DRIBLES[novo].nome}`, 'Ver como se faz', novo);
   // No começo da carreira não há o que pedir: espera alguns jogos com números para mostrar.
   if (c.rodada >= c.proxAumento && c.temporada.jogos >= 3) por('aumento', 'jornada', 'contrato', 'Hora de falar de salário', 'Já dá para pedir aumento', `${c.ano}.${c.proxAumento}`);
-  if (!c.playoff && !c.mundial && !c.candidatura && c.rodada >= c.proxCandidatura && c.temporada.jogos >= 3) {
-    const eu = meuClube(c), querem = contratam(c).filter((k) => k.forca >= eu.forca + 4 && janelaAberta(c, k.id) && interesse(c, k).tipo === 'titular').sort((a, b) => b.forca - a.forca);
+  if (janelaAberta(c) && !c.playoff && !c.mundial && !c.candidatura && c.rodada >= c.proxCandidatura && c.temporada.jogos >= 3) {
+    const eu = meuClube(c), querem = contratam(c).filter((k) => k.forca >= eu.forca + 4 && interesse(c, k).tipo === 'titular').sort((a, b) => b.forca - a.forca);
     if (querem[0]) por('clubes', 'jornada', 'clubes', 'Clube maior aceita você', `${querem.length === 1 ? 'Um clube' : `${querem.length} clubes`} mais ${querem.length === 1 ? 'forte' : 'fortes'} de olho`, `${c.ano}.${querem[0].id}`);
   }
   if (c.rodada >= 5) {

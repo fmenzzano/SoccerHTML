@@ -20,7 +20,7 @@ export interface Pose {
 export interface Gesto { tipo: 'parado' | 'corrida' | 'chute' | 'corte' | 'comemora' | 'lamento'; x: number; z: number; giro: number; t: number; y?: number; canhoto?: boolean; lado?: number; /** As duas mãos seguram algo neste ponto do campo. */ ergue?: { x: number; y: number; z: number; giro: number }; inclina?: number; /** Barreira: mãos na frente do corpo. */ maos?: boolean; olha?: { x: number; y: number; z: number };
   /** Pé por cima da bola: `k` de 0 a 1 passa um pé e depois o outro, fechando para `lado`. */ pedala?: { k: number; lado: number; bola: { x: number; y: number; z: number } }; /** Quanto o tronco dobra para a frente (negativo) ou para trás. */ dobra?: number; /** Pés da carretilha: `k` da finta inteira, `p` até quando a bola fica no pé, `pe` 1 destro. */ carretilha?: { k: number; p: number; dupla: boolean; pe: number; bola: { x: number; y: number; z: number } }; /** Pé de apoio da finta encostado na bola. */ toca?: { k: number; bola: { x: number; y: number; z: number } } }
 export interface Visual {
-  camisa: string; calcao: string; meiao: string; pele: string; cabelo: string; chuteira: string; luva?: string;
+  camisa: string; calcao: string; meiao: string; pele: string; cabelo: string; chuteira: string; sola?: string; luva?: string;
   /** 0 baixo, 1 black, 2 moicano, -1 sem cabelo ou com corte especial. */
   corte: number;
 }

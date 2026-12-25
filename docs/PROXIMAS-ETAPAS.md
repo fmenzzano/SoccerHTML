@@ -206,7 +206,7 @@ A Etapa 1 vem primeiro porque o resto depende de o resultado parecer justo. Os c
 - **Camisa 10 e faixa são conquistadas.** A 10 pede 6 jogos, elenco 68 e técnico 62. A faixa pede 20 jogos, elenco 82 e técnico 72.
 - **Capitão** toca em um companheiro para ele arrancar e, uma vez por jogo, levanta o time.
 - **Rebote** só volta para você se sobrar perto da linha do seu chute. Fora disso, um companheiro pode aproveitar ou a jogada acaba.
-- **Chuteiras:** 18, em quatro faixas. As baratas trocam um atributo por outro, as do meio não tiram nada, e a mais cara soma em tudo.
+- **Chuteiras:** 29, em cinco séries (Várzea, Profissional, Elite, Tecnologia e Lendas). As baratas trocam um atributo por outro, as do meio não tiram nada, e as lendas somam em tudo.
 - **Situações de jogo** (aba Lances): 13 lances para testar sem mexer na carreira.
 
 - **Impedimento** (pedido depois de testar): vale a posição de quem recebe na hora do toque. A linha aparece no gramado e o anel de quem passou dela fica vermelho. Não vale no escanteio nem atrás da bola. Custa menos que perder a bola e não abre contra-ataque.
@@ -278,7 +278,7 @@ Robôs (10 carreiras de 5 temporadas por nível: iniciante, médio e experiente)
 
 - **Seis países com duas divisões** e os clubes de 2026/27: Inglaterra, Espanha, Itália, Alemanha, França e Portugal. Turno único de 19 rodadas (17 onde a primeira divisão tem 18 clubes), três sobem e três caem.
 - **Começo em qualquer país**, sempre em um dos três clubes mais fracos da segunda divisão.
-- **Transferência nos dois sentidos.** Propostas de fora chegam na janela do meio e no fim do ano; dá para se oferecer em Jornada, Clubes. Mudança de país só até a rodada 12.
+- **Transferência nos dois sentidos.** Propostas chegam nas janelas (rodadas 1 a 3 e 9 a 11) e no fim do ano; dá para se oferecer em Jornada, Clubes, nas mesmas janelas.
 - **O mundo não para:** as sete ligas correm juntas. Quem muda encontra a liga nova na mesma rodada, e a antiga segue sem você.
 - **Copa nacional em cada país.** Com menos de 64 clubes, os mais fortes entram na segunda fase.
 - **Champions com 36 clubes:** quatro jogos na fase de liga (na real são oito), passam 16, depois oitavas, quartas, semifinal e final em jogo único. Vagas: 5 ingleses, 5 espanhóis, 4 italianos, 4 alemães, 3 franceses, 2 portugueses e 13 convidados fixos.
