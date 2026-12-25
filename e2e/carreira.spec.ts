@@ -348,6 +348,8 @@ test('Libertadores e Mundial: grupo, final, taça e fim do ano pelas telas', asy
     await page.getByRole('button', { name: 'Jogar', exact: true }).click();
     await page.evaluate(`(() => { const { loja } = window.__jogo; const c = loja.useLoja.getState().salvo.carreira; loja.salvar({ carreira: { ...c, partida: { ...c.partida, aberta: null, min: 89, prox: 99, contra: false, nos: 5, eles: 0 } } }); })()`);
     await page.getByRole('button', { name: 'Ver resultado' }).click({ timeout: 20_000 });
+    // Taça ganha: a festa vem antes do resultado.
+    if (titulo.startsWith('Campeões')) { await expect.poll(() => J(page, 's.tela')).toBe('taca'); await page.getByRole('button', { name: 'Pular' }).click(); await page.getByRole('button', { name: 'Continuar' }).click(); }
     await expect(page.getByRole('heading', { name: titulo })).toBeVisible();
     while (await J(page, 's.tela') === 'posjogo') await page.getByRole('button', { name: 'Continuar' }).click();
     await muda('dilema: null');
