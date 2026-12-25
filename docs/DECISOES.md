@@ -224,3 +224,9 @@
 
 ## Retornos mais leves
 - **Vento e passe viraram etiquetas finas e translúcidas**, a pedido do autor. Manchete grande só para gol, assistência e chute.
+
+## Cobrança de craque
+- **A dificuldade vem da marcação, não do pé.** Pedido do autor: quem ficou bom continua bom. O rival é que reage, e só a quem sobra.
+- **O rival que reage ao seu estilo ficou de fora por enquanto:** o autor preferiu as outras ideias.
+- **Erro tem tamanho.** Perder gol feito custa mais do que errar um lançamento; passe bom que o colega desperdiça não custa nada.
+- **Meta é cobrança, não trava:** perder todas não demite ninguém, só custa confiança, torcida e o aumento.

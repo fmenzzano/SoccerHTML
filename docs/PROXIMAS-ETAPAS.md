@@ -309,6 +309,29 @@ Medido com robôs, 60 torneios por linha:
 
 Sem você, em 300 Copas do Mundo: Espanha 16%, Inglaterra 13%, França 11%, Argentina 10%, Portugal 9% e Brasil 4%.
 
+## 17. Cobrança de craque: partida mais dura, metas, Europa e melhor do mundo
+
+- **Marcação dobrada** (`cerco` em `partida.ts`): cresce com o quanto você sobra diante do rival, itens incluídos, com o peso do jogo e com os gols que você já fez nele. Tira lances e chutes, solta companheiros e põe um segundo homem na frente do gol. Força do chute e atributos não mudam.
+- **Decisão aperta** (`dureza`): reta final, quartas, semifinal e, acima de todas, a final.
+- **O erro do craque pesa** (`abalo`): gol feito perdido, drible perdido, passe errado, chute defendido, e quase nada para lançamento, falta e impedimento. Assistência que o colega perde não conta contra você. O peso cresce com a camisa 10, a faixa e a fama; novato não sente.
+- **Jogo ganho segura:** com dois ou três gols de vantagem a bola chega menos.
+- **Metas da diretoria:** campeonato, taça e participação em gols. Pagam salários; as que faltam tiram confiança e torcida. Trocou de clube, as metas são outras.
+- **Técnico, elenco e torcida esfriam**, mais para quem é famoso.
+- **Europa:** salário maior, luvas na assinatura, clube forte ensina mais e a elite de lá soma 20%. Mais propostas na mesa ajudam a negociar.
+- **Temporada grande vira futebol:** de 0 a 3 pontos em cada atributo no fim do ano.
+- **Melhor do mundo:** overall, gols, nota e taças, com o peso de cada liga. Os três primeiros recebem prêmio.
+- **Itens:** as preparações que somam em tudo rendem 25% menos a cada uma em sequência (piso de 40%) e voltam ao normal em 14 jogos.
+
+Medido com robôs seguindo uma carreira de overall 67 com itens, 6 carreiras de 4 anos:
+
+| | Antes | Agora |
+|---|---|---|
+| Vitórias | 80 a 90% | 70 a 74% |
+| Gols por jogo | 1,7 a 1,9 | 0,9 a 1,2 |
+| Vitórias por 5 ou mais | 29 a 38% | 5 a 10% |
+| Ligas ganhas | 23 de 24 | 14 de 24 |
+| Jogos com as três relações em 95 ou mais | 54 a 86% | 0 a 7% |
+
 ## Fontes
 - Europa 2026/27: páginas de temporada da Wikipedia em inglês (Premier League, EFL Championship, La Liga, Segunda División, Serie A, Serie B, Bundesliga, 2. Bundesliga, Ligue 1, Ligue 2, Primeira Liga, Liga Portugal 2 e a fase de liga da Champions)
 - Copa do Brasil 2027: [Super Rádio Tupi](https://www.tupi.fm/?p=2579563), [Tribuna de Jundiaí](https://tribunadejundiai.com.br/mais/esportes/copa-do-brasil-2027-veja-os-jogos-da-primeira-fase/). Playoffs da Série B: [CBF](https://www.cbf.com.br/futebol-brasileiro/noticias/competicoes-ranking/a/brasileirao-serie-b-comeca-com-novo-formato), [Diário do Nordeste](https://diariodonordeste.verdesmares.com.br/opiniao/colunistas/alexandre-mota/fortaleza-vai-ter-vantagem-no-mata-mata-contra-o-criciuma-pelo-acesso-a-serie-a-veja-1.3805985)

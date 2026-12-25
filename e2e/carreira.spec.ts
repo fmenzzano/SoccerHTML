@@ -695,3 +695,21 @@ test('convocação: a lista abre no Início, o jogo é do Brasil e a chave apare
   await page.reload(); await fase(page, 'mira').catch(() => undefined); expect(await J(page, 'c.torneio.eu')).toBe('sBRA');
   expect(erros).toEqual([]);
 });
+
+test('metas da diretoria, melhor do mundo e fim de temporada cabem na tela', async ({ page }, info) => {
+  const erros = vigiar(page), base = K.novaCarreira({ nome: 'Tião', pe: 'direito', estilo: 'matador', seed: 11, acertos: 2 });
+  let c: K.Carreira = { ...base, rodada: 18, clubes: base.clubes.map((x) => ({ ...x, j: 18, v: x.id === base.clube ? 18 : 0 })), propostas: [{ clube: 'ING.TOT', salario: 24000, validade: 30, luvas: 192000 }] };
+  const abrir = (x: K.Carreira) => page.evaluate(`(() => { const g = window.__jogo; g.loja.salvar({ tutorial: true, jaJogou: true, carreira: ${JSON.stringify(x)} }); g.carreira.abrir('inicio'); })()`);
+  const sobra = () => page.evaluate(`(() => { const m = document.querySelector('.casa main, .folha'); return m.scrollWidth - m.clientWidth; })()`);
+  await page.goto(`./?teste=1${LEVE}`); await fase(page, 'mira'); await abrir(c);
+  await page.locator('nav').getByRole('button', { name: 'Carreira' }).click();
+  await expect(page.getByRole('heading', { name: 'Metas da diretoria' })).toBeVisible(); await expect(page.locator('.metas .falta-item')).toHaveCount(3); await expect(page.getByText('Luvas na assinatura')).toBeVisible(); await expect(page.getByText(/Lá você evolui \d+% mais rápido/)).toBeVisible(); expect(await sobra()).toBe(0);
+  await page.locator('nav').getByRole('button', { name: 'Tabela' }).click(); await page.getByRole('button', { name: 'Ranking', exact: true }).click(); await page.getByRole('button', { name: 'Melhor do mundo' }).click();
+  await expect(page.locator('.ranking li')).toHaveCount(11); await expect(page.locator('.ranking .eu')).toContainText('Tião'); expect(await sobra()).toBe(0);
+  c = K.comecarPartida({ ...c, propostas: [] }); c = K.encerrarPartida({ ...c, partida: { ...c.partida!, fim: true, min: 90, nos: 1 } });
+  await abrir({ ...c, posJogo: null });
+  await expect(page.getByText(/Metas da diretoria: \d de 3/)).toBeVisible(); await expect(page.locator('.pe-do-mundo li')).toHaveCount(3); expect(await sobra()).toBe(0);
+  await page.locator('.pe-do-mundo').scrollIntoViewIfNeeded(); await page.screenshot({ path: `.shots/${info.project.name}-fim-metas.png`, scale: 'css' });
+  await page.getByRole('button', { name: 'Abrir janela' }).click(); await expect(page.getByRole('heading', { name: 'Janela de transferências' })).toBeVisible();
+  expect(erros).toEqual([]);
+});
