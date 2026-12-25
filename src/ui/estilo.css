@@ -212,11 +212,14 @@ tr.eu i { color: var(--papel); background: var(--tinta); }
 .legenda span { padding: 1px 10px; border-radius: 4px; }
 .artilharia li { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 4px; }
 .artilharia b { margin-left: auto; font-weight: 800; }
-.chuteiras li { display: grid; grid-template-columns: 58px 1fr auto; gap: 10px; align-items: center; background: var(--noite-2); padding: 10px; border-radius: 8px; }
+.chuteiras li { display: grid; grid-template-columns: 132px 1fr; gap: 6px 12px; align-items: center; background: var(--noite-2); padding: 8px 10px; border-radius: 8px; }
+.chuteiras li > .bota { grid-row: span 2; }
+.bota { display: block; width: 100%; height: auto; border-radius: 8px; background: radial-gradient(circle at 50% 38%, #fff, #cfdcea 78%); }
+.serie { display: grid; gap: 8px; } .serie h2 { display: flex; justify-content: space-between; align-items: baseline; } .serie h2 small { font-size: 16px; font-weight: 600; }
+.s-tecnologia .bota { background: radial-gradient(circle at 50% 42%, #cdeeff, #5f8fb8 88%); } .s-lenda .bota { background: radial-gradient(circle at 50% 42%, #fff3c4, #c79a3a 92%); }
+.no-pe { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; align-items: center; background: var(--noite-2); padding: 10px; border-radius: 8px; } .no-pe .bota { grid-row: span 2; }
+.no-pe small, .no-pe span { display: block; font-size: 16px; line-height: 1.15; } .no-pe div b { font-size: 25px; font-weight: 800; line-height: 1; }
 .chuteiras li.usa { box-shadow: inset 0 0 0 3px var(--sol); }
-.chuteiras .foto { background: var(--papel); border-radius: 6px; padding: 7px; }
-.chuteiras .foto .icone { width: 44px; height: 44px; }
-.chuteiras .foto path { stroke: var(--tinta); stroke-width: 1.4; }
 .chuteiras b { font-size: 21px; font-weight: 800; }
 .chuteiras small { display: block; font-size: 16px; line-height: 1.1; }
 .chuteiras p { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
@@ -487,7 +490,7 @@ button.anel { background: none; border-radius: 50%; } .como-link { justify-self:
 .compra[open] { display: grid; gap: 11px; justify-items: center; text-align: center; animation: entra-compra .18s ease-out; }
 .compra::backdrop { background: rgb(8 14 26 / .72); }
 .compra .bem { width: 132px; }
-.compra .foto .icone { width: 84px; height: 84px; } .compra .foto path { stroke: var(--tinta); stroke-width: 1.4; }
+.compra .bota { width: 240px; }
 .compra h2 { margin: 0; font-size: 26px; line-height: 1.05; color: inherit; }
 .compra ul { display: grid; gap: 5px; font-size: 17px; line-height: 1.2; }
 .compra dl { width: 100%; } .compra .principal, .compra .texto { width: 100%; } .compra .texto { color: var(--tinta); }
@@ -732,3 +735,4 @@ button.anel { background: none; border-radius: 50%; } .como-link { justify-self:
 .puxar svg { width: 28px; } .puxar svg:first-child { rotate: 180deg; }
 .puxar i { width: 34px; height: 34px; border-radius: 50%; background: var(--sol); }
 .puxar[data-lado=esq] svg:first-child, .puxar[data-lado=dir] svg:last-child { color: var(--sol); }
+.janela-agora { padding: 8px 12px; border-radius: 8px; background: var(--noite-2); border-left: 5px solid var(--brasa-escura); font-size: 17px; line-height: 1.2; } .janela-agora b { display: block; font-size: 19px; } .janela-agora.aberta { border-color: var(--mar-escuro); }

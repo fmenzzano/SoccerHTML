@@ -142,7 +142,7 @@ describe('carreira na Europa', () => {
     const c = { ...nova(), rodada: 13 };
     expect(K.aceitarProposta(oferta(c, 'POR.GIL', 16), 0).clube).toBe(c.clube);
     const forte = { ...nova(), ficha: { finalizacao: 80, forca: 80, efeito: 80, passe: 80, drible: 80, velocidade: 80, mentalidade: 80 } };
-    expect(K.candidatar({ ...forte, rodada: 11 }, 'POR.GIL').candidatura).toBeNull(); expect(K.candidatar({ ...forte, rodada: 3 }, 'POR.GIL').candidatura).toBe('POR.GIL');
+    expect(K.candidatar({ ...forte, rodada: 11 }, 'POR.GIL').candidatura).toBeNull(); expect(K.candidatar({ ...forte, rodada: 9 }, 'POR.GIL').candidatura).toBe('POR.GIL');
     const r = jogar(K.candidatar({ ...forte }, 'POR.GIL')); expect(r.propostas.map((p) => p.clube)).toContain('POR.GIL');
   });
   it('jogador famoso recebe proposta de fora, e na Europa o Brasil chama de volta', () => {
@@ -154,7 +154,7 @@ describe('carreira na Europa', () => {
       while (x.ano === 1) x = jogar(sem(x)); while (y.ano === 1) y = jogar(sem(y));
       if (x.propostas.some((p) => paisDe(p.clube) !== 'BR')) vistos.ida++;
       if (y.propostas.some((p) => paisDe(p.clube) === 'BR')) vistos.volta++;
-      for (const p of [...x.propostas, ...y.propostas]) expect(p.validade).toBe(3);
+      for (const p of [...x.propostas, ...y.propostas]) expect(p.validade).toBe(4);
     }
     expect(vistos.ida).toBeGreaterThan(8); expect(vistos.volta).toBeGreaterThan(0);
   });

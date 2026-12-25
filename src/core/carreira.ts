@@ -183,8 +183,8 @@ export const todos = (c: Carreira): Clube[] => [...c.clubes, ...Object.values(c.
 /** Só os clubes onde dá para jogar. */
 export const contratam = (c: Carreira): Clube[] => [...c.clubes, ...Object.values(c.fora).flat()];
 export const acharClube = (c: Carreira, id: string): Clube | undefined => c.clubes.find((x) => x.id === id) ?? c.fora[paisDe(id)]?.find((x) => x.id === id);
-/** Transferência para outro país só até esta rodada: depois a janela fecha. */
-export const JANELA_FORA = 12;
+/** Rodadas em que dá para trocar de clube: no começo e no meio do campeonato. Na reta final, ninguém pula para o líder nem foge de quem vai cair. */
+export const JANELAS = [[1, 3], [9, 11]] as const;
 
 export function fichaInicial(e: Estilo): Ficha {
   const f = { finalizacao: 43, forca: 43, efeito: 43, passe: 43, drible: 43, velocidade: 43, mentalidade: 43 };
@@ -571,26 +571,34 @@ const ofertaDe = (c: Carreira, k: Clube, rng: Rng) => Math.max(paisDe(k.id) === 
 export const LUVAS = { fora: 8, grande: 4, gigante: 84 };
 export const luvasDe = (c: Carreira, k: Clube, salario: number) => Math.round((salario * ((paisDe(k.id) !== meuPais(c) && paisDe(k.id) !== 'BR' ? LUVAS.fora : 0) + (k.forca >= LUVAS.gigante ? LUVAS.grande : 0))) / 100) * 100;
 const oferta = (c: Carreira, k: Clube, rng: Rng) => { const salario = ofertaDe(c, k, rng), luvas = luvasDe(c, k, salario); return { salario, ...(luvas ? { luvas } : {}) }; };
-const validadeDe = (c: Carreira, k: Clube) => (paisDe(k.id) === meuPais(c) ? c.rodada + 3 : Math.min(c.rodada + 3, JANELA_FORA));
-/** Dá para se oferecer a um clube de outro país? A resposta precisa chegar antes de a janela fechar. */
-export const janelaAberta = (c: Carreira, id: string) => paisDe(id) === meuPais(c) || c.rodada < JANELA_FORA - 2;
+const janelaDe = (rodada: number) => JANELAS.find(([a, z]) => rodada >= a - 1 && rodada <= z);
+/** Dá para assinar com outro clube agora? Vale até antes da rodada seguinte à última da janela. */
+export const podeTrocar = (c: Carreira) => !!janelaDe(c.rodada);
+/** Dá para se oferecer? A resposta vem um jogo depois, ainda a tempo de assinar. */
+export const janelaAberta = (c: Carreira) => { const j = janelaDe(c.rodada); return !!j && c.rodada < j[1]; };
+/** A próxima janela que abre neste campeonato, se houver. */
+export const proximaJanela = (c: Carreira) => JANELAS.find(([a]) => a - 1 > c.rodada) ?? null;
+/** Última rodada em que a janela de agora aceita pedido. */
+export const fimDaJanela = (c: Carreira) => janelaDe(c.rodada)?.[1] ?? 0;
+const validadeDe = (c: Carreira) => (janelaDe(c.rodada)?.[1] ?? c.rodada) + 1;
 
 /** Pede para jogar em outro clube. O técnico de agora fica sabendo. */
 export function candidatar(c: Carreira, id: string): Carreira {
   const k = acharClube(c, id);
-  if (!k || !janelaAberta(c, id) || c.playoff || c.mundial || presoNoTorneio(c) || c.candidatura || c.rodada < c.proxCandidatura || c.propostas.some((p) => p.clube === id) || !['titular', 'reserva'].includes(interesse(c, k).tipo)) return c;
-  return { ...c, candidatura: id, proxCandidatura: c.rodada + 3, moral: lim(c.moral - 5, 5, 100), noticia: { tipo: 'pediu', a: id } };
+  if (!k || !janelaAberta(c) || c.playoff || c.mundial || presoNoTorneio(c) || c.candidatura || c.rodada < c.proxCandidatura || c.propostas.some((p) => p.clube === id) || !['titular', 'reserva'].includes(interesse(c, k).tipo)) return c;
+  return { ...c, candidatura: id, proxCandidatura: c.rodada + 1, moral: lim(c.moral - 5, 5, 100), noticia: { tipo: 'pediu', a: id } };
 }
 function responderPedido(c: Carreira, rng: Rng): void {
   const k = c.candidatura ? acharClube(c, c.candidatura) : undefined;
   c.candidatura = null;
   if (!k || k.id === c.clube) return;
+  if (!podeTrocar(c)) { c.noticia = { tipo: 'pediuNao', a: k.id }; return; }
   const { tipo } = interesse(c, k), d = vistoPeloMercado(c) - exige(k.forca);
   const sim = tipo === 'titular' || (tipo === 'reserva' && rng.next() < 0.75 + d * 0.12);
   c.noticia = { tipo: sim ? 'pediuSim' : 'pediuNao', a: k.id };
   if (!sim) return;
   const reserva = tipo === 'reserva', salario = Math.round((salarioDe(k) * (reserva ? 0.8 : 1.05)) / 10) * 10;
-  c.propostas = [{ clube: k.id, salario, validade: validadeDe(c, k), reserva, pedida: true }, ...c.propostas].slice(0, 2);
+  c.propostas = [{ clube: k.id, salario, validade: validadeDe(c), reserva, pedida: true }, ...c.propostas].slice(0, 2);
 }
 /** Ficar agrada à torcida e ao técnico, menos quando foi você quem pediu para sair. */
 export function recusarProposta(c: Carreira, i: number): Carreira {
@@ -607,7 +615,7 @@ export function sondar(c: Carreira, rng: Rng, max: number): void {
   const v = vistoPeloMercado(c), eu = meuClube(c);
   // Aqui também aparece clube do mesmo nível: mudar de ares sem subir é uma escolha.
   const alvo = c.clubes.filter((x) => x.id !== c.clube && !c.propostas.some((p) => p.clube === x.id) && x.div.charCodeAt(0) - eu.div.charCodeAt(0) <= 1 && x.forca >= eu.forca - 5 && exige(x.forca) <= v).sort((a, b) => b.forca - a.forca).slice(0, 10);
-  while (alvo.length && c.propostas.length < max) { const q = alvo.splice(rng.inteiro(0, alvo.length - 1), 1)[0]!; c.propostas.push({ clube: q.id, ...oferta(c, q, rng), validade: 3 }); }
+  while (alvo.length && c.propostas.length < max) { const q = alvo.splice(rng.inteiro(0, alvo.length - 1), 1)[0]!; c.propostas.push({ clube: q.id, ...oferta(c, q, rng), validade: validadeDe(c) }); }
 }
 
 /** Um clube de outro país pode aparecer nas duas janelas. Quanto mais fama, mais longe seu nome chega. */
@@ -620,12 +628,13 @@ function sondarFora(c: Carreira, rng: Rng, max = 2): void {
   if (!porPais.length) return;
   // Primeiro o país, para todos terem vez; depois um dos mais fortes que servem.
   const o = porPais[rng.inteiro(0, porPais.length - 1)]!.sort((a, b) => b.forca - a.forca).slice(0, 6), q = o[rng.inteiro(0, o.length - 1)]!;
-  c.propostas.push({ clube: q.id, ...oferta(c, q, rng), validade: validadeDe(c, q) });
+  c.propostas.push({ clube: q.id, ...oferta(c, q, rng), validade: validadeDe(c) });
 }
 function sortearPropostas(c: Carreira, rng: Rng): void {
-  const fim = c.rodada >= rodadasDaLiga(c), janela = c.rodada === 9 || fim;
+  const fim = c.rodada >= rodadasDaLiga(c), janela = c.rodada === JANELAS[1][0] - 1 || fim;
+  if (!fim && !podeTrocar(c)) return;
   if (janela) sondarFora(c, rng);
-  const chance = janela ? 0.9 : c.rodada >= 5 ? 0.07 : 0;
+  const chance = janela ? 0.9 : c.rodada >= JANELAS[1][0] ? 0.25 : 0.1;
   if (rng.next() > chance || c.propostas.length >= 2) return;
   const v = vistoPeloMercado(c), eu = meuClube(c);
   const alvo = c.clubes.filter((x) => x.id !== c.clube && !c.propostas.some((p) => p.clube === x.id) && x.forca >= eu.forca + 2 && exige(x.forca) <= v);
@@ -633,16 +642,15 @@ function sortearPropostas(c: Carreira, rng: Rng): void {
   const n = janela ? Math.min(2, alvo.length) : 1;
   for (let i = 0; i < n && c.propostas.length < 2; i++) {
     const q = alvo.splice(rng.inteiro(0, alvo.length - 1), 1)[0]!;
-    c.propostas.push({ clube: q.id, ...oferta(c, q, rng), validade: c.rodada + 3 });
+    c.propostas.push({ clube: q.id, ...oferta(c, q, rng), validade: validadeDe(c) });
   }
 }
 
 export function aceitarProposta(c0: Carreira, i: number): Carreira {
   const q = c0.propostas[i];
-  if (!q || c0.playoff || c0.mundial || presoNoTorneio(c0)) return c0;
+  if (!q || !podeTrocar(c0) || c0.playoff || c0.mundial || presoNoTorneio(c0)) return c0;
   const novo = paisDe(q.clube), velho = meuPais(c0);
   if (novo !== velho) {
-    if (c0.rodada > JANELA_FORA) return c0;
     // A liga de lá alcança a sua rodada, e a de cá segue sem você.
     const clubes = copiarClubes(c0.fora[novo]!), fora = { ...c0.fora, [velho]: c0.clubes };
     delete fora[novo];
@@ -715,7 +723,7 @@ function fecharTemporada(c: Carreira, rng: Rng): void {
   c.playoff = null; c.copa = novaCopa(c.clubes, new Rng(derivar(c.seed, 9000 + c.ano)));
   c.mundial = null; c.liberta = novaLiberta(brasil, new Rng(derivar(c.seed, 9500 + c.ano)));
   c.champions = novaChampions(europa, todos(c), new Rng(derivar(c.seed, 9700 + c.ano)));
-  c.propostas.forEach((p) => { p.validade = 3; });
+  c.propostas.forEach((p) => { p.validade = validadeDe(c); });
   c.metas = novasMetas(c);
   c.fimTemporada = { metas, premioMetas: bonusMetas, mundo: { pos: lugar, podio, premio: premioMundo }, salto, pos, div, titulo, subiu, caiu, premio, declinio, copa: !!t.copa, playoff: veioDoPlayoff, liberta: !!t.liberta, mundial: !!t.mundial, champions: !!t.champions, ...(t.torneio ? { torneio: t.torneio } : {}), vaga: brasil.includes(eu.id) || europa.includes(eu.id), premios, artilheiro, melhor };
   c.noticia = { tipo: 'temporada', n: pos };

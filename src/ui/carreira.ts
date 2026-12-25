@@ -75,7 +75,7 @@ export const coresRival = (nos: ClubeBase, eles: ClubeBase): [string, string] =>
 export function figurino(nos: ClubeBase, eles: ClubeBase, pele: number, calcada: string, clima?: Figurino['clima'], numero = 10, aparencia?: Aparencia): Figurino {
   let e = vestir(eles);
   if (dist(nos.c1, eles.c1) < 130) e = dist(nos.c1, eles.c2) > 130 ? vestir(eles, true) : { camisa: '#e9e9ee', calcao: '#23262f', meiao: '#e9e9ee', numero: '#23262f' };
-  return { nos: vestir(nos), eles: e, pele, numero, chuteira: chuteira(calcada).cor, ...(clima ? { clima } : {}), ...(aparencia ? { aparencia } : {}) };
+  return { nos: vestir(nos), eles: e, pele, numero, chuteira: chuteira(calcada).cor, ...(chuteira(calcada).sola ? { sola: chuteira(calcada).sola! } : {}), ...(clima ? { clima } : {}), ...(aparencia ? { aparencia } : {}) };
 }
 
 // ---------- Criação e teste ----------

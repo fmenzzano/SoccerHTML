@@ -6,6 +6,7 @@ import { aplicarLance, avancar, craque, etapasDe, gritar, nota, riscos, situacao
 import { criarSituacao } from '../src/core/cenarios';
 import { simular } from '../src/core/lance';
 import { CHUTEIRAS } from '../src/data/chuteiras';
+import { MODELOS } from '../src/ui/Bota';
 import { PRATICAS, TUTORIAL } from '../src/data/situacoes';
 import { companheiroEm, criarPasse, impedido, linhaImpedimento, mandarCorrer, simularPasse } from '../src/core/passe';
 import type { Comando } from '../src/core/tipos';
@@ -161,6 +162,21 @@ describe('vida do atleta', () => {
     for (let i = 0; i < V.VIDA.titularJogos; i++) r = jogar(r);
     expect(r.reserva).toBe(false);
   });
+  it('só troca de clube nas janelas do começo e do meio, nunca na reta final', () => {
+    const c = nova(), id = c.clubes.find((k) => interesse(c, k).tipo === 'titular')!.id, p = { clube: id, salario: 900, validade: 30 };
+    const troca: number[] = [], pede: number[] = [];
+    for (let r = 0; r < K.rodadasDaLiga(c); r++) { const d = { ...c, rodada: r }; if (K.aceitarProposta({ ...d, propostas: [p] }, 0).clube === id) troca.push(r); if (K.candidatar(d, id).candidatura) pede.push(r); }
+    // `rodada` conta as já jogadas: 0 é antes da primeira.
+    expect(pede).toEqual([0, 1, 2, 8, 9, 10]); expect(troca).toEqual([0, 1, 2, 3, 8, 9, 10, 11]);
+  });
+  it('proposta que sobrou some quando a janela fecha', () => {
+    const c = nova(), id = c.clubes.find((k) => interesse(c, k).tipo === 'titular')!.id;
+    let d = c; while (d.rodada < 2) d = jogar(d);
+    d = K.candidatar({ ...d, propostas: [] }, id); while (d.rodada < 3) d = jogar(d);
+    for (const q of d.propostas) expect(q.validade).toBe(4);
+    while (d.rodada < 4) d = jogar(d);
+    expect(d.propostas).toEqual([]); while (d.rodada < 8) { expect(d.propostas).toEqual([]); d = jogar(d); }
+  });
   it('passos: o primeiro é a 10, com o que falta, e some quando cumprido', () => {
     const c = nova();
     expect(proximoPasso(c)).toMatchObject({ id: 'dez', feito: false }); expect(proximoPasso(c)!.itens).toHaveLength(3);
@@ -314,8 +330,13 @@ describe('sobra, capitão e chuteiras', () => {
   it('chuteira neutra, de elite e lenda não tiram nada; a lenda soma em tudo', () => {
     for (const q of CHUTEIRAS) if (q.faixa !== 'troca') expect(Object.values(q.bonus).every((v) => v > 0)).toBe(true);
     const l = CHUTEIRAS.filter((q) => q.faixa === 'lenda');
-    expect(Object.keys(l[0]!.bonus)).toHaveLength(K.ATRIBUTOS.length);
-    expect(Math.max(...CHUTEIRAS.map((q) => q.preco))).toBe(l[0]!.preco);
+    for (const q of l) expect(Object.keys(q.bonus)).toHaveLength(K.ATRIBUTOS.length);
+    // Entre as lendas, pagar mais nunca piora nada: a mais cara do jogo é a melhor de todas.
+    const soma = (q: (typeof l)[number]) => Object.values(q.bonus).reduce((a, b) => a + b, 0), ordem = [...l].sort((a, b) => a.preco - b.preco);
+    ordem.slice(1).forEach((q, i) => expect(soma(q)).toBeGreaterThan(soma(ordem[i]!)));
+    expect(ordem.at(-1)!.preco).toBe(Math.max(...CHUTEIRAS.map((q) => q.preco)));
+    expect(new Set(CHUTEIRAS.map((q) => q.id)).size).toBe(CHUTEIRAS.length);
+    for (const q of CHUTEIRAS) expect(Object.keys(MODELOS)).toContain(q.id);
   });
   it('toda situação da lista gera um lance dentro do campo', () => {
     for (const p of PRATICAS) for (let i = 0; i < 30; i++) {

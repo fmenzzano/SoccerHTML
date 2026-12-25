@@ -13,7 +13,6 @@ const D: Record<string, string> = {
   subir: 'M4 20V14M10 20V10M16 20V5M12 8l4-4 4 4',
   tabela: 'M4 5h16v14H4zM4 10h16M4 14.5h16M10 5v14',
   chuteira: 'M3 7l5 3 4-3 1 4c2 2 7 1 8 5v2H3zM6 18v2M11 18v2M17 18v2',
-  chuteiraCheia: 'M3 7l5 3 4-3 1 4c2 2 7 1 8 5v2H3zM6 18v2M11 18v2M17 18v2',
   nuvem: 'M7 18h10a4 4 0 0 0 .6-7.9A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z',
   apito: 'M3 9h10l7-3v5l-3 1a5.5 5.5 0 1 1-10.5-1H3zM11.5 13.5v.01M9 3v3M13 3l-1 3',
   estrela: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.9 6.4 20l1.3-6.2L3 9.5l6.3-.7z',
