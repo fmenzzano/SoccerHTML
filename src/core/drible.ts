@@ -64,11 +64,10 @@ export type Puxada = 1 | -1 | 'curto' | 'longo' | 'baixo';
 export function lerPuxada(pts: readonly Ponto[], altura: number, soltou: boolean, temChapeu: boolean): Puxada | null {
   const u = pts[pts.length - 1];
   if (!u) return null;
-  const a = pts.find((p) => u.t - p.t <= 0.3) ?? u, dx = u.x - a.x, dy = u.y - a.y;
-  if (Math.hypot(dx, dy) < (soltou ? 14 : 22)) {
-    // Traço para cima que parou no fim ainda é a caneta.
-    return soltou && pts[0]!.y - u.y > 22 && Math.abs(u.x - pts[0]!.x) < pts[0]!.y - u.y ? 'curto' : null;
-  }
+  const perto = soltou ? 14 : 22, recente = pts.find((p) => u.t - p.t <= 0.3) ?? u;
+  // Dedo devagar, ou celular engasgando: aí vale o traço inteiro.
+  const a = Math.hypot(u.x - recente.x, u.y - recente.y) >= perto ? recente : pts[0]!, dx = u.x - a.x, dy = u.y - a.y;
+  if (Math.hypot(dx, dy) < perto) return null;
   // O dedão faz arco: na diagonal, vale o lado.
   if (Math.abs(dx) >= Math.abs(dy) * 0.7) return dx > 0 ? 1 : -1;
   if (dy > 0) return 'baixo';

@@ -151,14 +151,16 @@ test('drible: toda puxada mexe o jogador na hora, com o dedo longe da bola, na d
   for (const [nivel, puxa, espera] of [[50, 'livre', true], [50, 'diagonal', true], [50, 'cima', true], [50, 'cedo', null], [65, 'cedo', null], [50, 'errado', false]] as const) {
     await page.evaluate("window.__jogo.pratica.praticar('drible')");
     await page.waitForFunction("window.__jogo.palco.tipoAtual === 'drible' && ['entrada', 'mira'].includes(window.__jogo.palco.faseAtual) && !window.__jogo.palco.finta", null, { timeout: 45_000 });
-    await page.evaluate(`(() => { const q = window.__jogo.palco; q.folgaTempo = 40; q.atr = { ...q.atr, drible: ${nivel}, repertorio: ${nivel} }; if ('${puxa}' === 'cedo') q.sit.bote.quando = 99; })()`);
+    await page.evaluate(`(() => { const q = window.__jogo.palco; q.folgaTempo = 40; q.atr = { ...q.atr, drible: ${nivel}, repertorio: ${nivel} }; if ('${puxa}' === 'cedo') q.sit.bote.quando = 99;
+      // Guarda a resposta: em máquina lenta a finta acaba antes de o teste olhar.
+      delete q.puxar; q.visto = null; const puxar = q.puxar; q.puxar = (x) => { puxar.call(q, x); q.visto ??= q.finta; }; })()`);
     if (puxa !== 'cedo') await page.waitForFunction('window.__jogo.palco.emBote', null, { timeout: 45_000 });
     if (puxa === 'livre') await page.screenshot({ path: `.shots/${info.project.name}-drible-setas.png`, scale: 'css' });
     const lado = Number(await J(page, 'palco.sit.bote.lado')), l = puxa === 'errado' ? lado : -lado, [dx, dy] = puxa === 'cima' ? [2, -50] : puxa === 'diagonal' ? [l * 34, -42] : [l * 40, 3];
     await toque('touchStart', [{ x: 190, y: 620 }]);
     for (let i = 1; i <= 4; i++) await toque('touchMove', [{ x: 190 + (dx * i) / 4, y: 620 + (dy * i) / 4 }]);
     // Ainda com o dedo na tela, a resposta já saiu.
-    const f = await J(page, 'palco.finta');
+    const f = await J(page, 'palco.visto');
     await toque('touchEnd', []);
     expect(f).not.toBeNull();
     if (espera !== null) expect(f.ok).toBe(espera);

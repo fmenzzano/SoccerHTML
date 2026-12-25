@@ -22,6 +22,7 @@ describe('puxada do drible', () => {
   });
   it('dedo que descansou, ou que andou devagar, ainda puxa', () => {
     expect(lerPuxada(traco(-40, 0, 120, 2), 800, false, false)).toBe(-1); expect(lerPuxada(traco(90, 0, 900), 800, false, false)).toBe(1);
+    for (const ms of [1500, 4000]) { expect(lerPuxada(traco(40, 3, ms), 800, false, false)).toBe(1); expect(lerPuxada(traco(-40, 3, ms), 800, true, true)).toBe(-1); expect(lerPuxada(traco(2, -40, ms), 800, true, true)).toBe('curto'); }
   });
   it('depois do bote, o lado livre sempre passa, em qualquer nível', () => {
     for (let n = 1; n < 60; n++) for (const v of [40, 99]) {
