@@ -25,7 +25,7 @@ Jogo web de carreira de futebol para celular, em português do Brasil. Direção
 
 `core/lance.ts` simula o lance inteiro quando o dedo solta e grava os quadros. A cena só reproduz a gravação. Isso garante replay idêntico, resultado salvo antes da animação e as mesmas regras para jogador e robôs.
 
-`core/patrimonio.ts` cuida de veraneio, negócios, aplicações, equipe, estilo de vida e namoro (telas em `ui/Patrimonio.tsx`).
+`core/patrimonio.ts` cuida de veraneio, negócios, aplicações, equipe, estilo de vida e namoro (telas em `ui/Patrimonio.tsx`). `core/trader.ts` sorteia o gráfico inteiro na compra e `ui/Trader.tsx` só mostra (meça com `npx tsx scripts/trader.ts`); `ui/Quantia.tsx` é a escolha de valor.
 
 `core/elenco.ts` guarda o elenco de cada clube (overall, gols, idade), sorteia quem marca, ajusta o overall e faz o mercado; a tela é `ui/Ranking.tsx`. `core/metas.ts` tem as metas da diretoria e `core/melhor.ts` a corrida pelo melhor do mundo (telas em `ui/Metas.tsx` e `ui/Ranking.tsx`; meça com `npx tsx scripts/melhor.ts 14`). `posJogo.campeao` marca o jogo que valeu a taça; `scene/festa.ts` encena a festa e `ui/Taca.tsx` escreve por cima. `core/desempenho.ts` aplica os itens de `data/desempenho.ts` (seção Performance da loja): o bônus soma em `emCampo`, nunca na ficha.
 

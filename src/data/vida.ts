@@ -48,6 +48,13 @@ export const APLICACOES: Record<Aplicacao, { nome: string; frase: string; media:
   fundo: { nome: 'Fundo', frase: 'Rende mais e quase nunca cai.', media: 0.003, balanca: 0.003, minimo: 20000 },
   bolsa: { nome: 'Bolsa', frase: 'Pode subir muito e pode cair muito.', media: 0.005, balanca: 0.045, minimo: 1000 },
 };
+/** Moedas do Trader. `balanca`: o quanto mexe até o fim do gráfico. `quebra`: chance de virar pó até lá. */
+export type Moeda = 'bola' | 'zebra' | 'foguete';
+export const MOEDAS: Record<Moeda, { nome: string; risco: string; frase: string; balanca: number; quebra: number }> = {
+  bola: { nome: 'Bolacoin', risco: 'Mexe pouco', frase: 'Sobe e desce devagar. Raramente vira pó.', balanca: 0.3, quebra: 0.02 },
+  zebra: { nome: 'Zebracoin', risco: 'Mexe muito', frase: 'Pode dobrar, pode cair pela metade.', balanca: 0.75, quebra: 0.08 },
+  foguete: { nome: 'Foguetecoin', risco: 'Loucura', frase: 'Vai à lua ou vira pó.', balanca: 1.25, quebra: 0.22 },
+};
 export type Funcao = 'nutri' | 'personal' | 'empresario' | 'assessor';
 /** Recebem por jogo uma parte do salário. */
 export const EQUIPE: Record<Funcao, { nome: string; frase: string; parte: number; efeito: string }> = {

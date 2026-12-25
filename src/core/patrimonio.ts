@@ -4,16 +4,17 @@ import { APLICACOES, CARROS, CASAS, EQUIPE, NEGOCIOS, NOMES_PAR, VERANEIOS, type
 import type { Carreira } from './carreira';
 import { conferir, somar } from './conquistas';
 import { Rng, derivar } from './rng';
+import { traderNovo, traderValido, type Trader } from './trader';
 import { gastar, livres, subir } from './vida';
 
-export interface Patrimonio { veraneios: number[]; negocios: Record<string, number>; aplicado: Record<Aplicacao, number>; /** Quanto cada aplicação mudou no último jogo. */ ultimo: Record<Aplicacao, number>; equipe: Funcao[] }
+export interface Patrimonio { veraneios: number[]; negocios: Record<string, number>; aplicado: Record<Aplicacao, number>; /** Quanto cada aplicação mudou no último jogo. */ ultimo: Record<Aplicacao, number>; equipe: Funcao[]; trader: Trader }
 export interface Namoro { quem: 'namorada' | 'namorado'; nome: string; afeto: number; jogos: number; casados?: boolean }
 
 export const NEGOCIO = { vago: 0.08, venda: 0.9, aluguelCasa: 0.005 };
 export const NAMORO = { comeco: 45, encontro: 16, esfria: 5, bem: 60, casar: 90, jogosCasar: 20, energia: 4, energiaCasado: 6, cansa: 4 };
 const TIPOS = Object.keys(APLICACOES) as Aplicacao[];
 const zero = (): Record<Aplicacao, number> => ({ poupanca: 0, fundo: 0, bolsa: 0 });
-export const patrimonioNovo = (): Patrimonio => ({ veraneios: [], negocios: {}, aplicado: zero(), ultimo: zero(), equipe: [] });
+export const patrimonioNovo = (): Patrimonio => ({ veraneios: [], negocios: {}, aplicado: zero(), ultimo: zero(), equipe: [], trader: traderNovo() });
 
 /** Save de antes ou mexido à mão: aproveita o que faz sentido. */
 export function patrimonioValido(x: unknown): Patrimonio {
@@ -23,6 +24,7 @@ export function patrimonioValido(x: unknown): Patrimonio {
   for (const q of NEGOCIOS) { const n = Math.max(0, Math.min(q.max, num(v.negocios, q.id))); if (n) novo.negocios[q.id] = n; }
   for (const k of TIPOS) { novo.aplicado[k] = Math.max(0, num(v.aplicado, k)); novo.ultimo[k] = num(v.ultimo, k); }
   if (Array.isArray(v.equipe)) novo.equipe = (Object.keys(EQUIPE) as Funcao[]).filter((k) => (v.equipe as unknown[]).includes(k));
+  novo.trader = traderValido(v.trader);
   return novo;
 }
 /** Quem já aparecia acompanhado na foto continua acompanhado. */
@@ -72,14 +74,14 @@ export function renderPatrimonio(c: Carreira, seed: number): { aluguel: number; 
   for (const q of NEGOCIOS) for (let i = 0; i < quantos(c, q.id); i++) { entra(q.rende); if (q.torcida) c.torcida = subir(c.torcida, q.torcida); }
   const aplicado = zero(), ultimo = zero();
   for (const k of TIPOS) { const q = APLICACOES[k], tem = p.aplicado[k]; ultimo[k] = tem ? Math.round(tem * Math.max(-0.2, q.media + rng.gauss() * q.balanca)) : 0; aplicado[k] = tem + ultimo[k]; }
-  c.patrimonio = { ...p, aplicado, ultimo };
+  c.patrimonio = { ...p, aplicado, ultimo, trader: { ...p.trader, feitas: 0 } };
   c.dinheiro += aluguel;
   if (aluguel) somar(c, 'alugueis', aluguel);
   if (temNaEquipe(c, 'assessor')) c.torcida = subir(c.torcida, 0.8);
   return { aluguel, vagos, rende: TIPOS.reduce((s, k) => s + ultimo[k], 0) };
 }
 /** Conta corrente, aplicações, casas, carros e negócios pelo preço de compra. */
-export const fortuna = (c: Carreira) => c.dinheiro + TIPOS.reduce((s, k) => s + c.patrimonio.aplicado[k], 0) + c.casas.reduce((s, n) => s + CASAS[n]!.preco, 0) + c.carros.reduce((s, n) => s + CARROS[n]!.preco, 0)
+export const fortuna = (c: Carreira) => c.dinheiro + (c.patrimonio.trader.aberta?.valor ?? 0) + TIPOS.reduce((s, k) => s + c.patrimonio.aplicado[k], 0) + c.casas.reduce((s, n) => s + CASAS[n]!.preco, 0) + c.carros.reduce((s, n) => s + CARROS[n]!.preco, 0)
   + c.patrimonio.veraneios.reduce((s, n) => s + VERANEIOS[n]!.preco, 0) + NEGOCIOS.reduce((s, q) => s + quantos(c, q.id) * q.preco, 0) + c.luxos.reduce((s, k) => s + LUXOS[k].preco, 0);
 
 // ---------- Estilo de vida ----------

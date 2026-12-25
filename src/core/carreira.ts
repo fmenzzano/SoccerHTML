@@ -18,6 +18,7 @@ import type { Atributos } from './tipos';
 import { conferir, somar, type Marcas, contarLances } from './conquistas';
 import { BICHO, FASES, datasCopa, campeao, chaveDe, clubeDe, novaCopa, novoPlayoff, passarFase, passarPlayoff, quemSobe, simularPlayoffs, soma, type Confronto, type Copa, type Playoff } from './copa';
 import { BICHO_LIB, BICHO_MUNDIAL, BRASIL_2027, DATAS_LIB, FASES_LIB, GRUPOS, campeaoLib, hojeNaLiberta, novaLiberta, novoMundial, passarLiberta, vagasBrasil, vivoNaLib, type Liberta, type Mundial } from './liberta';
+import { venderMoeda } from './trader';
 import { TETO, aprenderEmCampo, progressoNovo, saltoDoAno, type Evoluiu, type Progresso } from './treino';
 import { naLiga, premiosDoAno, type Lider, type Premio } from './premios';
 import { abrirJanela, janelaValida, type Janela } from './janela';
@@ -243,7 +244,8 @@ export function carreiraValida(x: unknown): Carreira | null {
 
 /** Save de antes da Copa entra nela no ponto em que o ano está; jogo em andamento continua sendo do campeonato. */
 function comCopa(antigo: Carreira): Carreira | null {
-  antigo = dilemaValido({ ...antigo, patrimonio: patrimonioValido(antigo.patrimonio) });
+  // Fechou o jogo com uma operação aberta: ela correu até o fim do gráfico.
+  antigo = venderMoeda(dilemaValido({ ...antigo, patrimonio: patrimonioValido(antigo.patrimonio) }));
   // Antes dos treinos por atributo: barras vazias e a semana ganha a lista de treinos.
   const c0: Carreira = antigo.progresso && Array.isArray(antigo.semana.treinos) ? antigo : { ...antigo, progresso: progressoNovo(), xp: Math.min(antigo.xp, XP_PONTO - 1), semana: { ...antigo.semana, feitas: antigo.semana.feitas.filter((a) => (a as string) !== 'treino'), treinos: [] } };
   if (!ATRIBUTOS.every((k) => typeof c0.progresso[k] === 'number' && Number.isFinite(c0.progresso[k]))) return null;

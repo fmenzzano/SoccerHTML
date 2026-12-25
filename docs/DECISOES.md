@@ -234,3 +234,7 @@
 - **A festa vem depois de salvar.** O resultado já está gravado quando a cena começa: fechar o jogo no meio não perde a taça.
 - **Título da liga comemora na rodada em que fica garantido**, não só na última.
 - **Posição em campo é a última escolhida**, de um jogo para o outro; carreira nova começa no meio. Ao voltar de um lance, os botões ignoram toques por 0,7 s: "Voltar ao jogo" fica em cima deles, e o toque que sobrava trocava a posição.
+- **Trader é sorte, e o jogo diz isso.** O gráfico inteiro é sorteado na compra e, em média, não sobe nem cai: nenhuma hora de vender ganha sempre. A corretora fica com 2%, então o dinheiro não nasce sozinho.
+- **Três operações por jogo, a partir dos 18 anos.** Sem limite, dava para apostar a noite inteira e a carreira perdia o sentido.
+- **Fechar o jogo no meio não desfaz a operação:** o dinheiro sai na compra e ela corre até o fim do gráfico.
+- **Todo investimento pergunta quanto**, com barra, mais e menos e atalhos até "Tudo". Resgatar também pode ser em parte.
