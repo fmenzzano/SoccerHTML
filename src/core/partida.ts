@@ -27,6 +27,7 @@ export interface Entrada {
   forcaNossa: number; forcaDeles: number;
   /** Começo de carreira: o rival chega menos. */ estreia?: boolean;
   peso: Peso; energia: number;
+  /** Torneio de seleções ou de clubes: o time carrega menos, o rival chega mais e marca melhor. */ dureza?: number;
   /** Jogador famoso é mais marcado. */
   marcacao: number;
   /** Relação com o elenco, 0 a 100: mais bola e bola melhor. */
@@ -134,8 +135,8 @@ const freio = (deles: number, nosso: number) => J.tiraOPe ** Math.max(0, deles -
 export function riscos(p: Partida): { nosso: number; deles: number } {
   const m = p.momento * pesoMomento(p), pos = J.exposicao[p.posicao];
   return {
-    nosso: (lambda(p.forcaNossa, p.forcaDeles, p.neutro ? null : p.mandante) * J.golsTime * Math.exp(m * J.momentoNosso)) / 90,
-    deles: (lambda(p.forcaDeles, p.forcaNossa, p.neutro ? null : !p.mandante) * J.golsRival * pos * Math.exp(-Math.max(J.momentoPiso, m) * J.momentoDeles) * freio(p.eles, p.nos) * (p.estreia ? J.estreia : 1)) / 90,
+    nosso: (lambda(p.forcaNossa, p.forcaDeles, p.neutro ? null : p.mandante) * J.golsTime * Math.exp(m * J.momentoNosso - (p.dureza ?? 0) * J.durezaNossa)) / 90,
+    deles: (lambda(p.forcaDeles, p.forcaNossa, p.neutro ? null : !p.mandante) * J.golsRival * pos * Math.exp(-Math.max(J.momentoPiso, m) * J.momentoDeles) * freio(p.eles, p.nos) * (p.estreia ? J.estreia : 1) * Math.exp((p.dureza ?? 0) * J.durezaDeles)) / 90,
   };
 }
 
@@ -310,7 +311,7 @@ export function craque(p: Partida): 'eu' | 'colega' | 'rival' {
 export function situacaoDaChance(p: Partida, velocidade: number): Situacao {
   const c = p.chances[p.aberta!]!;
   const aperto = (p.peso === 'decisivo' ? 6 : p.peso === 'importante' ? 3 : 0) + (p.min > 80 && p.nos <= p.eles ? 3 : 0) - (c.alivio ? 10 : 0);
-  const nivel = lim(p.forcaDeles + aperto + p.marcacao, 20, 95);
+  const nivel = lim(p.forcaDeles + aperto + p.marcacao + (p.dureza ?? 0) * J.durezaMarca, 20, 95);
   // De -1 (elenco brigado) a 1 (100% entrosado).
   const sintonia = lim((p.elenco - 60) / 40, -1, 1) + (c.alivio ? 0.5 : 0);
   const base = { nivelTime: p.forcaNossa + sintonia * 4, capitao: p.capitao };

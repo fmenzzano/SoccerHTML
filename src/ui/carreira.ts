@@ -258,6 +258,9 @@ export function minuto(): void {
 /** Toca quando a bola entra, não quando o minuto vira. */
 export const somDoGol = (nosso: boolean) => { if (nosso) { som.gol(); vibrar([40, 40, 80]); } else som.uuh(); };
 
+/** Leu a lista da convocação. */
+export function verTorneio(): void { const c = atual(); if (c?.torneio) gravar({ ...c, torneio: { ...c.torneio, visto: true } }); som.toque(); }
+
 export function abrirChance(): void {
   const c = atual();
   if (!c?.partida || c.partida.aberta === null) return;
@@ -265,7 +268,7 @@ export function abrirChance(): void {
   mudar({ antes: p, etapas: [], avisadas: garantidas(c) });
   const { rival } = K.proximoJogo(c);
   const clima = (['dia', 'tarde', 'noite'] as const)[(c.rodada + c.ano) % 3]!;
-  L.montarPara(donoPartida, 'partida', situacaoDaChance(p, a.velocidade), a, figurino(clubeBase(c.clube), clubeBase(rival.id), c.pele, c.calcada, clima, numero(c), c.aparencia));
+  L.montarPara(donoPartida, 'partida', situacaoDaChance(p, a.velocidade), a, figurino(clubeBase(K.meuTime(c).id), clubeBase(rival.id), c.pele, c.calcada, clima, numero(c), c.aparencia));
 }
 
 /** Grava já com o resultado: fechar a página não dá segunda chance. */

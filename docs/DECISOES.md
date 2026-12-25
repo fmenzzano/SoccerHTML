@@ -215,3 +215,12 @@
 
 ## Depois do lance, o jogo segue
 - **Na partida ninguém precisa tocar para voltar.** Passe e drible mostram certo ou errado na hora em que a bola chega e a narração volta logo depois. Chute mostra o botão enchendo; tocar adianta.
+
+## Seleção e torneios do meio do ano
+- **Um motor só** (`core/torneio.ts`) para Copa América, Copa do Mundo e Copa do Mundo de Clubes. O pedido falava em "Mundial, ou Copa do Mundo de clubes": entraram os dois.
+- **Jogo da seleção não mexe em técnico, elenco e torcida do clube.** Mexe na fama, nas marcas e no bolso.
+- **A dificuldade não vem só da força do rival.** Com o Brasil forte e você decidindo, os robôs ganhavam de 25% a 57% dos torneios. A `dureza` resolve sem mudar o chute nem o campeonato.
+- **O gol pela seleção não conta na artilharia do clube:** o elenco do torneio é uma cópia.
+
+## Retornos mais leves
+- **Vento e passe viraram etiquetas finas e translúcidas**, a pedido do autor. Manchete grande só para gol, assistência e chute.

@@ -16,6 +16,9 @@ import { Falta } from './Barras';
 import { Escudo } from './Escudo';
 import { Icone } from './Icone';
 import { Reuniao } from './Reuniao';
+import { Selecao } from './Selecao';
+import { NOME_T } from '../core/torneio';
+import { presoNoTorneio } from '../core/selecao';
 import * as C from './carreira';
 import * as L from './loja';
 
@@ -34,7 +37,7 @@ function Numeros() {
   );
 }
 export function Historico({ h }: { h: K.Temporada[] }) {
-  return <section><h2>Temporadas</h2><ul className="historico">{[...h].reverse().map((x) => <li key={x.ano}><Escudo id={x.clube} tam={22} /><span><b>{x.pos}º na {divisao(paisDe(x.clube), x.div)}{paisDe(x.clube) !== 'BR' && `, ${PAISES[paisDe(x.clube)].nome}`}</b>{x.gols} gols, {x.assist} assist., nota {x.media.toLocaleString('pt-BR', { minimumFractionDigits: 1 })}</span>{(x.titulo || x.copa || x.liberta || x.champions || x.mundial || x.artilheiro || x.melhor) && <em className="tacas-ano"><Icone nome="taca" /><small>{[x.titulo && divisao(paisDe(x.clube), x.div), x.copa && 'Copa', x.liberta && 'América', x.champions && 'Champions', x.mundial && 'Mundial', x.artilheiro && 'Artilheiro', x.melhor && 'Melhor jogador'].filter(Boolean).join(', ')}</small></em>}</li>)}</ul></section>;
+  return <section><h2>Temporadas</h2><ul className="historico">{[...h].reverse().map((x) => <li key={x.ano}><Escudo id={x.clube} tam={22} /><span><b>{x.pos}º na {divisao(paisDe(x.clube), x.div)}{paisDe(x.clube) !== 'BR' && `, ${PAISES[paisDe(x.clube)].nome}`}</b>{x.gols} gols, {x.assist} assist., nota {x.media.toLocaleString('pt-BR', { minimumFractionDigits: 1 })}</span>{(x.titulo || x.copa || x.liberta || x.champions || x.mundial || x.torneio || x.artilheiro || x.melhor) && <em className="tacas-ano"><Icone nome="taca" /><small>{[x.titulo && divisao(paisDe(x.clube), x.div), x.copa && 'Copa', x.liberta && 'América', x.champions && 'Champions', x.mundial && 'Mundial', x.torneio && NOME_T[x.torneio], x.artilheiro && 'Artilheiro', x.melhor && 'Melhor jogador'].filter(Boolean).join(', ')}</small></em>}</li>)}</ul></section>;
 }
 
 /** O passo da vez, na tela inicial. */
@@ -44,15 +47,15 @@ export function CartaoPasso() {
   return <button className="passo-card" onClick={() => C.irAba('jornada')}><small>Próximo passo</small><b>{p.titulo}</b>{p.itens.map((i) => <Falta key={i.nome} {...i} />)}</button>;
 }
 
-const SECOES = [['passos', 'Passos'], ['clubes', 'Clubes'], ['contrato', 'Contrato'], ['numeros', 'Números']] as const;
+const SECOES = [['passos', 'Passos'], ['selecao', 'Seleção'], ['clubes', 'Clubes'], ['contrato', 'Contrato'], ['numeros', 'Números']] as const;
 export function Jornada() {
   const c = useMinha(), abre = C.useCarreira((x) => x.secao), [s, setS] = useState<(typeof SECOES)[number][0]>(SECOES.find(([k]) => k === abre)?.[0] ?? 'passos'), novos = avisos(c);
   useEffect(() => { C.marcarVisto('jornada', s); }, [s]);
   return (
     <>
       {c.propostas.map((p, i) => <Proposta key={p.clube} p={p} i={i} />)}
-      <div className="grupo quatro">{SECOES.map(([k, n]) => <button key={k} aria-pressed={s === k} onClick={() => setS(k)}><b>{n}</b>{novos.some((a) => a.aba === 'jornada' && a.secao === k) && <u aria-label="novidade" />}</button>)}</div>
-      <div className="secao" key={s}>{s === 'passos' ? <Passos /> : s === 'clubes' ? <Clubes /> : s === 'contrato' ? <Contrato /> : <Numeros />}</div>
+      <div className="grupo cinco">{SECOES.map(([k, n]) => <button key={k} aria-pressed={s === k} onClick={() => setS(k)}><b>{n}</b>{novos.some((a) => a.aba === 'jornada' && a.secao === k) && <u aria-label="novidade" />}</button>)}</div>
+      <div className="secao" key={s}>{s === 'passos' ? <Passos /> : s === 'selecao' ? <Selecao /> : s === 'clubes' ? <Clubes /> : s === 'contrato' ? <Contrato /> : <Numeros />}</div>
     </>
   );
 }
@@ -90,7 +93,7 @@ function Clubes() {
           <li key={k.id} className={`${q.tipo} ${sel ? 'aberto' : ''}`}><button aria-expanded={sel} onClick={() => setAberto(sel ? '' : k.id)}><Escudo id={k.id} tam={30} /><span><b>{b.nome}</b><small>{DIZ[q.tipo]}</small></span><em>{exige(k.forca)}</em></button>
             {sel && <div><ul className="destaques">{[...k.elenco].sort((x, y) => overDe(k, y) - overDe(k, x)).slice(0, 4).map((j) => <li key={j[0]}><b>{overDe(k, j)}</b>{nomeJogador(j[0])}<small>{SETORES[posicaoDe(j[0])]}</small></li>)}</ul>{q.tipo === 'meu' ? <p>Você já joga aqui.</p> : q.tipo === 'longe' ? <p>Faltam {q.falta} de overall para eles ouvirem você.</p> : <>
               <p>{q.tipo === 'titular' ? 'Aceitam você como titular.' : 'Podem dizer não. Se aceitarem, você começa no banco até convencer o técnico.'} O técnico de agora não vai gostar do pedido.</p>
-              <button className="secundario" disabled={!!c.playoff || !!c.mundial || !!c.candidatura || espera > 0 || tem || !K.janelaAberta(c, k.id)} onClick={() => { setAberto(''); C.pedir(k.id); }}>{c.playoff || c.mundial ? 'Só depois da decisão' : tem ? 'Já fez proposta' : !K.janelaAberta(c, k.id) ? 'Outro país, só na próxima temporada' : c.candidatura ? 'Espere a resposta do outro pedido' : espera > 0 ? `Novo pedido daqui a ${espera} ${espera === 1 ? 'jogo' : 'jogos'}` : 'Pedir para jogar aqui'}</button></>}</div>}</li>
+              <button className="secundario" disabled={!!c.playoff || !!c.mundial || presoNoTorneio(c) || !!c.candidatura || espera > 0 || tem || !K.janelaAberta(c, k.id)} onClick={() => { setAberto(''); C.pedir(k.id); }}>{c.playoff || c.mundial || presoNoTorneio(c) ? 'Só depois da decisão' : tem ? 'Já fez proposta' : !K.janelaAberta(c, k.id) ? 'Outro país, só na próxima temporada' : c.candidatura ? 'Espere a resposta do outro pedido' : espera > 0 ? `Novo pedido daqui a ${espera} ${espera === 1 ? 'jogo' : 'jogos'}` : 'Pedir para jogar aqui'}</button></>}</div>}</li>
         );
       })}</ul>
     </>

@@ -194,7 +194,7 @@ Cada etapa é um PR publicado, para você jogar antes da próxima.
 | **3. Brasil real (feita)** | Clubes reais, Séries A, B e C, Copa do Brasil, pré-jogo com tabela, conversão do save | 20 temporadas simuladas sem tabela ou vaga errada |
 | **4. América e Mundial (feita)** | Libertadores e Mundial, com campeões europeus simulados | Vagas conferidas com a regra real |
 | **5. Europa (feita)** | Seis países, Champions, escolha do país no início | Transferência nos dois sentidos |
-| **6. Seleção** | Convocação, Copa América, Copa do Mundo | Força das seleções gera campeões plausíveis |
+| **6. Seleção** (feita) | Convocação, Copa América, Copa do Mundo e Copa do Mundo de Clubes | Força das seleções gera campeões plausíveis |
 | **7. Treino jogável e fechamento** | Exercícios com 20 níveis, dilemas, 300 conquistas completas | Todas as conquistas alcançáveis |
 
 A Etapa 1 vem primeiro porque o resto depende de o resultado parecer justo. Os clubes vêm depois da vida do atleta porque a semana e as relações mudam o save, e é melhor convertê-lo uma vez só.
@@ -288,6 +288,26 @@ Robôs (10 carreiras de 5 temporadas por nível: iniciante, médio e experiente)
 ### Medido com robôs
 
 Nível médio, 3 carreiras: do Brasil, 13 de 30 anos na Europa e uma Champions; da Inglaterra, 19 de 24 anos fora do Brasil e três vagas na Champions. Iniciante em Portugal: 55% de vitórias e uma vaga em 17 anos na Europa.
+
+## 16. Etapa 6: seleção e Mundial de Clubes, como ficou
+
+- **Calendário de quatro em quatro anos:** Copa América no ano 2 da carreira, Copa do Mundo de Clubes no ano 3, Copa do Mundo no ano 4, e recomeça no 6. O campeonato para depois da rodada 12 e volta quando você sai ou ganha. O Mundial de dois jogos no fim do ano continua.
+- **Convocação:** overall, mais a fase (até 4), menos 3 na Série B e 6 na Série C. Titular com 71 na Copa América e 73 na Copa do Mundo; até 4 abaixo, reserva. Reserva que tira 7,5 ou mais vira titular.
+- **Formatos:** Copa América com 16 seleções e seis jogos; Copa do Mundo com 48, oito melhores terceiros e oito jogos; Mundial de Clubes com 32 e sete jogos. Campo neutro, mata-mata com pênaltis.
+- **Mundial de Clubes:** campeão continental dos últimos quatro anos tem vaga. O resto entra pela força, até três por país da Europa e cinco do Brasil. Durante o torneio ninguém troca de clube.
+- **Fora da lista, o torneio acontece do mesmo jeito** e o jogo conta o que faltou, quem ganhou e onde o Brasil parou.
+- **Elencos vivos:** a seleção é montada com os jogadores dos clubes naquele ano. São 62 seleções; os nomes que não jogam em clube do jogo estão no fim de `elencos.ts`. Força das seleções é estimativa nossa.
+- **Dificuldade própria** (`dureza` em `tuning.ts`): o time carrega menos, o rival chega mais e marca melhor, e aperta a cada fase.
+
+Medido com robôs, 60 torneios por linha:
+
+| Títulos | Overall 70 | Overall 80 | Overall 90 |
+|---|---|---|---|
+| Copa do Mundo | 2 a 3% | 3 a 8% | 17 a 23% |
+| Mundial de Clubes, pelo Palmeiras | 2 a 5% | 3 a 5% | 18 a 22% |
+| Copa América | 7% | 10 a 20% | 27 a 32% |
+
+Sem você, em 300 Copas do Mundo: Espanha 16%, Inglaterra 13%, França 11%, Argentina 10%, Portugal 9% e Brasil 4%.
 
 ## Fontes
 - Europa 2026/27: páginas de temporada da Wikipedia em inglês (Premier League, EFL Championship, La Liga, Segunda División, Serie A, Serie B, Bundesliga, 2. Bundesliga, Ligue 1, Ligue 2, Primeira Liga, Liga Portugal 2 e a fase de liga da Champions)

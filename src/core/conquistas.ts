@@ -4,8 +4,8 @@ import { paisDe } from '../data/europa';
 import { CARROS, CASAS } from '../data/vida';
 
 export type Metal = 'bronze' | 'prata' | 'ouro' | 'lenda';
-export type Familia = 'gols' | 'passe' | 'partida' | 'clube' | 'vida';
-export type Marca = 'gols' | 'assist' | 'jogos' | 'vitorias' | 'faltas' | 'penaltis' | 'triplos' | 'passes' | 'dribles' | 'notas10' | 'craques' | 'semErro' | 'acessos' | 'treinos' | 'churrascos' | 'eventos' | 'patrocinios' | 'maisGols' | 'artilharias' | 'melhores' | 'seqGols' | 'classicos' | 'certas' | 'mata' | 'copas' | 'libertas' | 'mundiais' | 'copasFora' | 'orelhudas' | 'dilemas' | 'saidas' | 'casamentos' | 'alugueis';
+export type Familia = 'gols' | 'passe' | 'partida' | 'clube' | 'selecao' | 'vida';
+export type Marca = 'gols' | 'assist' | 'jogos' | 'vitorias' | 'faltas' | 'penaltis' | 'triplos' | 'passes' | 'dribles' | 'notas10' | 'craques' | 'semErro' | 'acessos' | 'treinos' | 'churrascos' | 'eventos' | 'patrocinios' | 'maisGols' | 'artilharias' | 'melhores' | 'seqGols' | 'classicos' | 'certas' | 'mata' | 'copas' | 'libertas' | 'mundiais' | 'copasFora' | 'orelhudas' | 'dilemas' | 'saidas' | 'casamentos' | 'alugueis' | 'convocacoes' | 'jogosSelecao' | 'golsSelecao' | 'copasAmerica' | 'copasMundo' | 'mundiaisClubes';
 export type Marcas = Partial<Record<Marca, number>>;
 export interface Conquista { id: string; familia: Familia; nome: string; como: string; metal: Metal; meta: number; valor: (c: Carreira) => number }
 
@@ -57,6 +57,12 @@ escada('clube', 'oceanos', (c) => Math.min(c.marcas.libertas ?? 0, c.marcas.orel
 escada('clube', 'artilheiro', m('artilharias'), (n) => (n === '1' ? 'Seja artilheiro de um campeonato' : `Seja artilheiro ${n} vezes`), [[1, 'Chuteira de ouro', 'ouro'], [5, 'Matador de coleção', 'lenda']]);
 escada('clube', 'melhor', m('melhores'), (n) => (n === '1' ? 'Tenha a melhor média de um campeonato' : `Seja o melhor do campeonato ${n} vezes`), [[1, 'Bola de ouro da casa', 'ouro'], [5, 'Fora de série', 'lenda']]);
 escada('clube', 'mundial', m('mundiais'), () => 'Ganhe o Mundial', [[1, 'Topo do mundo', 'lenda']]);
+escada('selecao', 'convocado', m('convocacoes'), (n) => (n === '1' ? 'Seja convocado para a seleção' : `Seja convocado ${n} vezes`), [[1, 'Chamado do Brasil', 'prata'], [4, 'Cadeira cativa', 'ouro']]);
+escada('selecao', 'amarela', m('jogosSelecao'), (n) => (n === '1' ? 'Jogue pela seleção' : `Jogue ${n} vezes pela seleção`), [[1, 'Hino na garganta', 'prata'], [20, 'Dono da amarelinha', 'ouro']]);
+escada('selecao', 'golbr', m('golsSelecao'), (n) => (n === '1' ? 'Marque um gol pela seleção' : `Marque ${n} gols pela seleção`), [[1, 'Gol do Brasil', 'prata'], [10, 'Camisa pesada', 'ouro'], [30, 'Maior da história', 'lenda']]);
+escada('selecao', 'copaamerica', m('copasAmerica'), () => 'Ganhe a Copa América', [[1, 'Rei do continente', 'ouro']]);
+escada('selecao', 'copamundo', m('copasMundo'), (n) => (n === '1' ? 'Ganhe a Copa do Mundo' : `Ganhe ${n} Copas do Mundo`), [[1, 'Campeão do mundo', 'lenda'], [2, 'Bicampeão do mundo', 'lenda']]);
+escada('clube', 'superclube', m('mundiaisClubes'), () => 'Ganhe a Copa do Mundo de Clubes', [[1, 'Melhor clube do planeta', 'lenda']]);
 escada('vida', 'morar', (c) => degrau(c.casas.map((n) => CASAS[n]!.preco), [12000, 60000, 400000]), (n) => ['', 'Compre uma casa simples ou melhor', 'Compre um apartamento ou melhor', 'Compre uma cobertura ou melhor'][Number(n)]!, [[1, 'Chave na mão', 'bronze'], [2, 'Subiu na vida', 'prata'], [3, 'No topo', 'ouro']]);
 escada('vida', 'dirigir', (c) => degrau(c.carros.map((n) => CARROS[n]!.preco), [4000, 45000, 350000]), (n) => ['', 'Compre o primeiro carro ou moto', 'Compre um sedã ou melhor', 'Compre um esportivo ou melhor'][Number(n)]!, [[1, 'Adeus, baldeação', 'bronze'], [2, 'Ar gelado', 'prata'], [3, 'Foto no portão', 'ouro']]);
 escada('vida', 'luxo', (c) => c.luxos.length, (n) => (n === '1' ? 'Compre um item de luxo' : n === '6' ? 'Compre todos os itens de luxo' : `Compre ${n} itens de luxo`), [[1, 'Mimo merecido', 'bronze'], [3, 'Ostentação', 'prata'], [6, 'Vida de astro', 'ouro']]);

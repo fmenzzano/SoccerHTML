@@ -22,7 +22,7 @@ export function vagasBrasil(cs: readonly Clube[], campeoes: readonly (string | n
   const l = [...new Set([...campeoes.filter((x): x is string => cs.some((c) => c.id === x)), ...classificar(cs, 'A').map((c) => c.id)])];
   return l.slice(0, 8);
 }
-const JOGOS: [number, number][][] = [[[0, 1], [2, 3]], [[3, 0], [1, 2]], [[2, 0], [3, 1]]];
+export const JOGOS: [number, number][][] = [[[0, 1], [2, 3]], [[3, 0], [1, 2]], [[2, 0], [3, 1]]];
 const daRodada = (grupos: string[][], r: number): [string, string][] => grupos.flatMap((g) => JOGOS[r]!.map(([a, b]) => [g[a]!, g[b]!] as [string, string]));
 
 /** Quatro potes por força; um brasileiro por grupo. */

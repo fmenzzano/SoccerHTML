@@ -108,7 +108,7 @@ describe('Libertadores na carreira', () => {
     while (!c.aposentado && c.ano <= 20) {
       const ano = c.ano; c = jogar(c);
       if (c.ano !== ano) { expect(c.liberta.grupos.flat().filter((x) => !x.startsWith('x'))).toHaveLength(8); expect(c.copa.chaves).toHaveLength(32); expect(!!grupoDe(c.liberta, c.clube)).toBe(c.fimTemporada!.vaga); }
-      expect(++n).toBeLessThan(20 * 36);
+      expect(++n).toBeLessThan(20 * 40);
     }
     expect(chaveDe(c.copa, 'FLA')).toBeTruthy();
   });

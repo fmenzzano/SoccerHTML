@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Barra, Cresce, corDe } from './Barras';
 import { Cena } from './Cena';
 import * as K from '../core/carreira';
+import { BRASIL } from '../data/selecoes';
 import { aluguelDaCasa } from '../core/patrimonio';
 import * as V from '../core/vida';
 import * as Tr from '../core/treino';
@@ -28,7 +29,7 @@ const jogos = (n: number) => `${n} ${n === 1 ? 'jogo' : 'jogos'}`;
 
 export function Semana() {
   const c = useMinha(), recado = C.useCarreira((s) => s.recado);
-  const livres = V.livres(c), { mandante } = K.proximoJogo(c), banco = V.banco(c, mandante);
+  const livres = V.livres(c), banco = K.bancoHoje(c);
   const acoes: [V.Acao, string, string, string, () => void][] = [
     ['tecnico', 'Conversar com o técnico', 'apito', 'Ele quer saber como você lê o jogo', () => C.abrirAtividade('tecnico')],
     ['churrasco', 'Churrasco com o elenco', 'fogo', `Você paga a carne: ${dinheiro(V.custoChurrasco(c))}`, () => C.abrirAtividade('churrasco')],
@@ -179,7 +180,7 @@ export function Patrocinio() {
 
 // ---------- Troféus ----------
 
-const FAMILIA: Record<Familia, string> = { gols: 'Gols', passe: 'Passe e drible', partida: 'Partida', clube: 'Clube e títulos', vida: 'Vida e dinheiro' };
+const FAMILIA: Record<Familia, string> = { gols: 'Gols', passe: 'Passe e drible', partida: 'Partida', clube: 'Clube e títulos', selecao: 'Seleção', vida: 'Vida e dinheiro' };
 const METAL: Record<Metal, string> = { bronze: 'Bronze', prata: 'Prata', ouro: 'Ouro', lenda: 'Lenda' };
 const curto = (n: number) => Math.floor(n).toLocaleString('pt-BR');
 export function Estrelas() {
@@ -189,8 +190,9 @@ export function Estrelas() {
 export function Medalha({ q, ganha }: { q: Conquista; ganha: boolean }) {
   return <span className={`medalha ${ganha ? q.metal : 'fechada'}`} role="img" aria-label={ganha ? METAL[q.metal] : `${METAL[q.metal]}, ainda não ganha`}><Icone nome={ganha ? 'taca' : 'cadeado'} /></span>;
 }
+const TACA_T = { america: 'Copa América', copa: 'Copa do Mundo', clubes: 'Mundial de Clubes' } as const;
 export function Trofeus() {
-  const c = useMinha(), [f, setF] = useState<Familia>('gols'), tacas = c.historico.flatMap((h) => [h.titulo && `Série ${h.div}`, h.copa && 'Copa', h.liberta && 'América', h.mundial && 'Mundial'].filter(Boolean).map((nome) => ({ nome, ano: h.ano, clube: h.clube })));
+  const c = useMinha(), [f, setF] = useState<Familia>('gols'), tacas = c.historico.flatMap((h) => [h.titulo && `Série ${h.div}`, h.copa && 'Copa', h.liberta && 'América', h.champions && 'Champions', h.mundial && 'Mundial'].filter(Boolean).map((nome) => ({ nome, ano: h.ano, clube: h.clube })).concat(h.torneio ? [{ nome: TACA_T[h.torneio], ano: h.ano, clube: h.torneio === 'clubes' ? h.clube : BRASIL }] : []));
   // Ganhas primeiro; depois as que estão mais perto.
   const parte = (q: Conquista) => Math.min(1, q.valor(c) / q.meta);
   const lista = CONQUISTAS.filter((q) => q.familia === f).sort((a, b) => Number(c.conquistas.includes(b.id)) - Number(c.conquistas.includes(a.id)) || parte(b) - parte(a));

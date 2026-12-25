@@ -3,6 +3,7 @@ import { LEVE, arrastar, fase } from './apoio';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ORDEM_PELES } from '../src/data/aparencia';
+import { abrirTorneio } from '../src/core/selecao';
 import * as K from '../src/core/carreira';
 import { aplicarLance, avancar } from '../src/core/partida';
 
@@ -676,5 +677,21 @@ test('passe na partida: dá o retorno na hora e volta sozinho ao jogo', async ({
   await expect(page.locator('.manchete')).toBeVisible({ timeout: 20_000 }); await page.screenshot({ path: `.shots/${info.project.name}-passe.png`, scale: 'css' });
   // Sem tocar em nada.
   await expect.poll(() => J(page, 's.tela'), { timeout: 15_000 }).toBe('partida');
+  expect(erros).toEqual([]);
+});
+
+test('convocação: a lista abre no Início, o jogo é do Brasil e a chave aparece na Carreira', async ({ page }, info) => {
+  const erros = vigiar(page), c: K.Carreira = { ...K.novaCarreira({ nome: 'Tião', pe: 'direito', estilo: 'matador', seed: 11, acertos: 2 }), ano: 4, idade: 20, rodada: 12, ficha: Object.fromEntries(K.ATRIBUTOS.map((k) => [k, 80])) as K.Ficha };
+  abrirTorneio(c);
+  await page.goto(`./?teste=1${LEVE}`); await fase(page, 'mira');
+  await page.evaluate(`(() => { const g = window.__jogo; g.loja.salvar({ tutorial: true, jaJogou: true, carreira: ${JSON.stringify(c)} }); g.carreira.abrir('inicio'); })()`);
+  await expect(page.getByRole('heading', { name: 'Você foi convocado!' })).toBeVisible(); await page.waitForTimeout(400); await page.screenshot({ path: `.shots/${info.project.name}-convocacao.png`, scale: 'css' });
+  await page.getByRole('button', { name: 'Vamos', exact: true }).click(); await expect(page.locator('dialog')).toHaveCount(0);
+  const cartao = page.getByRole('button', { name: /Próximo jogo, Copa do Mundo, grupo, 1º jogo: Brasil x/ }); await expect(cartao).toBeVisible(); await cartao.click();
+  await page.getByRole('button', { name: 'Ver grupos e artilharia' }).click(); await expect(page.getByRole('heading', { name: 'Caminho do Brasil' })).toBeVisible(); await expect(page.locator('.grupos li')).toHaveCount(12);
+  expect(await page.evaluate(`(() => { const m = document.querySelector('.casa main'); return m.scrollWidth - m.clientWidth; })()`)).toBe(0);
+  await page.locator('nav').getByRole('button', { name: 'Início' }).click(); await page.getByRole('button', { name: 'Jogar', exact: true }).first().click();
+  await expect.poll(() => J(page, 's.tela'), { timeout: 15_000 }).toBe('partida'); await expect(page.getByText('BRA', { exact: true }).first()).toBeVisible();
+  await page.reload(); await fase(page, 'mira').catch(() => undefined); expect(await J(page, 'c.torneio.eu')).toBe('sBRA');
   expect(erros).toEqual([]);
 });
