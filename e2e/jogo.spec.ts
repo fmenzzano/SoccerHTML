@@ -172,6 +172,40 @@ test('drible: toda puxada mexe o jogador na hora, com o dedo longe da bola, na d
   expect(erros).toEqual([]);
 });
 
+test('fila de marcadores: passa por um, vem o outro; arrastar em cima de Chutar dribla, tocar chuta', async ({ page, context }, info) => {
+  const cdp = await context.newCDPSession(page), erros = await abrir(page), toque = (type: string, touchPoints: { x: number; y: number }[]) => cdp.send('Input.dispatchTouchEvent', { type: type as 'touchStart', touchPoints });
+  await fase(page, 'mira');
+  await page.evaluate('window.__jogo.loja.salvar({ tutorial: true })');
+  await page.evaluate("window.__jogo.pratica.abrirSituacoes('menu')");
+  const passa = async () => { await page.waitForFunction('window.__jogo.palco.emBote', null, { timeout: 45_000 }); await page.evaluate('(() => { const q = window.__jogo.palco; q.fintar(-q.sit.bote.lado); })()'); };
+  const botao = page.getByRole('button', { name: 'Chutar' });
+  for (const modo of ['arrasta', 'toca'] as const) {
+    await page.evaluate("window.__jogo.pratica.praticar('fila')");
+    await page.waitForFunction("window.__jogo.palco.fila?.vez === 0 && window.__jogo.palco.faseAtual === 'mira'", null, { timeout: 45_000 });
+    await page.evaluate('window.__jogo.palco.folgaTempo = 40');
+    await expect(botao).toHaveCount(0);
+    await passa();
+    await page.waitForFunction('window.__jogo.palco.fila?.vez === 1', null, { timeout: 45_000 });
+    await expect(botao).toBeVisible();
+    await page.screenshot({ path: `.shots/${info.project.name}-fila-${modo}.png`, scale: 'css' });
+    if (modo === 'toca') { await page.evaluate('window.__jogo.palco.sit.bote.quando = 99'); await botao.tap(); }
+    else {
+      await page.waitForFunction('window.__jogo.palco.emBote', null, { timeout: 45_000 });
+      const c = (await botao.boundingBox())!, x = c.x + c.width / 2, y = c.y + c.height / 2, l = -Number(await J(page, 'palco.sit.bote.lado'));
+      await toque('touchStart', [{ x, y }]);
+      for (let i = 1; i <= 4; i++) await toque('touchMove', [{ x: x + l * i * 9, y }]);
+      await toque('touchEnd', []);
+      expect(await J(page, "palco.finta !== null || palco.fila?.vez === 2 || palco.tipoAtual === 'rolando'")).toBe(true);
+      await page.waitForFunction("window.__jogo.palco.fila?.vez === 2 || window.__jogo.palco.tipoAtual === 'rolando'", null, { timeout: 45_000 });
+      if (await J(page, 'palco.fila?.vez === 2')) await passa();
+    }
+    await page.waitForFunction("window.__jogo.palco.tipoAtual === 'rolando' && window.__jogo.palco.fila === null", null, { timeout: 45_000 });
+    await expect(botao).toHaveCount(0);
+  }
+  await page.evaluate('window.__jogo.palco.folgaTempo = 1');
+  expect(erros).toEqual([]);
+});
+
 test('câmera do chute fica parada, e a bola não sai da tela no voo nem no replay', async ({ page }) => {
   await page.goto(`./?teste=1${LEVE}`); await fase(page, 'mira');
   const casos = Array.from({ length: 8 }, (_, i) => ({ s: criarSituacao(i % 2 ? 'falta' : 'parada', 100 + i, 60), x: (i % 4) * 1.6 - 2.4 }));

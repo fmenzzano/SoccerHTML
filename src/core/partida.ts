@@ -1,6 +1,6 @@
 import { T } from '../config/tuning';
 import { criarSituacao } from './cenarios';
-import { criarDrible, criarDribleMeio, criarPenalti } from './drible';
+import { criarFila, criarPenalti, quantosMarcadores } from './drible';
 import { simular } from './lance';
 import { lambda } from './liga';
 import { exige } from './nivel';
@@ -15,7 +15,7 @@ export type Peso = 'comum' | 'importante' | 'decisivo';
 
 interface Chance { min: number; tipo: TipoChance; seed: number; /** Depois de dois erros seguidos a próxima vem mais limpa. */ alivio: boolean }
 export interface Linha { min: number; quem: 'nos' | 'eles' | 'neutro' | 'eu'; texto: number; tipo: TipoLinha; gol?: boolean }
-export type TipoLinha = 'inicio' | 'ritmo' | 'posse' | 'ataque' | 'perigo' | 'defesa' | 'golDeles' | 'golNosso' | 'intervalo' | 'fim' | 'chance' | 'meuGol' | 'minhaAssist' | 'errei' | 'bomPasse' | 'bomDrible' | 'quase'
+export type TipoLinha = 'inicio' | 'ritmo' | 'posse' | 'ataque' | 'perigo' | 'defesa' | 'golDeles' | 'golNosso' | 'intervalo' | 'fim' | 'chance' | 'meuGol' | 'minhaAssist' | 'errei' | 'bomPasse' | 'bomDrible' | 'fila' | 'quase'
   | 'penaltis' | 'penNosso' | 'penNossoNao' | 'penDeles' | 'penDelesNao' | 'penMinha' | 'penMeu' | 'penMeuNao'
   | 'banco' | 'entrou' | 'golSobra' | 'contra' | 'golContra' | 'grito' | 'impedido' | 'embalo' | 'golEmbalo' | 'passeMeio' | 'dribleMeio' | 'erreiMeio'
   | 'cerco' | 'abalo' | 'pedalada' | 'caneta' | 'elastico' | 'roleta' | 'chapeu' | 'lesao' | 'suspenso';
@@ -255,7 +255,9 @@ export function aplicarLance(antes: Partida, etapas: readonly Etapa[]): Partida 
   if (p.disputa) { const gol = etapas.some((e) => e.tipo === 'chute' && e.gol); return anotar(p, 'nos', gol, gol ? 'penMeu' : 'penMeuNao', p.seed % 97); }
   const linha = (tipo: TipoLinha, gol = false) => p.linhas.push({ min: p.min, quem: 'eu', tipo, texto: textoNovo(p, tipo), ...(gol ? { gol } : {}) });
   const tipo = antes.aberta === null ? null : antes.chances[antes.aberta]?.tipo, meio = tipo === 'passeMeio' || tipo === 'dribleMeio';
-  let m = 0, errou = false, sentiu = 0;
+  let m = 0, errou = false, sentiu = 0, passou = 0;
+  // Vários no chão na mesma jogada: a narração conta a jogada, não cada um.
+  const naFila = etapas.filter((e) => e.tipo === 'drible' && e.ok).length;
   const A = J.abalo, erro = (q: number, dificil = false) => { errou = true; sentiu = Math.max(sentiu, q); if (dificil) p.eu.dificeis = (p.eu.dificeis ?? 0) + 1; };
   etapas.forEach((e, i) => {
     const ultima = i === etapas.length - 1;
@@ -275,7 +277,7 @@ export function aplicarLance(antes: Partida, etapas: readonly Etapa[]): Partida 
       else { const longo = tipo === 'lancamento'; erro(longo ? A.lancamento : A.passe, longo); m -= longo ? 10 : meio ? 12 : 18; p.contra = true; linha(meio ? 'erreiMeio' : 'errei'); }
     } else if (e.tipo === 'drible') {
       p.eu.dribles++;
-      if (e.ok) { p.eu.driblesCertos++; m += 7; if (e.qual && e.qual !== 'corte') { m += 3; linha(e.qual); } else if (meio) linha('dribleMeio'); else if (ultima) linha('bomDrible'); if (meio) p.embalo = true; } else { erro(A.drible); m -= meio ? 12 : 18; p.contra = true; linha(meio ? 'erreiMeio' : 'errei'); }
+      if (e.ok) { passou++; p.eu.driblesCertos++; m += 7; if (naFila > 1) { if (e.qual && e.qual !== 'corte') m += 3; if (passou === naFila) linha('fila'); } else if (e.qual && e.qual !== 'corte') { m += 3; linha(e.qual); } else if (meio) linha('dribleMeio'); else if (ultima) linha('bomDrible'); if (meio) p.embalo = true; } else { erro(passou ? A.drible / 2 : A.drible, passou > 0); m -= meio ? 12 : 18; p.contra = true; if (meio) p.embalo = antes.embalo; linha(meio ? 'erreiMeio' : 'errei'); }
     } else if (e.tipo === 'sobra') {
       if (e.gol) { p.nos++; m += 10; linha('golSobra', true); } else linha('quase');
     } else if (e.gol) { p.eu.assist++; p.nos++; m += 14; linha('minhaAssist', true); } else linha('bomPasse');
@@ -342,7 +344,7 @@ export function situacaoDaChance(p: Partida, velocidade: number): Situacao {
   const base = { nivelTime: p.forcaNossa + sintonia * 4, capitao: p.capitao };
   switch (c.tipo) {
     case 'passeMeio': return { ...criarPasseMeio(c.seed, nivel, base.nivelTime), ...base };
-    case 'dribleMeio': return { ...criarDribleMeio(c.seed, nivel), ...base };
+    case 'dribleMeio': return { ...criarFila(c.seed, nivel, p.estreia ? 1 : quantosMarcadores(c.seed, true), true), ...base };
     case 'passe': case 'lancamento': {
       const s = criarPasse(c.tipo, c.seed, nivel, base.nivelTime);
       // Companheiro que confia em você se desmarca melhor.
@@ -350,7 +352,7 @@ export function situacaoDaChance(p: Partida, velocidade: number): Situacao {
       z.x = alvo.x + (z.x - alvo.x) * k; z.z = alvo.z + (z.z - alvo.z) * k;
       return { ...s, ...base };
     }
-    case 'drible': return { ...criarDrible(c.seed, nivel), ...base };
+    case 'drible': return { ...criarFila(c.seed, nivel, p.estreia ? 1 : quantosMarcadores(c.seed)), ...base };
     case 'penalti': return criarPenalti(c.seed, nivel);
     default: {
       const s = criarSituacao(c.tipo, c.seed, nivel);

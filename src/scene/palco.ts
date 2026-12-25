@@ -8,7 +8,7 @@ import { lerGesto, type Gesto, type Ponto } from '../core/gesto';
 import { MAX_QUADROS, PASSO_QUADRO, avaliarContato, bolaEm, defensorEm, lancar, novaGravacao, simular } from '../core/lance';
 import { Rng } from '../core/rng';
 import { companheiroEm, impedido, lancarPasse, linhaImpedimento, mandarCorrer, simularPasse } from '../core/passe';
-import { DRIBLES, bolaNaFinta, decidirFinta, depoisDoDrible, janelaDrible, lerPuxada, sabe, type Finta, type NomeDrible, type Puxada } from '../core/drible';
+import { DRIBLES, baterDaFila, bolaNaFinta, decidirFinta, depoisDoDrible, janelaDaVez, lerPuxada, proximoMarcador, sabe, temMais, type Finta, type NomeDrible, type Puxada } from '../core/drible';
 import type { Atributos, Comando, Evento, Resultado, Situacao } from '../core/tipos';
 import { som, vibrar } from '../audio/som';
 import { PELES, CORES_CABELO, type Aparencia } from '../data/aparencia';
@@ -102,6 +102,8 @@ export class Palco {
   /** Segundos desde o começo do bote, no relógio da cena. */
   private tBote = 0;
   private ultimoMove = -9;
+  /** Para que lado caiu cada marcador da fila. */
+  private caidos: (1 | -1)[] = [1, 1, 1];
   private setas = new Setas();
   private rastroPes = Array.from({ length: 6 }, () => ({ x: 0, z: 0, fase: 0, giro: 0, v: 0 }));
   /** Tela cheia por cima: não gasta bateria desenhando. */
@@ -271,6 +273,8 @@ export class Palco {
   }
 
   private preparar(s: Situacao, emenda: boolean): void {
+    // Na fila os marcadores seguem de onde estão, sem pular de lugar.
+    const naFila = emenda && !!s.fila;
     this.sit = s;
     this.res = null;
     this.mostrado = false;
@@ -279,7 +283,7 @@ export class Palco {
     this.corredor = -1;
     this.tempoJogo = s.tipo === 'drible' ? -0.5 : s.companheiros ? -0.8 : s.bola.vx || s.bola.vz ? -0.7 : -0.3;
     this.marcos.forEach((m) => { m.visible = false; });
-    this.gente(s).forEach((g, i) => { const r = this.rastroPes[i]!; r.x = g.x; r.z = g.z; r.v = 0; r.giro = 0; });
+    if (!naFila) this.gente(s).forEach((g, i) => { const r = this.rastroPes[i]!; r.x = g.x; r.z = g.z; r.v = 0; r.giro = 0; });
     this.tAnel = 0;
     this.escala = 1;
     this.estica = 0;
@@ -467,6 +471,41 @@ export class Palco {
     if (f.ok) { this.estadio.animo = f.qual === 'corte' ? 0.6 : 0.85; if (f.qual !== 'corte') this.escuta.dica(`${DRIBLES[f.qual].nome}!`); }
     if (f.qual === 'pedalada') this.pedal = 0; else this.mudar('finta');
   }
+  /** Quantos já ficaram para trás, na fila de marcadores. */
+  get fila(): Situacao['fila'] | null { return this.sit?.fila ?? null; }
+  /** Já passou por alguém e ainda não puxou o próximo: pode bater dali. */
+  get podeBater(): boolean { const s = this.sit; return !!s?.fila && !s.meio && s.fila.vez > 0 && this.fase === 'mira' && !this.finta; }
+  bater(): void {
+    if (!this.podeBater) return;
+    const s = this.sit!, b = bolaEm(s, this.tempoJogo);
+    vibrar(12); this.escuta.dica('Bate daí!');
+    this.preparar(baterDaFila(s, { x: b.x, z: b.z }, s.defensores.map((_, i) => ({ x: this.rastroPes[i]!.x, z: this.rastroPes[i]!.z }))), true);
+  }
+  /** Fim da finta: vem o próximo da fila, ou sobra o chute. */
+  private seguirDrible(): void {
+    const q = DRIBLES[this.qual], s0 = this.sit!, s: Situacao = { ...s0, bola: { ...s0.bola, x: this.bola.position.x - this.fugiu * q.sai, z: this.bola.position.z + q.anda } }, f = s.fila;
+    if (temMais(s, this.fugiu, this.qual)) {
+      this.caidos[f!.vez] = s.bote!.lado;
+      const faltam = f!.total - f!.vez - 1;
+      this.escuta.dica(faltam > 1 ? `Passou! Vêm mais ${faltam}` : 'Passou! Só falta um'); som.ponto(3 + f!.vez * 2);
+      this.preparar(proximoMarcador(s, this.fugiu, this.qual), true); this.estadio.animo = 0.6 + f!.vez * 0.2;
+      return;
+    }
+    if (f && f.vez > 0) {
+      // Quem corre atrás é o último que ficou no chão.
+      this.elenco.trocar(2, 2 + f.vez); this.escuta.dica('Passou por todos! Chuta!'); som.ponto(7);
+    }
+    // A corrida já deixou a bola onde o chute começa.
+    this.preparar(depoisDoDrible(s, this.fugiu, this.qual), true);
+    if (f && f.vez > 0) this.estadio.animo = 0.95;
+  }
+  /** Dedo que começou em cima do botão Chutar: se arrastou, era drible. */
+  puxarDe(pontos: readonly Ponto[]): boolean {
+    if (this.fase !== 'mira' || this.finta || !this.sit?.bote) return false;
+    const q = lerPuxada(pontos, this.canvas.clientHeight, false, sabe(this.atr, 'chapeu'));
+    if (q !== null) this.puxar(q);
+    return q !== null;
+  }
   /** Atalho dos testes. */
   fintar(lado: 1 | -1): void { this.puxar(lado); }
   private lerDedo(soltou: boolean): boolean {
@@ -637,7 +676,7 @@ export class Palco {
           if (this.pedal >= 0) { this.pedal += dt; if (this.pedal >= PEDALADA) this.mudar('finta'); break; }
           if (this.boteEm < 0) { if (this.tAnel >= s.bote!.quando) { this.boteEm = this.tAnel; som.quique(0.5); } }
           else {
-            const passou = this.tAnel - this.boteEm - janelaDrible(this.atr, s.goleiro.nivel) * this.folgaTempo, arrasta = this.dedo !== null && this.tAnel - this.ultimoMove < 0.12;
+            const passou = this.tAnel - this.boteEm - janelaDaVez(this.atr, s) * this.folgaTempo, arrasta = this.dedo !== null && this.tAnel - this.ultimoMove < 0.12;
             if (passou > (arrasta ? T.drible.tolerancia : 0)) this.desarme('O marcador chegou primeiro');
           }
           som.perigo(0.5);
@@ -673,7 +712,7 @@ export class Palco {
           this.desarme(this.finta.causa);
           break;
         }
-        if (s.meio) {
+        if (s.meio && !temMais(s, this.fugiu, this.qual)) {
           // No meio-campo não vem chute: ele arranca com a bola e o time sobe.
           if (this.tFase < this.duraFinta) break;
           if (!this.res) { this.res = { desfecho: 'recebido', gol: false, destaques: [], causa: '', chegada: null, velocidadeKmh: 0, comando: { alvoX: 0, alvoY: 0, forca: 0, efeito: 0, contato: 'bom', atrasoContato: 0, cavadinha: false, tempoJogo: this.tempoJogo }, rebote: null, duracao: 0 }; this.grav.n = 0; this.mostrar(); }
@@ -681,11 +720,7 @@ export class Palco {
           if (this.arranque > 1.3) this.encerrar();
           break;
         }
-        if (this.tFase >= this.duraFinta) {
-          const p = depoisDoDrible({ ...s, bola: { ...s.bola, x: this.bola.position.x - this.fugiu * DRIBLES[this.qual].sai, z: this.bola.position.z + DRIBLES[this.qual].anda } }, this.fugiu, this.qual);
-          // A corrida já deixou a bola onde o chute começa.
-          this.preparar(p, true);
-        }
+        if (this.tFase >= this.duraFinta) this.seguirDrible();
         break;
       case 'golpe':
         if (this.tFase >= T.tempo.atrasoChute) {
@@ -810,7 +845,7 @@ export class Palco {
       const toque = nv && s.tipo === 'drible' ? Math.sin(nv.passada(0) * Math.PI) * 0.34 * (arranca ? foge : f === 'finta' ? 1 - fk : 1) : 0;
       // Perdeu no drible: o marcador toca nela e a bola espirra para longe do pé.
       const espirra = s.tipo === 'drible' && this.res?.desfecho === 'desarme' ? 1 - Math.exp(-this.tFase * 2.4) : 0;
-      b.set(q.x + s.defensores.length * espirra * 2.6 * (s.bote?.lado ?? 0), RAIO_BOLA + alto, q.z - toque + espirra * 1.6);
+      b.set(q.x + espirra * 2.6 * (s.bote?.lado ?? 0), RAIO_BOLA + alto, q.z - toque + espirra * 1.6);
       this.estica = 0;
     }
     if (f === 'voo' || f === 'replay') {
@@ -928,17 +963,24 @@ export class Palco {
       if (voando) { x = q6[16 + i * 3]!; z = q6[18 + i * 3]!; }
       else if (i < nc) { const q = companheiroEm(s.companheiros![i]!, t); x = q.x; z = q.z; }
       else if (s.tipo === 'drible') {
-        const q = bolaEm(s, this.tempoJogo), k = this.boteEm < 0 ? 0 : Math.min(1, this.tBote / BOTE);
-        const l = k * k * (3 - 2 * k);
+        const q = bolaEm(s, this.tempoJogo), k = this.boteEm < 0 ? 0 : Math.min(1, this.tBote / BOTE), r = this.rastroPes[i]!;
+        const l = k * k * (3 - 2 * k), vez = s.fila?.vez ?? 0;
+        if (i !== vez) {
+          // Quem já caiu fica no chão; quem espera recua se a bola chega perto.
+          const vai = i < vez ? 0 : 1 - Math.exp(-dt * 9), z1 = Math.min(g.z, this.bola.position.z - 3);
+          x = r.x + (g.x + Math.sin(this.relogio * 4 + i) * 0.15 - r.x) * vai; z = r.z + (z1 - r.z) * vai;
+        } else {
         x = q.x + (g.x - s.bola.x) + s.bote!.lado * 1.25 * l + (1 - l) * Math.sin(this.relogio * 5) * 0.12;
         z = q.z + (g.z - s.bola.z) + 1.5 * l;
+        if (vez) { const vai = 1 - Math.exp(-dt * (this.boteEm < 0 ? 11 : 20)); x = r.x + (x - r.x) * vai; z = r.z + (z - r.z) * vai; }
+        }
       }
       const r = this.rastroPes[i]!, dx = x - r.x, dz = z - r.z, v = dt > 0 ? Math.hypot(dx, dz) / dt : r.v;
       r.x = x; r.z = z; r.v += (Math.min(9, v) - r.v) * 0.25; r.fase += Math.min(0.3, Math.hypot(dx, dz)) * 1.9;
       const quer = r.v > 1.2 && s.tipo !== 'drible' ? Math.atan2(-dx, -dz) : Math.atan2(x - o.x, z - o.z);
       const dif = Math.atan2(Math.sin(quer - r.giro), Math.cos(quer - r.giro));
       r.giro += dif * Math.min(1, dt * 12);
-      if (this.modelo && s.tipo === 'drible') { const k = this.boteEm < 0 ? 0 : Math.min(1, this.tBote / BOTE); poseMarcador(this.pose, x, z, r.giro, this.relogio, k, s.bote!.lado); }
+      if (this.modelo && s.tipo === 'drible') { const vez = s.fila?.vez ?? 0, k = i < vez ? 1 : i > vez || this.boteEm < 0 ? 0 : Math.min(1, this.tBote / BOTE); poseMarcador(this.pose, x, z, r.giro, this.relogio, k, i < vez ? this.caidos[i]! : s.bote!.lado); }
       else if (r.v > 0.5) poseCorrida(this.pose, x, z, r.giro, r.fase, Math.min(1, 0.35 + r.v / 9)); else poseParado(this.pose, x, z, r.giro, this.relogio + i);
       if (this.pose.gesto) this.pose.gesto.olha = this.bola.position;
       this.elenco.desenhar(2 + i, this.pose, i < nc);

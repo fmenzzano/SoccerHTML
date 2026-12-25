@@ -87,7 +87,7 @@ function Mudo() {
 function Jogo() {
   const s = L.useLoja();
   const { modo, sit, fase, resultado, dica } = s;
-  const mirando = fase === 'mira' || fase === 'entrada';
+  const mirando = fase === 'mira' || fase === 'entrada', palco = L.obterPalco(), fila = palco?.fila;
   return (
     <>
       <header className="topo">
@@ -105,20 +105,30 @@ function Jogo() {
       {!mirando && sit && sit.vento !== 0 && (fase === 'golpe' || fase === 'voo') && <div className="contexto parado"><Vento s={sit} /></div>}
       {mirando && sit && (
         <div className="contexto">
-          {modo !== 'primeiro' && modo !== 'tutorial' && <strong>{modo === 'situacao' ? pratica(P.usePratica.getState().id).nome : cenario(sit).nome}</strong>}
-          <span>{modo === 'primeiro' ? 'Põe o dedo na bola e arrasta até o gol' : modo === 'tutorial' ? TUTORIAL[P.usePratica.getState().passo]!.texto : sit.capitao && sit.companheiros ? 'Capitão: toque em um companheiro para ele correr, depois passe' : sit.escanteio ? 'Mire em quem ataca a área. Aqui não há impedimento' : sit.meio ? cenario(sit).como : CENARIOS[L.obterPalco()?.tipoAtual ?? sit.tipo].como}</span>
+          {modo !== 'primeiro' && modo !== 'tutorial' && <strong>{modo === 'situacao' ? pratica(P.usePratica.getState().id).nome : fila ? `Marcador ${fila.vez + 1} de ${fila.total}` : cenario(sit).nome}</strong>}
+          <span>{modo === 'primeiro' ? 'Põe o dedo na bola e arrasta até o gol' : modo === 'tutorial' ? TUTORIAL[P.usePratica.getState().passo]!.texto : sit.capitao && sit.companheiros ? 'Capitão: toque em um companheiro para ele correr, depois passe' : palco?.podeBater ? 'Espere o bote e puxe, ou bata daqui' : sit.escanteio ? 'Mire em quem ataca a área. Aqui não há impedimento' : sit.meio ? cenario(sit).como : CENARIOS[L.obterPalco()?.tipoAtual ?? sit.tipo].como}</span>
           <Vento s={sit} />
         </div>
       )}
       {mirando && modo === 'primeiro' && !s.arrastando && <Dedo />}
       {fase === 'mira' && modo === 'tutorial' && !s.arrastando && !L.obterPalco()?.vezDoColega && <MaoGuia />}
       {dica && !resultado && <div key={dica.n} className={`dica ${sit?.tipo === 'drible' || fase === 'finta' ? 'no-alto' : ''}`} role="status">{dica.texto}</div>}
+      {mirando && palco?.podeBater && <Bater />}
       {resultado && sit && fase !== 'replay' && <Manchete />}
       {fase === 'replay' && <button className="replay" onClick={() => L.obterPalco()?.encerrar()}><b>Replay</b> toque para pular</button>}
       {fase === 'fim' && resultado && (modo === 'partida' ? <VoltaSozinho /> : <Depois />)}
       {modo === 'partida' && <Aviso />}
     </>
   );
+}
+
+/** Tocar chuta; arrastar a partir daqui ainda é drible. O polegar descansa bem em cima do botão. */
+function Bater() {
+  const pontos = useRef<{ x: number; y: number; t: number }[]>([]), driblou = useRef(false);
+  const ponto = (e: React.PointerEvent) => ({ x: e.clientX, y: e.clientY, t: e.timeStamp / 1000 });
+  return <button className="bater" onPointerDown={(e) => { pontos.current = [ponto(e)]; driblou.current = false; }}
+    onPointerMove={(e) => { if (!pontos.current.length || driblou.current) return; pontos.current.push(ponto(e)); driblou.current = L.obterPalco()?.puxarDe(pontos.current) ?? false; }}
+    onClick={() => { if (!driblou.current) L.obterPalco()?.bater(); }}><Icone nome="bola" />Chutar</button>;
 }
 
 function PlacarLance() {

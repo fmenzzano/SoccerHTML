@@ -3,7 +3,7 @@ import { criarSituacao } from './cenarios';
 import { posicaoBase } from './goleiro';
 import { Rng, derivar } from './rng';
 import type { Ponto } from './gesto';
-import type { Atributos, NomeDrible, Situacao } from './tipos';
+import type { Atributos, Defensor, NomeDrible, Situacao } from './tipos';
 
 export type { NomeDrible };
 
@@ -16,6 +16,41 @@ export function criarDrible(seed: number, nivel: number): Situacao {
     defensores: [{ tipo: 'zaga', x: x - (x / d) * 3, z: z - (z / d) * 3, altura: T.defensor.altura, pulo: 9 }],
     vento: 0, temAnel: false, bote: { lado: rng.sinal(), quando: rng.entre(0.55, 1.25) },
   };
+}
+
+const A_FRENTE = 3;
+/** Marcador de pé entre a bola e o gol. */
+const aFrente = (x: number, z: number, longe = A_FRENTE): Defensor => { const d = Math.hypot(x, z); return { tipo: 'zaga', x: x - (x / d) * longe, z: z - (z / d) * longe, altura: T.defensor.altura, pulo: 9 }; };
+/** Quantos marcadores aparecem no lance. No ataque, quase sempre sobra o chute no fim. */
+export function quantosMarcadores(seed: number, meio = false): number {
+  const r = new Rng(derivar(seed, 61)).next(), [um, dois] = meio ? T.drible.filaMeio : T.drible.fila;
+  return r < um ? 1 : r < um + dois ? 2 : 3;
+}
+/** Vários marcadores, um atrás do outro. Começa mais longe: cada drible certo aproxima do gol. */
+export function criarFila(seed: number, nivel: number, total: number, meio = false): Situacao {
+  const s = meio ? criarDribleMeio(seed, nivel) : criarDrible(seed, nivel);
+  if (total < 2) return s;
+  const x = s.bola.x * 0.8, z = s.bola.z + (meio ? 0 : T.drible.filaRecuo[total - 2]!), g = posicaoBase(x, z, meio ? 2 : 1.2), livre = -s.bote!.lado;
+  // O segundo espera onde o primeiro drible deve terminar.
+  return { ...s, bola: { ...s.bola, x, z }, goleiro: { nivel, x: g.x, z: g.z }, fila: { vez: 0, total }, defensores: Array.from({ length: total }, (_, i) => aFrente(x + (i % 2 ? livre * DRIBLES.corte.sai : 0), z - i * ENTRE)) };
+}
+/** Metros entre um marcador e o seguinte. */
+const ENTRE = 6.6;
+/** Perto demais do gol ninguém mais sai no bote: é hora de bater. */
+const PERTO = 14;
+export function temMais(s: Situacao, lado: 1 | -1, d: NomeDrible): boolean {
+  return !!s.fila && s.fila.vez + 1 < s.fila.total && (!!s.meio || depoisDaBola(s, lado, d).z >= PERTO);
+}
+const depoisDaBola = (s: Situacao, lado: 1 | -1, d: NomeDrible) => ({ x: s.bola.x + lado * DRIBLES[d].sai, z: s.bola.z - DRIBLES[d].anda });
+/** Passou por um: o próximo da fila sai para o bote, mais rápido que o anterior. */
+export function proximoMarcador(s: Situacao, lado: 1 | -1, d: NomeDrible): Situacao {
+  const { x, z } = depoisDaBola(s, lado, d), seed = derivar(s.seed, 70), rng = new Rng(derivar(seed, 17)), vez = s.fila!.vez + 1, g = posicaoBase(x, z, s.meio ? 2 : 1.2), bote = { lado: rng.sinal(), quando: rng.entre(0.5, 0.95) };
+  return { ...s, seed, bola: { x, z, vx: 0, vz: -1.5 }, goleiro: { ...s.goleiro, x: g.x, z: g.z }, bote, fila: { ...s.fila!, vez }, defensores: s.defensores.map((m, i) => (i < vez ? m : aFrente(x - (i > vez ? bote.lado * DRIBLES.corte.sai : 0), z - (i - vez) * ENTRE))) };
+}
+/** Desiste da fila e bate dali, com um toque para o lado livre. O goleiro esperava outro drible e está adiantado. Quem já passou corre atrás; quem sobrou fica no caminho. `gente`: onde cada um está agora. */
+export function baterDaFila(s: Situacao, bola: { x: number; z: number }, gente: readonly { x: number; z: number }[]): Situacao {
+  const p = criarSituacao('rolando', derivar(s.seed, 43), s.goleiro.nivel, 'normal'), g = posicaoBase(bola.x, bola.z, T.drible.goleiroSurpreso);
+  return { ...p, ...(s.nivelTime === undefined ? {} : { nivelTime: s.nivelTime }), bola: { ...bola, vx: -s.bote!.lado * 1.8, vz: -1.6 }, goleiro: { nivel: s.goleiro.nivel, x: g.x, z: g.z }, defensores: gente.map((m, i) => ({ tipo: i < s.fila!.vez ? 'marcador' : 'barreira', x: m.x, z: m.z, altura: T.defensor.altura, pulo: 9 })) };
 }
 
 /** No meio-campo: passou pelo marcador, o time sobe com você. */
@@ -58,6 +93,9 @@ export function janelaDrible(a: Atributos, nivel: number): number {
   const k = Math.max(0, Math.min(1, (nivel - 40) / 50));
   return porAtributo(T.drible.janela, a.drible ?? 50) * (1 - k * (1 - T.drible.marcadorForte));
 }
+
+/** Tempo de reação contra o marcador da vez: na fila, cada um dá menos espaço que o anterior. */
+export const janelaDaVez = (a: Atributos, s: Situacao) => janelaDrible(a, s.goleiro.nivel) * (1 - T.drible.filaAperta * (s.fila?.vez ?? 0));
 
 export type Puxada = 1 | -1 | 'curto' | 'longo' | 'baixo';
 /** Lê o arraste do drible. Vale o movimento recente: descansar o dedo antes não estraga o gesto. `null`: ainda não dá para saber. */

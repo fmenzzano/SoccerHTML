@@ -1,6 +1,6 @@
 /** Como cada robô resolve um lance da partida. */
 import { criarRebote } from '../src/core/cenarios';
-import { depoisDoDrible, janelaDrible, sabe } from '../src/core/drible';
+import { depoisDoDrible, janelaDaVez, proximoMarcador, sabe, temMais } from '../src/core/drible';
 import { simular } from '../src/core/lance';
 import { etapasDe } from '../src/core/partida';
 import { companheiroEm, simularPasse } from '../src/core/passe';
@@ -16,10 +16,14 @@ export function jogarChance(s: Situacao, a: Atributos, robo: Robo, rng: Rng): Et
   const r = ROBOS[robo];
   if (s.tipo === 'drible') {
     const reacao = 0.42 + rng.gauss() * 0.11 + (robo === 'iniciante' ? 0.22 : robo === 'medio' ? 0.1 : 0);
-    const ok = reacao < janelaDrible(a, s.goleiro.nivel) && rng.next() > (robo === 'iniciante' ? 0.15 : 0.05);
+    const ok = reacao < janelaDaVez(a, s) && rng.next() > (robo === 'iniciante' ? 0.15 : 0.05);
     marca('drible', ok);
-    if (!ok || s.meio) return [{ tipo: 'drible', ok }];
-    return [{ tipo: 'drible', ok }, ...jogarChance(depoisDoDrible(s, rng.sinal(), rng.next() < 0.5 ? 'corte' : sabe(a, 'chapeu') ? 'chapeu' : sabe(a, 'caneta') ? 'caneta' : 'corte'), a, robo, rng)];
+    if (!ok) return [{ tipo: 'drible', ok }];
+    // Na fila, conta o que a bola andou até o bote: são vários, e a distância do chute muda.
+    const q = s.fila ? { ...s, bola: { ...s.bola, z: s.bola.z + s.bola.vz * (s.bote!.quando + reacao) } } : s, lado = rng.sinal(), d = rng.next() < 0.5 ? 'corte' : sabe(a, 'chapeu') ? 'chapeu' : sabe(a, 'caneta') ? 'caneta' : 'corte';
+    if (temMais(q, lado, d)) return [{ tipo: 'drible', ok }, ...jogarChance(proximoMarcador(q, lado, d), a, robo, rng)];
+    if (s.meio) return [{ tipo: 'drible', ok }];
+    return [{ tipo: 'drible', ok }, ...jogarChance(depoisDoDrible(q, lado, d), a, robo, rng)];
   }
   if (s.tipo === 'passe' || s.tipo === 'lancamento') {
     const m = s.companheiros![rng.next() < (robo === 'iniciante' ? 0.65 : 0.88) ? 0 : 1]!;

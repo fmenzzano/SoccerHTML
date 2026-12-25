@@ -348,6 +348,8 @@ Fora da Copa, com overall 88: campeão da Champions levou nos 18 anos medidos; s
 
 No jogo que vale a taça (final, ou a rodada da liga em que ninguém mais alcança), o apito abre uma cena 3D de 15 segundos: o craque ergue a taça, o time o joga para o alto, volta olímpica e retrato com o cartão da conquista. Dá para pular e rever. Cada competição tem uma taça desenhada por nós.
 
+**Fila de marcadores (pedido do autor, feita):** o lance de drible pode ter dois ou três marcadores em sequência, com chute no fim ou no meio.
+
 ## Fontes
 - Europa 2026/27: páginas de temporada da Wikipedia em inglês (Premier League, EFL Championship, La Liga, Segunda División, Serie A, Serie B, Bundesliga, 2. Bundesliga, Ligue 1, Ligue 2, Primeira Liga, Liga Portugal 2 e a fase de liga da Champions)
 - Copa do Brasil 2027: [Super Rádio Tupi](https://www.tupi.fm/?p=2579563), [Tribuna de Jundiaí](https://tribunadejundiai.com.br/mais/esportes/copa-do-brasil-2027-veja-os-jogos-da-primeira-fase/). Playoffs da Série B: [CBF](https://www.cbf.com.br/futebol-brasileiro/noticias/competicoes-ranking/a/brasileirao-serie-b-comeca-com-novo-formato), [Diário do Nordeste](https://diariodonordeste.verdesmares.com.br/opiniao/colunistas/alexandre-mota/fortaleza-vai-ter-vantagem-no-mata-mata-contra-o-criciuma-pelo-acesso-a-serie-a-veja-1.3805985)
