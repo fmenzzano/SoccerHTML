@@ -193,11 +193,12 @@
 - **Abaixo de 50% é banco**, e o botão Jogar para e explica: dá para recuperar ali mesmo ou aceitar o banco. Não trava de vez, para quem está sem dinheiro não ficar preso. Os treinos avisam antes de passar do limite.
 
 ## Jogo mais simples
-- **Quatro abas em vez de seis:** Início, Evoluir, Carreira e Mais. Tabela, ranking, troféus, lances, semana, loja, perfil e arquivo moram em Mais. Novo jogador disse que se assustava com tanta opção.
+- **Cinco abas em vez de seis:** Início, Evoluir, Tabela, Carreira e Mais. A Tabela chegou a ir para Mais e voltou a pedido do autor. Ranking fica nela; troféus, lances, semana, loja, perfil e arquivo moram em Mais. Novo jogador disse que se assustava com tanta opção.
 - **Jogar está a um toque do Início.** O cartão do jogo abre a comparação completa para quem quiser.
 - **Evoluir junta treino e pontos livres**, que antes ficavam em telas diferentes. O Perfil ficou só com visual e números.
 - **O Início mostra só energia e técnico**, porque são os dois que tiram você do time. Elenco e torcida ficam na semana e nos passos.
 - **A loja abre aos poucos** (`core/abertura.ts`): moradia e carro com 5 jogos na carreira, luxo com 8, folga e negócios com 12. Carreira antiga já vem aberta.
 - **Só o que importa para jogar vira aviso no Início;** tabela e bens acendem apenas a bolinha.
 - **Partida com uns 5 lances em vez de 7 ou 8**, narração mais rápida e menos lances de meio-campo. Cada lance pesa mais no Momento, no elenco e nos atributos, então vitórias, gols e evolução dos robôs seguem perto do que eram.
-- **A posição em campo fica recolhida** na partida; o ritmo continua à vista.
+- **As três posições ficam sempre à vista** na partida. Recolhidas, pareciam ter sumido.
+- **"Levantar o time" virou "Animar o time"** e diz no botão o que faz. A regra é a mesma: uma vez por jogo, só o capitão, soma 35 no Momento.
