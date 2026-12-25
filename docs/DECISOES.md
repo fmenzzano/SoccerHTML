@@ -238,3 +238,13 @@
 - **Três operações por jogo, a partir dos 18 anos.** Sem limite, dava para apostar a noite inteira e a carreira perdia o sentido.
 - **Fechar o jogo no meio não desfaz a operação:** o dinheiro sai na compra e ela corre até o fim do gráfico.
 - **Todo investimento pergunta quanto**, com barra, mais e menos e atalhos até "Tudo". Resgatar também pode ser em parte.
+
+## Fila de marcadores
+- **O drible pode ter um, dois ou três marcadores** (42%, 40% e 18% no ataque; até dois no meio-campo). Pedido do autor. Nos primeiros jogos da carreira é sempre um.
+- **Cada um dá menos tempo que o anterior**, e a jogada começa mais longe do gol. Quem passa por todos bate em posição melhor do que depois de um drible só, sem ficar na cara do gol.
+- **Dá para chutar no meio da fila.** O goleiro esperava outro drible e está adiantado: rende menos que passar por todos, mas não arrisca perder a bola.
+- **Arrastar em cima do botão Chutar continua sendo drible.** O polegar descansa ali, e o chute saía sem querer.
+- **Perder o segundo custa menos que perder o primeiro:** a nota desce metade.
+
+## Publicação
+- **Os testes de navegador rodam em seis partes ao mesmo tempo no GitHub**, três por tela. São os mesmos testes, em menos minutos.

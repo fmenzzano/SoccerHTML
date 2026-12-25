@@ -27,7 +27,8 @@ jobs:
   navegador:
     runs-on: ubuntu-latest
     strategy:
-      matrix: { tela: [390x844, 360x740] }
+      # Cada tela em três partes ao mesmo tempo: são os mesmos testes, em menos minutos.
+      matrix: { tela: [390x844, 360x740], parte: [1, 2, 3] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,10 +36,10 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run build
-      - run: npx playwright test --project=${{ matrix.tela }}
+      - run: npx playwright test --project=${{ matrix.tela }} --shard=${{ matrix.parte }}/3
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: 'capturas-${{ matrix.tela }}', path: .shots, include-hidden-files: true, if-no-files-found: ignore }
+        with: { name: 'capturas-${{ matrix.tela }}-${{ matrix.parte }}', path: .shots, include-hidden-files: true, if-no-files-found: ignore }
   publicar:
     if: github.ref == 'refs/heads/main'
     needs: [verificar, navegador]

@@ -1,5 +1,5 @@
 import { criarRebote, criarSituacao } from '../core/cenarios';
-import { criarDrible, criarDribleMeio, criarPenalti } from '../core/drible';
+import { criarDrible, criarDribleMeio, criarFila, criarPenalti } from '../core/drible';
 import { posicaoBase } from '../core/goleiro';
 import { criarPasse, criarPasseMeio } from '../core/passe';
 import { Rng, derivar } from '../core/rng';
@@ -38,6 +38,7 @@ export const PRATICAS: Pratica[] = [
   { id: 'lancamento', nome: 'Lançamento', grupo: 'Criação', texto: 'Mire à frente de quem corre, longe do zagueiro.', criar: (s, n) => criarPasse('lancamento', s, n, n) },
   { id: 'drible', nome: 'Drible', grupo: 'Criação', texto: 'Espere o bote e puxe para o lado da seta, ou use um drible do seu nível. Depois, chute.', criar: criarDrible },
   { id: 'passeMeio', nome: 'Passe no meio-campo', grupo: 'Criação', texto: 'Ache quem está livre. O passe certo leva o time ao ataque.', criar: (s, n) => criarPasseMeio(s, n, n) },
+  { id: 'fila', nome: 'Fila de marcadores', grupo: 'Criação', texto: 'Dois ou três no caminho. Passe por todos, ou toque em Chutar depois do primeiro.', criar: (s, n) => criarFila(s, n, 2 + (s % 2)) },
   { id: 'dribleMeio', nome: 'Drible no meio-campo', grupo: 'Criação', texto: 'Espere o bote e puxe para o lado da seta. O time sobe com você.', criar: criarDribleMeio },
   { id: 'capitao', nome: 'Capitão: mandar correr', grupo: 'Criação', texto: 'Toque em um companheiro para ele arrancar. Depois passe à frente dele. Na carreira, só com a faixa.', criar: (s, n) => ({ ...criarPasse('lancamento', s, n, n), capitao: true }) },
   { id: 'tabela', nome: 'Tabela', grupo: 'Criação', texto: 'Toque para o companheiro. Ele devolve na frente e você chuta.', ideia: true, criar: (s, n) => ({ ...criarPasse('passe', s, n, n), tabela: true }) },

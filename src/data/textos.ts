@@ -40,6 +40,7 @@ const LINHAS: Record<TipoLinha, string[]> = {
   quase: ['Quase! {eu} fica no detalhe.', 'Por pouco {eu} não marca!'],
   impedido: ['{eu} lança, mas a bandeira sobe: impedimento.', 'Passe atrasado de {eu}. O companheiro já estava impedido.'],
   bomPasse: ['Belo passe de {eu}, mas o companheiro desperdiça.', '{eu} deixou na cara do gol. Faltou capricho lá na frente.'],
+  fila: ['{eu} passa por um, passa por outro, e a torcida levanta!', 'Fila indiana de {eu}: quem veio, ficou!', 'Que arrancada de {eu}, deixando gente no chão!'],
   bomDrible: ['{eu} deixa o marcador no chão!'],
   golSobra: ['GOL! {eu} chutou, o goleiro soltou e {colega} guardou!', 'GOL! Na sobra do chute de {eu}, {colega} empurra!'],
   contra: ['{eles} sai em velocidade, mas a zaga chega.', 'Contra-ataque de {eles}! O goleiro salva.', '{rival} carrega sozinho e chuta para fora. Ufa!'],

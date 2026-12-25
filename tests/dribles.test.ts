@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { velocidadeForte } from '../src/config/tuning';
 import { emCampo, novaCarreira } from '../src/core/carreira';
-import { DRIBLES, NOMES_DRIBLE, bolaNaFinta, criarDrible, depoisDoDrible, ladoDaSaida, melhorDrible, sabe } from '../src/core/drible';
+import { DRIBLES, NOMES_DRIBLE, baterDaFila, bolaNaFinta, criarDrible, criarFila, depoisDoDrible, janelaDaVez, ladoDaSaida, melhorDrible, proximoMarcador, quantosMarcadores, sabe, temMais } from '../src/core/drible';
 import { aplicarLance, avancar, novaPartida, riscos } from '../src/core/partida';
 
 const base = { seed: 4, mandante: true, neutro: false, forcaNossa: 46, forcaDeles: 52, peso: 'comum', energia: 100, torcida: 50, entra: 0, marcacao: 0, elenco: 60, dez: false, capitao: false, posicao: 'meio' } as const;
@@ -51,5 +51,38 @@ describe('placar sem bola de neve', () => {
     let ruins = 0;
     for (let seed = 1; seed <= 300; seed++) { let p = novaPartida({ ...base, seed }); while (!p.fim) { p = avancar(p); if (p.aberta !== null) p = aplicarLance(p, [{ tipo: 'chute', gol: false, destaques: [], quase: false }]); } if (p.eles >= 7) ruins++; }
     expect(ruins).toBeLessThan(6);
+  });
+});
+
+describe('fila de marcadores', () => {
+  it('às vezes tem um, às vezes dois ou três; no meio-campo, até dois', () => {
+    const conta = (meio: boolean) => { const n = [0, 0, 0, 0]; for (let s = 0; s < 3000; s++) n[quantosMarcadores(s, meio)]!++; return n.map((x) => x / 3000); };
+    const a = conta(false), m = conta(true); expect(a[1]).toBeGreaterThan(0.35); expect(a[2]).toBeGreaterThan(0.33); expect(a[3]).toBeGreaterThan(0.12); expect(m[2]).toBeGreaterThan(0.28); expect(m[3]).toBe(0);
+  });
+  it('com um só, o lance é o de sempre', () => { for (let s = 0; s < 20; s++) { expect(criarFila(s, 50, 1)).toEqual(criarDrible(s, 50)); expect(criarFila(s, 50, 1).fila).toBeUndefined(); } });
+  it('cada drible certo traz o próximo à frente da bola, com menos tempo, até sobrar o chute', () => {
+    for (let n = 0; n < 60; n++) {
+      let s = criarFila(n, 60, 3), v = 0; const a = com(60);
+      while (temMais(s, 1, 'corte')) {
+        const antes = s; s = proximoMarcador(s, 1, 'corte'); v++; const m = s.defensores[s.fila!.vez]!;
+        expect(Math.hypot(m.x - s.bola.x, m.z - s.bola.z)).toBeCloseTo(3); expect(m.z).toBeLessThan(s.bola.z); expect(s.bola.z).toBeLessThan(antes.bola.z); expect(janelaDaVez(a, s)).toBeLessThan(janelaDaVez(a, antes)); expect(s.defensores).toHaveLength(3); expect(s.defensores[0]).toEqual(antes.defensores[0]);
+      }
+      expect(v).toBe(2); const f = depoisDoDrible(s, 1); expect(f.tipo).toBe('rolando'); expect(f.fila).toBeUndefined(); expect(f.bola.z).toBeGreaterThan(8);
+    }
+  });
+  it('perto do gol ninguém mais sai no bote', () => { const s = criarFila(3, 60, 3); expect(temMais({ ...s, bola: { ...s.bola, z: 17 } }, 1, 'corte')).toBe(false); });
+  it('bater no meio da fila: o batido corre atrás e o próximo fica no caminho', () => {
+    const s = proximoMarcador(criarFila(4, 60, 2), 1, 'corte'), b = baterDaFila(s, s.bola, s.defensores);
+    expect(b.defensores.map((d) => d.tipo)).toEqual(['marcador', 'barreira']); expect(b.temAnel).toBe(true); expect(b.goleiro.z).toBeGreaterThan(depoisDoDrible(s, 1).goleiro.z);
+  });
+  it('a jogada inteira conta: dribles, gol e uma frase só; perder o segundo pesa menos que perder o primeiro', () => {
+    const p = { ...novaPartida(base), min: 30, momento: 0, dez: true, chances: [{ min: 30, tipo: 'drible' as const, seed: 1, alivio: false }], aberta: 0 };
+    const ok = { tipo: 'drible' as const, ok: true, qual: 'corte' as const }, nao = { tipo: 'drible' as const, ok: false }, gol = { tipo: 'chute' as const, gol: true, destaques: [], quase: false };
+    const g = aplicarLance(p, [ok, ok, ok, gol]); expect([g.eu.dribles, g.eu.driblesCertos, g.eu.gols, g.nos]).toEqual([3, 3, 1, p.nos + 1]); expect(g.linhas.slice(p.linhas.length).map((l) => l.tipo)).toEqual(['fila', 'meuGol']);
+    const um = aplicarLance(p, [nao]), dois = aplicarLance(p, [ok, nao]); expect(dois.momento).toBeGreaterThan(um.momento); expect(dois.abalo ?? 0).toBeLessThanOrEqual(um.abalo ?? 0); expect(dois.contra).toBe(true);
+  });
+  it('no meio-campo, perder o segundo não deixa o time embalado', () => {
+    const p = { ...novaPartida(base), min: 30, chances: [{ min: 30, tipo: 'dribleMeio' as const, seed: 1, alivio: false }], aberta: 0 };
+    expect(aplicarLance(p, [{ tipo: 'drible', ok: true }, { tipo: 'drible', ok: true }]).embalo).toBe(true); expect(!!aplicarLance(p, [{ tipo: 'drible', ok: true }, { tipo: 'drible', ok: false }]).embalo).toBe(false);
   });
 });

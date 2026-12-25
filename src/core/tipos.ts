@@ -50,6 +50,8 @@ export interface Situacao {
   palpite?: { x: number; y: number };
   /** Drible: para onde o marcador dá o bote, e quando (tempo real). */
   bote?: { lado: 1 | -1; quando: number };
+  /** Fila de marcadores: de quem é a vez em `defensores`, e quantos são. */
+  fila?: { vez: number; total: number };
 }
 
 export interface Comando {

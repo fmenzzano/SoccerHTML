@@ -89,6 +89,14 @@ export const PADRAO = {
     colega: 0.45,
   },
   drible: {
+    /** Chance de o lance ter um e dois marcadores; o resto tem três. No ataque e no meio-campo. */
+    fila: [0.42, 0.4] as Par, filaMeio: [0.65, 0.35] as Par,
+    /** Metros fora do gol quando você bate no meio da fila, sem driblar todos. */
+    goleiroSurpreso: 2.7,
+    /** Metros a mais no começo da jogada, com dois e com três marcadores: quem passa por todos chega melhor, não na cara do gol. */
+    filaRecuo: [7.3, 12.9] as Par,
+    /** Quanto a janela de reação encolhe a cada marcador da fila. */
+    filaAperta: 0.06,
     /** Tempo para reagir ao bote, em segundos reais. */
     janela: [0.8, 1.2] as Par,
     /** Chance de o marcador cair na finta de quem não espera o bote: pelo atributo, e quanto o marcador bom desconta. */
