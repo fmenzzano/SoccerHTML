@@ -27,7 +27,7 @@ Jogo web de carreira de futebol para celular, em português do Brasil. Direção
 
 `core/patrimonio.ts` cuida de veraneio, negócios, aplicações, equipe, estilo de vida e namoro (telas em `ui/Patrimonio.tsx`).
 
-`core/elenco.ts` guarda o elenco de cada clube (overall, gols, idade), sorteia quem marca, ajusta o overall e faz o mercado; a tela é `ui/Ranking.tsx`. `core/metas.ts` tem as metas da diretoria e `core/melhor.ts` a corrida pelo melhor do mundo (telas em `ui/Metas.tsx` e `ui/Ranking.tsx`). `core/desempenho.ts` aplica os itens de `data/desempenho.ts` (seção Performance da loja): o bônus soma em `emCampo`, nunca na ficha.
+`core/elenco.ts` guarda o elenco de cada clube (overall, gols, idade), sorteia quem marca, ajusta o overall e faz o mercado; a tela é `ui/Ranking.tsx`. `core/metas.ts` tem as metas da diretoria e `core/melhor.ts` a corrida pelo melhor do mundo (telas em `ui/Metas.tsx` e `ui/Ranking.tsx`; meça com `npx tsx scripts/melhor.ts 14`). `posJogo.campeao` marca o jogo que valeu a taça; `scene/festa.ts` encena a festa e `ui/Taca.tsx` escreve por cima. `core/desempenho.ts` aplica os itens de `data/desempenho.ts` (seção Performance da loja): o bônus soma em `emCampo`, nunca na ficha.
 
 Navegação: cinco abas (`inicio`, `treinos`, `tabela`, `jornada`, `mais`); o resto mora em `ui/Mais.tsx` (`MORA`). `core/abertura.ts` diz com quantos jogos cada parte da loja abre.
 

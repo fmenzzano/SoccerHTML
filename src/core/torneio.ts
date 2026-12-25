@@ -26,6 +26,8 @@ export interface Torneio {
 /** Depois desta rodada o campeonato para, e o torneio começa. */
 export const PAUSA = 12;
 export const GRUPOS_T = 3;
+/** Quanto cada gol já feito tira da chance do próximo: o artilheiro termina quase sempre com 6 a 12. */
+const ESPALHA = 0.7;
 const GRUPO = ['Fase de grupos, 1º jogo', 'Fase de grupos, 2º jogo', 'Fase de grupos, 3º jogo'], FINAIS = ['Quartas de final', 'Semifinal', 'Final'];
 export const FASES_T: Record<TipoTorneio, readonly string[]> = { america: [...GRUPO, ...FINAIS], copa: [...GRUPO, 'Fase de 32', 'Oitavas de final', ...FINAIS], clubes: [...GRUPO, 'Oitavas de final', ...FINAIS] };
 export const NOME_T: Record<TipoTorneio, string> = { america: 'Copa América', copa: 'Copa do Mundo', clubes: 'Copa do Mundo de Clubes' };
@@ -128,7 +130,7 @@ export function passarT(t: Torneio, rng: Rng, meu?: Confronto): Torneio {
   const r = t.chaves.map(([a, b]): Confronto => {
     if (meu && meu.a === a && meu.b === b) return meu;
     const x = timeDe(t, a), y = timeDe(t, b), ga = poisson(lambda(x.forca, y.forca, null), rng), gb = poisson(lambda(y.forca, x.forca, null), rng);
-    golsDoTime(x, ga, rng); golsDoTime(y, gb, rng);
+    golsDoTime(x, ga, rng, ESPALHA); golsDoTime(y, gb, rng, ESPALHA);
     if (grupo || ga !== gb) return { a, b, ga, gb, pen: null, passa: grupo ? '' : ga > gb ? a : b };
     const [v, p] = rng.escolher(PENAIS), primeiro = rng.next() < 0.5;
     return { a, b, ga, gb, pen: primeiro ? [v, p] : [p, v], passa: primeiro ? a : b };

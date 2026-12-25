@@ -34,6 +34,12 @@ export const novoPais = (p: Pais): Clube[] => (p === 'BR' ? novoMundo() : CLUBES
 const zero = () => ({ j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0, gols: 0 });
 
 export const pontos = (c: Clube) => c.v * 3 + c.e;
+/** Quem já não pode ser alcançado; na última rodada, o primeiro colocado. */
+export function campeaoCerto(cs: readonly Clube[], div: Divisao, rodadas: number): string | null {
+  const [a, ...r] = classificar(cs, div);
+  if (!a?.j) return null;
+  return r.every((x) => (x.j >= rodadas && a.j >= rodadas) || pontos(a) > pontos(x) + 3 * Math.max(0, rodadas - x.j)) ? a.id : null;
+}
 /** Pontos, vitórias, saldo, gols pró e, por fim, a sigla. */
 export function classificar(cs: readonly Clube[], div: Divisao): Clube[] {
   return cs.filter((c) => c.div === div).sort((a, b) => pontos(b) - pontos(a) || b.v - a.v || (b.gp - b.gc) - (a.gp - a.gc) || b.gp - a.gp || a.id.localeCompare(b.id));
@@ -67,8 +73,8 @@ export function lancarPlacar(a: Clube, b: Clube, ga: number, gb: number): void {
 }
 
 /** Reparte os gols do time entre quem joga nele. */
-export function golsDoTime(c: Clube, gols: number, rng: Rng): void {
-  for (let i = 0; i < gols; i++) creditar(c, quemMarca(c, rng.inteiro(0, 2 ** 31)));
+export function golsDoTime(c: Clube, gols: number, rng: Rng, espalha = 0): void {
+  for (let i = 0; i < gols; i++) creditar(c, quemMarca(c, rng.inteiro(0, 2 ** 31), espalha));
 }
 export function simularJogo(a: Clube, b: Clube, rng: Rng): [number, number] {
   const ga = poisson(lambda(a.forca, b.forca, true), rng), gb = poisson(lambda(b.forca, a.forca, false), rng);

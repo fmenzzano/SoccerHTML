@@ -17,7 +17,7 @@ export interface Pose {
   gesto: Gesto | null;
 }
 /** `t`: segundos; no chute, 0 é o contato com a bola. `y`: altura do salto. */
-export interface Gesto { tipo: 'parado' | 'corrida' | 'chute' | 'corte' | 'comemora' | 'lamento'; x: number; z: number; giro: number; t: number; y?: number; canhoto?: boolean; lado?: number; inclina?: number; /** Barreira: mãos na frente do corpo. */ maos?: boolean; olha?: { x: number; y: number; z: number };
+export interface Gesto { tipo: 'parado' | 'corrida' | 'chute' | 'corte' | 'comemora' | 'lamento'; x: number; z: number; giro: number; t: number; y?: number; canhoto?: boolean; lado?: number; /** As duas mãos seguram algo neste ponto do campo. */ ergue?: { x: number; y: number; z: number; giro: number }; inclina?: number; /** Barreira: mãos na frente do corpo. */ maos?: boolean; olha?: { x: number; y: number; z: number };
   /** Pé por cima da bola: `k` de 0 a 1 passa um pé e depois o outro, fechando para `lado`. */ pedala?: { k: number; lado: number; bola: { x: number; y: number; z: number } }; /** Pé de apoio da finta encostado na bola. */ toca?: { k: number; bola: { x: number; y: number; z: number } } }
 export interface Visual {
   camisa: string; calcao: string; meiao: string; pele: string; cabelo: string; chuteira: string; luva?: string;
@@ -284,7 +284,8 @@ function junta(a: THREE.Vector3, b: THREE.Vector3, l1: number, l2: number, dir: 
 
 const liso = (k: number) => { const c = k < 0 ? 0 : k > 1 ? 1 : k; return c * c * (3 - 2 * c); };
 
-function mundo(p: Pose, x: number, y: number, z: number, giro: number): void {
+/** Leva a pose do espaço do corpo para o campo. */
+export function mundo(p: Pose, x: number, y: number, z: number, giro: number): void {
   const s = Math.sin(giro), c = Math.cos(giro);
   for (const v of [p.pelve, p.peito, p.cabeca, p.maoE, p.maoD, p.peE, p.peD]) {
     const vx = v.x, vz = v.z;

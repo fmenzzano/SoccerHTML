@@ -17,6 +17,8 @@ import { criarPasse } from '../core/passe';
 import { derivar } from '../core/rng';
 import type { Etapa, Resultado, Situacao } from '../core/tipos';
 import type { Figurino, Uniforme } from '../scene/palco';
+import type { CenaFesta } from '../scene/festa';
+import { tacaDe } from './Taca';
 import { som, vibrar } from '../audio/som';
 import { create } from 'zustand';
 import * as L from './loja';
@@ -50,10 +52,12 @@ interface Estado {
   /** Conversa com o presidente aberta na tela. */
   reuniao: { sim: boolean; de: number; para: number } | null;
   avisos: string[];
+  /** Cena da festa do título. */
+  festa: CenaFesta;
   avisadas: string[];
 }
 export const useCarreira = create<Estado>(() => ({
-  rascunho: { nome: '', pe: 'direito', estilo: 'matador', pele: 2, pais: 'BR' }, seed: 1, teste: { i: 0, marcas: [] }, aba: 'inicio', secao: '', explica: false, treino: { k: 'finalizacao', i: 0, marcas: [] }, atividade: null, recado: '', antes: null, etapas: [], rapido: false, reuniao: null, avisos: [], avisadas: [],
+  rascunho: { nome: '', pe: 'direito', estilo: 'matador', pele: 2, pais: 'BR' }, seed: 1, teste: { i: 0, marcas: [] }, aba: 'inicio', secao: '', explica: false, treino: { k: 'finalizacao', i: 0, marcas: [] }, atividade: null, recado: '', festa: 0, antes: null, etapas: [], rapido: false, reuniao: null, avisos: [], avisadas: [],
 }));
 const { getState: ver, setState: mudar } = useCarreira;
 
@@ -299,10 +303,22 @@ const donoPartida: L.Dono = {
 export function terminar(): void {
   const c = atual();
   if (!c?.partida?.fim) return;
-  gravar(K.encerrarPartida(c));
+  const d = K.encerrarPartida(c);
+  gravar(d);
+  // O que aconteceu já está salvo: a festa é só festa.
+  if (d.posJogo?.campeao) { festejar(); return; }
   L.por({ tela: 'posjogo' });
   som.toque();
 }
+/** Festa do título, em 3D. Dá para rever na tela do resultado. */
+export function festejar(): void {
+  const c = atual()!, r = c.posJogo!, eu = clubeBase(r.time ?? c.clube), palco = L.obterPalco();
+  if (!r.campeao || !palco) { L.por({ tela: 'posjogo' }); return; }
+  mudar({ festa: 0 }); L.por({ tela: 'taca' }); som.liberar(); som.campeao();
+  palco.festejar(tacaDe(r.campeao), figurino(eu, eu, c.pele, c.calcada, 'noite', numero(c), c.aparencia), c.seed + c.ano, (festa) => { mudar({ festa }); if (festa === 1) som.ergueu(); });
+}
+export const pularFesta = () => L.obterPalco()?.pularFesta();
+export function sairDaFesta(): void { L.obterPalco()?.pararFesta(); som.calarBanda(); L.por({ tela: 'posjogo' }); som.toque(); }
 export function seguir(): void {
   const c = atual()!;
   if (c.posJogo) gravar({ ...c, posJogo: null });

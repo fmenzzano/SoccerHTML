@@ -90,6 +90,26 @@ class Som {
     [0, 0.13, 0.26].forEach((a, i) => this.tom([392, 494, 587][i]!, [392, 494, 587][i]!, 0.12, 0.5, 'triangle', a));
   }
   uuh(): void { this.chiado(760, 1.4, 0.55, 1.3, 'bandpass', 300, 0.1); this.chiado(1500, 1.6, 0.16, 1.1, 'bandpass', 600, 0.1); }
+  private banda: GainNode | null = null;
+  /** Festa do título: a torcida cresce, a taça sobe, entram os metais e a batucada. `calmo` deixa só a torcida. */
+  campeao(): void {
+    if (!this.ctx) return;
+    this.calarBanda();
+    const c = this.ctx, g = c.createGain(), t0 = c.currentTime, sobe = 2.1; g.gain.value = 0.9; g.connect(this.saida); this.banda = g;
+    const nota = (f: number, ate: number, vol: number, dur: number, tipo: OscillatorType, em: number) => {
+      const o = c.createOscillator(), e = c.createGain(), t = t0 + em; o.type = tipo; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(ate, t + dur);
+      e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(vol, t + 0.012); e.gain.setValueAtTime(vol, t + dur * 0.55); e.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(e).connect(g); o.start(t); o.stop(t + dur + 0.02);
+    };
+    this.perigo(0.6); this.chiado(280, 0.8, 0.5, sobe, 'bandpass', 950, sobe * 0.92);
+    for (let i = 0; i < 16; i++) nota(150, 70, 0.05 + i * 0.014, 0.1, 'triangle', 0.5 + i * 0.1);
+    // Metais: melodia nossa, em dó.
+    for (const [f, em, d] of [[392, 0, 0.16], [523, 0.17, 0.16], [659, 0.34, 0.16], [784, 0.51, 0.5], [659, 1.05, 0.2], [784, 1.28, 0.95], [880, 2.4, 0.3], [784, 2.75, 0.3], [659, 3.1, 0.3], [784, 3.45, 0.9]] as const) for (const [k, v] of [[1, 0.075], [1.5, 0.03], [0.5, 0.05]] as const) nota(f * k, f * k * 1.002, v, d, 'sawtooth', sobe + em);
+    // Batucada: surdo no tempo, tamborim no contratempo.
+    for (let b = 0; b < 56; b++) { const em = sobe + 0.1 + b * 0.25; if (b % 2 === 0) nota(b % 4 ? 74 : 92, 46, 0.34, 0.2, 'sine', em); if (b % 8 !== 2 && b % 4 !== 0) nota(920, 760, 0.045, 0.05, 'square', em); if (b % 8 === 3) nota(1240, 1000, 0.04, 0.05, 'square', em + 0.125); }
+  }
+  /** A taça subiu: estouro da torcida. */
+  ergueu(): void { this.perigo(1); this.gol(); this.chiado(3000, 0.6, 0.35, 0.5, 'bandpass', 700); }
+  calarBanda(): void { if (!this.ctx || !this.banda) return; const b = this.banda; b.gain.setTargetAtTime(0, this.ctx.currentTime, 0.12); setTimeout(() => b.disconnect(), 700); this.banda = null; this.perigo(0.2); }
   toque(): void { this.tom(520, 760, 0.12, 0.07, 'triangle'); }
   ponto(i: number): void { this.tom(500 + i * 70, 560 + i * 80, 0.12, 0.12, 'triangle'); }
 }

@@ -12,6 +12,7 @@ import { Janela } from './Janela';
 import { Riscos, Vento } from './Vento';
 import { Aposentado, Casa, Contrato, Criar, FimTemporada, DisputaDeExemplo, Partida, PosJogo } from './Telas';
 import { Conta } from './Conta';
+import { TelaTaca } from './Taca';
 import { Aprender, MaoGuia, TelaSituacoes, PlacarPenaltis, TopoPratica } from './Situacoes';
 import * as P from './pratica';
 import { TUTORIAL, pratica } from '../data/situacoes';
@@ -61,6 +62,7 @@ export function App() {
       {tela === 'casa' && <Casa />}
       {tela === 'partida' && <Partida />}
       {tela === 'posjogo' && <PosJogo />}
+      {tela === 'taca' && <TelaTaca />}
       {tela === 'temporada' && <FimTemporada />}
       {tela === 'janela' && <Janela />}
       {tela === 'fim' && <Aposentado />}

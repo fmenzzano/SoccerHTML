@@ -1,6 +1,6 @@
 /** O que a diretoria cobra, o prêmio de melhor do mundo e o que um clube ensina. */
 import * as K from '../core/carreira';
-import { MUNDO, type Candidato } from '../core/melhor';
+import { MUNDO, type Candidato, type Feito } from '../core/melhor';
 import { META, andamento, type MetaFeita } from '../core/metas';
 import { ESCOLA, escola, escolaDe } from '../core/treino';
 import { FASES } from '../core/copa';
@@ -39,9 +39,12 @@ export function MetasFechadas({ l, premio, clube }: { l: readonly MetaFeita[]; p
   return <div className="fechadas"><b>Metas da diretoria: {l.filter((m) => m.ok).length} de {l.length}</b><ul>{l.map((m) => <li key={m.tipo} className={m.ok ? 'ok' : ''}><i aria-hidden="true">{m.ok ? '✓' : '×'}</i>{nomeMeta(m, clube)}</li>)}</ul>{premio > 0 ? <p>Rendeu <b>{dinheiro(premio)}</b>.</p> : <p>Sem prêmio, e o salário não sobe na renovação.</p>}</div>;
 }
 
+const FEITO: Record<Feito, string> = { copa: 'Copa do Mundo', artCopa: 'artilheiro da Copa', champions: 'Champions', liberta: 'Libertadores', america: 'Copa América', artAmerica: 'artilheiro da Copa América', clubes: 'Mundial', artClubes: 'artilheiro do Mundial', mundial: 'Mundial', liga: 'campeão nacional', artLiga: 'artilheiro da liga', taca: 'copa nacional' };
+/** Os dois maiores feitos do ano, do mais pesado para o mais leve. */
+export const feitosDe = (x: Candidato): string => { const l = (Object.keys(FEITO) as Feito[]).filter((f) => x.feitos?.includes(f)).slice(0, 2).map((f) => FEITO[f]).join(' e '); return l && l[0]!.toUpperCase() + l.slice(1); };
 const quem = (c: K.Carreira, x: Candidato) => (x.eu ? c.nome : nomeJogador(x.craque));
 export function Podio({ c, pos, podio, premio }: { c: K.Carreira; pos: number; podio: readonly Candidato[]; premio: number }) {
-  return <div className="pe-do-mundo"><b>{pos === 1 ? 'Você é o melhor jogador do mundo!' : `Melhor do mundo: ${quem(c, podio[0]!)}`}</b><ol>{podio.map((x, i) => <li key={x.craque} className={x.eu ? 'eu' : ''}><i>{i + 1}</i><Escudo id={x.id} tam={24} /><span>{quem(c, x)}</span></li>)}</ol>{pos > 3 && <p>{pos <= MUNDO.lista ? <b>Você ficou em {pos}º, entre os dez melhores.</b> : `Você ficou em ${pos}º.`}</p>}{premio > 0 && <p>O prêmio foi de <b>{dinheiro(premio)}</b>.</p>}</div>;
+  return <div className="pe-do-mundo"><b>{pos === 1 ? 'Você é o melhor jogador do mundo!' : `Melhor do mundo: ${quem(c, podio[0]!)}`}</b><ol>{podio.map((x, i) => <li key={x.craque} className={x.eu ? 'eu' : ''}><i>{i + 1}</i><Escudo id={x.id} tam={24} /><span>{quem(c, x)}{feitosDe(x) && <small>{feitosDe(x)}</small>}</span></li>)}</ol>{pos > 3 && <p>{pos <= MUNDO.lista ? <b>Você ficou em {pos}º, entre os dez melhores.</b> : `Você ficou em ${pos}º.`}</p>}{premio > 0 && <p>O prêmio foi de <b>{dinheiro(premio)}</b>.</p>}</div>;
 }
 
 const pc = (k: number) => Math.round((k - 1) * 100);

@@ -319,7 +319,7 @@ Sem você, em 300 Copas do Mundo: Espanha 16%, Inglaterra 13%, França 11%, Arge
 - **Técnico, elenco e torcida esfriam**, mais para quem é famoso.
 - **Europa:** salário maior, luvas na assinatura, clube forte ensina mais e a elite de lá soma 20%. Mais propostas na mesa ajudam a negociar.
 - **Temporada grande vira futebol:** de 0 a 3 pontos em cada atributo no fim do ano.
-- **Melhor do mundo:** overall, gols, nota e taças, com o peso de cada liga. Os três primeiros recebem prêmio.
+- **Melhor do mundo:** o ano pesa mais do que o overall. Copa do Mundo, artilharia da Copa e Champions são o que mais conta; depois gols, nota e título da liga. Os três primeiros recebem prêmio.
 - **Itens:** as preparações que somam em tudo rendem 25% menos a cada uma em sequência (piso de 40%) e voltam ao normal em 14 jogos.
 
 Medido com robôs seguindo uma carreira de overall 67 com itens, 6 carreiras de 4 anos:
@@ -331,6 +331,22 @@ Medido com robôs seguindo uma carreira de overall 67 com itens, 6 carreiras de 
 | Vitórias por 5 ou mais | 29 a 38% | 5 a 10% |
 | Ligas ganhas | 23 de 24 | 14 de 24 |
 | Jogos com as três relações em 95 ou mais | 54 a 86% | 0 a 7% |
+
+### Quem leva o melhor do mundo
+
+Medido com `scripts/melhor.ts` (56 anos por caso, 14 anos de Copa em cada):
+
+| Ano de Copa do Mundo | Overall 72, no Brasil | 82, no Brasil | 80, na Europa | 88, na Europa |
+|---|---|---|---|---|
+| Campeão e artilheiro | 36% | 100% | 86% | 100% |
+| Campeão, 5 gols | 0% | 36% | 14% | 93% |
+| Artilheiro, sem a taça | 0% | 36% | 21% | 86% |
+
+Fora da Copa, com overall 88: campeão da Champions levou nos 18 anos medidos; sem nenhum título, em 1 de 11. Na Copa sem você, o artilheiro termina quase sempre com 6 a 12 gols (antes, 9 a 19).
+
+### Festa do título
+
+No jogo que vale a taça (final, ou a rodada da liga em que ninguém mais alcança), o apito abre uma cena 3D de 15 segundos: o craque ergue a taça, o time o joga para o alto, volta olímpica e retrato com o cartão da conquista. Dá para pular e rever. Cada competição tem uma taça desenhada por nós.
 
 ## Fontes
 - Europa 2026/27: páginas de temporada da Wikipedia em inglês (Premier League, EFL Championship, La Liga, Segunda División, Serie A, Serie B, Bundesliga, 2. Bundesliga, Ligue 1, Ligue 2, Primeira Liga, Liga Portugal 2 e a fase de liga da Champions)

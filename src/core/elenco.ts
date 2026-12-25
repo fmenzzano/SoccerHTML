@@ -44,8 +44,9 @@ function pesos(e: readonly Jogador[]): number[] {
   return e.map((j, i) => ELENCO.peso[posicaoDe(j[0])] * Math.exp((j[1] - melhor) * ELENCO.brilho) * (i === nove ? ELENCO.homemGol : 1));
 }
 /** Quem fez o gol. Com a mesma seed, a resposta é a mesma: a narração e a artilharia contam o mesmo nome. */
-export function quemMarca(c: Clube, seed: number): number {
-  const p = pesos(c.elenco), rng = new Rng(seed);
+export function quemMarca(c: Clube, seed: number, espalha = 0): number {
+  // Em torneio curto a marcação aperta em quem já fez os seus.
+  const p = pesos(c.elenco).map((v, i) => v / (1 + espalha * c.elenco[i]![2])), rng = new Rng(seed);
   let r = rng.next() * p.reduce((a, b) => a + b, 0);
   for (let i = 0; i < p.length; i++) { r -= p[i]!; if (r < 0) return c.elenco[i]![0]; }
   return c.craque;
