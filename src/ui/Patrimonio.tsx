@@ -3,6 +3,7 @@ import { APARENCIA, type Aparencia } from '../data/aparencia';
 import { dinheiro } from '../data/textos';
 import { APLICACOES, CARROS, CASAS, EQUIPE, NEGOCIOS, VERANEIOS, type Aplicacao, type Funcao, type Negocio } from '../data/vida';
 import * as P from '../core/patrimonio';
+import { TRADER } from '../core/trader';
 import { Busto, Par } from './Avatar';
 import { Barra, corDe } from './Barras';
 import { Icone } from './Icone';
@@ -11,6 +12,8 @@ import { faltaAbrir } from '../core/abertura';
 import type { Carreira } from '../core/carreira';
 import { Quadro } from './Bem';
 import { Compra } from './Compra';
+import { Movimento } from './Quantia';
+import { Trader } from './Trader';
 import * as C from './carreira';
 import * as L from './loja';
 
@@ -45,16 +48,24 @@ export function Negocios() {
 }
 
 export function Investir() {
-  const c = useMinha(), p = c.patrimonio;
+  const c = useMinha(), p = c.patrimonio, [mexe, setMexe] = useState<{ k: Aplicacao; poe: boolean } | null>(null), [opera, setOpera] = useState(false), caixa = Math.floor(c.dinheiro), novo = c.idade < TRADER.idade;
+  const falta = (k: Aplicacao) => Math.max(1, APLICACOES[k].minimo - p.aplicado[k]);
   return (
     <>
-      <p>Rende a cada jogo. Você resgata quando quiser.</p>
-      <ul className="bens aplicacoes">{(Object.keys(APLICACOES) as Aplicacao[]).map((k) => { const q = APLICACOES[k], tem = p.aplicado[k], foi = p.ultimo[k]; return (
+      {mexe && (mexe.poe
+        ? <Movimento titulo={`Aplicar: ${APLICACOES[mexe.k].nome}`} acao="Aplicar" de="Fica na conta" para="Total aplicado" tem={p.aplicado[mexe.k]} min={falta(mexe.k)} max={caixa} fazer={(v) => C.viver((x) => P.aplicar(x, mexe.k, v), '')} fechar={() => setMexe(null)} />
+        : <Movimento titulo={`Resgatar: ${APLICACOES[mexe.k].nome}`} acao="Resgatar" de="Continua aplicado" para="Total na conta" tem={c.dinheiro} min={1} max={p.aplicado[mexe.k]} fazer={(v) => C.viver((x) => P.aplicar(x, mexe.k, -v), '')} fechar={() => setMexe(null)} />)}
+      {opera && <Trader fechar={() => setOpera(false)} />}
+      <p>Rende a cada jogo. Você resgata quando quiser. Na conta: <b>{dinheiro(c.dinheiro)}</b></p>
+      <ul className="bens aplicacoes">
+        <li><Quadro tipo="aplica" n="trader" />
+          <div><b>Trader</b><small>Compre uma moeda, siga o gráfico e escolha a hora de vender.</small><p>O mais arriscado: pode dobrar, cair pela metade ou virar pó em segundos.</p></div>
+          <div className="mexer uma"><button disabled={novo} onClick={() => setOpera(true)}>{novo ? `A partir dos ${TRADER.idade} anos` : 'Abrir o Trader'}</button></div></li>
+        {(Object.keys(APLICACOES) as Aplicacao[]).map((k) => { const q = APLICACOES[k], tem = p.aplicado[k], foi = p.ultimo[k]; return (
         <li key={k} className={tem ? 'usa' : ''}><Quadro tipo="aplica" n={k} />
           <div><b>{q.nome}</b><small>{q.frase}</small><p>Média de {pc(q.media)} por jogo. Mínimo: {dinheiro(q.minimo)}</p>
             <p className="saldo">Aplicado: <b>{dinheiro(tem)}</b>{tem > 0 && foi !== 0 && <em className={foi > 0 ? 'mais' : 'menos'}>{foi > 0 ? '+' : '−'} {dinheiro(Math.abs(foi))}</em>}</p></div>
-          <div className="mexer">{([['Aplicar 10%', 0.1], ['Aplicar metade', 0.5]] as const).map(([nome, f]) => { const v = Math.floor(c.dinheiro * f); return <button key={nome} disabled={v < 1 || tem + v < q.minimo} onClick={() => C.viver((x) => P.aplicar(x, k, v), '')}>{nome}<small>{dinheiro(v)}</small></button>; })}
-            <button className="resgata" disabled={!tem} onClick={() => C.viver((x) => P.aplicar(x, k, -tem), '')}>Resgatar<small>{tem ? 'tudo' : 'vazio'}</small></button></div></li>); })}</ul>
+          <div className="mexer"><button aria-label={`Aplicar: ${q.nome}`} disabled={caixa < falta(k)} onClick={() => setMexe({ k, poe: true })}>Aplicar</button><button aria-label={`Resgatar: ${q.nome}`} className="resgata" disabled={!tem} onClick={() => setMexe({ k, poe: false })}>Resgatar</button></div></li>); })}</ul>
     </>
   );
 }

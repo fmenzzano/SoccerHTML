@@ -589,8 +589,11 @@ test('patrimônio: compra negócio, vende, aplica, contrata, e o namoro ocupa um
   await page.getByRole('button', { name: 'Vender' }).click(); expect(await J(page, 'c.dinheiro')).toBe(80_000);
   await page.getByRole('button', { name: 'Confirmar: R$ 18.000' }).click(); expect(await J(page, 'c.dinheiro')).toBe(98_000);
   await page.getByRole('button', { name: 'Investir' }).click(); await semVazar();
-  await page.getByRole('button', { name: /Aplicar metade/ }).first().click(); expect(await J(page, 'c.patrimonio.aplicado.poupanca')).toBe(49_000);
-  await page.getByRole('button', { name: /Resgatar/ }).first().click(); expect(await J(page, 'c.dinheiro')).toBe(98_000);
+  await page.getByRole('button', { name: 'Aplicar: Poupança' }).click(); await page.getByRole('button', { name: 'Metade' }).click(); await page.getByRole('button', { name: 'Aplicar R$ 49.000' }).click(); expect(await J(page, 'c.patrimonio.aplicado.poupanca')).toBe(49_000);
+  // Resgata só uma parte, no botão de diminuir; depois, o resto.
+  await page.getByRole('button', { name: 'Resgatar: Poupança' }).click(); await page.getByRole('button', { name: 'Diminuir' }).click(); await page.getByRole('button', { name: /^Resgatar R/ }).click();
+  const ficou = await J(page, 'c.patrimonio.aplicado.poupanca'); expect(ficou).toBeGreaterThan(24_500); expect(ficou).toBeLessThan(30_000); expect(await J(page, 'c.dinheiro')).toBe(98_000 - ficou);
+  await page.getByRole('button', { name: 'Resgatar: Poupança' }).click(); await page.getByRole('button', { name: 'Tudo' }).click(); await page.getByRole('button', { name: /^Resgatar R/ }).click(); expect(await J(page, 'c.dinheiro')).toBe(98_000);
   await page.getByRole('button', { name: 'Equipe' }).click(); await semVazar();
   await page.getByRole('button', { name: 'Contratar Nutricionista' }).click(); expect(await J(page, 'c.patrimonio.equipe')).toEqual(['nutri']);
   await page.getByRole('button', { name: 'Folga' }).click(); await semVazar();
@@ -746,5 +749,26 @@ test('posição em campo: toque que sobra do lance não muda, e a escolha vale n
   await expect(page.getByRole('button', { name: /^Avançado/ })).toHaveAttribute('aria-pressed', 'true');
   await page.evaluate(`(() => { const { loja, carreira } = window.__jogo; const c = loja.useLoja.getState().salvo.carreira; loja.salvar({ carreira: { ...c, partida: { ...c.partida, aberta: null, fim: true, min: 90 } } }); carreira.terminar(); carreira.jogar(); })()`);
   expect(await J(page, 'c.partida.min')).toBeLessThan(5); expect(await J(page, 'c.partida.posicao')).toBe('avancado');
+  expect(erros).toEqual([]);
+});
+
+test('trader: escolhe o valor, compra, vende, e a operação aberta não se perde ao fechar o jogo', async ({ page }, info) => {
+  const erros = vigiar(page), c = { ...K.novaCarreira({ nome: 'Tião', pe: 'direito', estilo: 'matador', seed: 11, acertos: 2 }), idade: 20, dinheiro: 100_000, marcas: { jogos: 12 } };
+  await page.goto(`./?teste=1${LEVE}`); await fase(page, 'mira');
+  await page.evaluate(`(() => { const g = window.__jogo; g.loja.salvar({ tutorial: true, jaJogou: true, carreira: ${JSON.stringify(c)} }); g.carreira.abrir('inicio'); g.carreira.irAba('loja', 'investir'); })()`);
+  await page.getByRole('button', { name: 'Abrir o Trader' }).click(); const mesa = page.getByRole('dialog');
+  const cabe = async () => expect(await page.evaluate(`(() => { const d = document.querySelector('.trader'); return [d.scrollWidth - d.clientWidth, d.scrollHeight - d.clientHeight]; })()`)).toEqual([0, 0]);
+  await mesa.getByRole('button', { name: /Bolacoin/ }).click(); await cabe();
+  await mesa.getByRole('slider').fill('100'); await expect(mesa.getByRole('button', { name: 'Comprar R$ 100.000' })).toBeVisible();
+  await mesa.getByRole('button', { name: 'Metade' }).click(); await mesa.getByRole('button', { name: 'Comprar R$ 50.000' }).click();
+  expect(await J(page, 'c.dinheiro')).toBe(50_000); await expect(mesa.getByRole('button', { name: 'Fechar o Trader' })).toHaveCount(0);
+  await page.keyboard.press('Escape'); await expect(mesa.getByRole('button', { name: 'Vender agora' })).toBeVisible(); await cabe();
+  await mesa.getByRole('button', { name: 'Vender agora' }).click(); await expect(mesa.getByText('Colocou R$ 50.000 e voltou:')).toBeVisible(); await cabe();
+  const o = await J(page, 'c.patrimonio.trader.ultimas[0]'); expect(o.saiu).toBeGreaterThan(25_000); expect(await J(page, 'c.dinheiro')).toBe(50_000 + o.saiu);
+  await page.screenshot({ path: `.shots/${info.project.name}-trader.png`, scale: 'css' });
+  await mesa.getByRole('button', { name: 'Operar de novo' }).click(); await mesa.getByRole('button', { name: '10%' }).click(); await mesa.getByRole('button', { name: /^Comprar R/ }).click();
+  await expect.poll(() => J(page, '!!c.patrimonio.trader.aberta')).toBe(true); const antes = await J(page, 'c.dinheiro'); await page.waitForTimeout(500);
+  await page.reload(); await expect.poll(() => J(page, 'c && c.patrimonio.trader.ultimas.length')).toBe(2);
+  expect(await J(page, 'c.patrimonio.trader.aberta')).toBeNull(); expect(await J(page, 'c.dinheiro - c.patrimonio.trader.ultimas[0].saiu')).toBe(antes);
   expect(erros).toEqual([]);
 });

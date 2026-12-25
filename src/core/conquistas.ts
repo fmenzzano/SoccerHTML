@@ -5,7 +5,7 @@ import { CARROS, CASAS } from '../data/vida';
 
 export type Metal = 'bronze' | 'prata' | 'ouro' | 'lenda';
 export type Familia = 'gols' | 'passe' | 'partida' | 'clube' | 'selecao' | 'vida';
-export type Marca = 'gols' | 'assist' | 'jogos' | 'vitorias' | 'faltas' | 'penaltis' | 'triplos' | 'passes' | 'dribles' | 'notas10' | 'craques' | 'semErro' | 'acessos' | 'treinos' | 'churrascos' | 'eventos' | 'patrocinios' | 'maisGols' | 'artilharias' | 'melhores' | 'seqGols' | 'classicos' | 'certas' | 'mata' | 'copas' | 'libertas' | 'mundiais' | 'copasFora' | 'orelhudas' | 'dilemas' | 'saidas' | 'casamentos' | 'alugueis' | 'convocacoes' | 'jogosSelecao' | 'golsSelecao' | 'copasAmerica' | 'copasMundo' | 'mundiaisClubes' | 'listaMundo' | 'melhorMundo' | 'metasCheias';
+export type Marca = 'gols' | 'assist' | 'jogos' | 'vitorias' | 'faltas' | 'penaltis' | 'triplos' | 'passes' | 'dribles' | 'notas10' | 'craques' | 'semErro' | 'acessos' | 'treinos' | 'churrascos' | 'eventos' | 'patrocinios' | 'maisGols' | 'artilharias' | 'melhores' | 'seqGols' | 'classicos' | 'certas' | 'mata' | 'copas' | 'libertas' | 'mundiais' | 'copasFora' | 'orelhudas' | 'dilemas' | 'saidas' | 'casamentos' | 'alugueis' | 'convocacoes' | 'jogosSelecao' | 'golsSelecao' | 'copasAmerica' | 'copasMundo' | 'mundiaisClubes' | 'listaMundo' | 'melhorMundo' | 'metasCheias' | 'operacoes' | 'dobras' | 'pos';
 export type Marcas = Partial<Record<Marca, number>>;
 export interface Conquista { id: string; familia: Familia; nome: string; como: string; metal: Metal; meta: number; valor: (c: Carreira) => number }
 
@@ -71,6 +71,8 @@ escada('vida', 'dirigir', (c) => degrau(c.carros.map((n) => CARROS[n]!.preco), [
 escada('vida', 'luxo', (c) => c.luxos.length, (n) => (n === '1' ? 'Compre um item de luxo' : n === '6' ? 'Compre todos os itens de luxo' : `Compre ${n} itens de luxo`), [[1, 'Mimo merecido', 'bronze'], [3, 'Ostentação', 'prata'], [6, 'Vida de astro', 'ouro']]);
 escada('vida', 'caixa', (c) => c.dinheiro, (n) => `Junte R$ ${n} na conta`, [[10000, 'Primeiro pé-de-meia', 'bronze'], [100000, 'Vida resolvida', 'prata'], [1000000, 'Milionário', 'ouro']]);
 escada('vida', 'aluguel', m('alugueis'), (n) => `Receba R$ ${n} dos seus negócios`, [[1000, 'Primeiro inquilino', 'bronze'], [100000, 'Dinheiro que trabalha', 'prata'], [2000000, 'Magnata', 'ouro']]);
+escada('vida', 'dobra', m('dobras'), (n) => (n === '1' ? 'Dobre o dinheiro em uma operação no Trader' : `Dobre o dinheiro ${n} vezes no Trader`), [[1, 'Vendeu na hora certa', 'prata'], [10, 'Lobo do vestiário', 'ouro']]);
+escada('vida', 'po', m('pos'), () => 'Perca tudo em uma operação no Trader', [[1, 'Virou pó', 'bronze']]);
 escada('vida', 'praia', (c) => c.patrimonio.veraneios.length, (n) => (n === '1' ? 'Compre um lugar para as folgas' : 'Tenha os três lugares de folga'), [[1, 'Pé na areia', 'prata'], [3, 'Folga em qualquer estação', 'ouro']]);
 escada('vida', 'casou', m('casamentos'), () => 'Case-se', [[1, 'Felizes para sempre', 'ouro']]);
 escada('vida', 'patro', m('patrocinios'), (n) => (n === '1' ? 'Cumpra a meta de um patrocinador' : `Cumpra a meta de ${n} patrocinadores`), [[1, 'Garoto-propaganda', 'bronze'], [10, 'Rosto da marca', 'prata']]);
