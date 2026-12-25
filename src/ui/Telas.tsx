@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ORDEM_PELES, PELES } from '../data/aparencia';
-import { artigo, clubeBase, type ClubeBase } from '../data/clubes';
+import { clubeBase, deQuem, type ClubeBase } from '../data/clubes';
 import { nomeJogador } from '../data/jogadores';
 import { Ranking } from './Ranking';
 import { Carta, Medidores } from './Carta';
@@ -13,7 +13,7 @@ import { DATAS_CH, FASES_CH, LIGA_CH, PASSAM_CH, campeaoCh, hojeNaChampions, tab
 import { PAISES, divisao, paisDe } from '../data/europa';
 import { DATAS_LIB, FASES_LIB, GRUPOS, VAGAS_LIB, campeaoLib, grupoDe, hojeNaLiberta, tabelaGrupo, vivoNaLib } from '../core/liberta';
 import { estrangeiro } from '../data/mundo';
-import { FASES, campanha, datasCopa, campeao, chaveDe, soma, type Confronto } from '../core/copa';
+import { FASES, campanha, datasCopa, campeao, chaveDe, soma } from '../core/copa';
 import { energiaNoFim, minutosPorLance, situacaoDaChance, type Posicao, type Postura } from '../core/partida';
 import { Escudo } from './Escudo';
 import { Icone } from './Icone';
@@ -31,6 +31,9 @@ import { Barra, Conta, Cresce, Falta, Folego } from './Barras';
 import { CartaoPasso, Historico, Jornada } from './Jornada';
 import { Paises } from './Paises';
 import { Campinho } from './Campinho';
+import { Convocacao, Duelo, depoisDoTorneio, placarDe, tituloTorneio } from './Selecao';
+import { FASES_T, GRUPOS_T, NOME_T } from '../core/torneio';
+import { noTorneio } from '../core/selecao';
 import { Dilema } from './Dilema';
 import { EquipeParticular, Folgas, Investir, Negocios, VidaPessoal } from './Patrimonio';
 import { TelaDisputa } from './Disputa';
@@ -138,26 +141,26 @@ export function Casa() {
 
 /** O botão que abre a partida. Sem perna, para e explica antes. */
 function BotaoJogar({ c, bola }: { c: K.Carreira; bola?: boolean }) {
-  const [semPerna, setSemPerna] = useState(false), texto = c.desfalque ? 'Ver o jogo' : 'Jogar', ir = () => (!c.desfalque && V.banco(c, K.proximoJogo(c).mandante) === 'cansaco' ? setSemPerna(true) : C.jogar());
+  const [semPerna, setSemPerna] = useState(false), texto = c.desfalque ? 'Ver o jogo' : 'Jogar', ir = () => (!c.desfalque && K.bancoHoje(c) === 'cansaco' ? setSemPerna(true) : C.jogar());
   return <>{bola ? <div className="gramado"><button onClick={ir}><span>{texto}</span><Bola /></button></div> : <button className="principal preso" onClick={ir}>{texto}</button>}
     {semPerna && <SemPerna c={c} fechar={() => setSemPerna(false)} />}</>;
 }
 /** O jogo de hoje em um cartão. Tocar mostra a comparação completa. */
 function CartaoJogo({ c }: { c: K.Carreira }) {
-  const j = K.proximoJogo(c), banco = V.banco(c, j.mandante), n = dificuldade(c), ids = j.mandante ? [c.clube, j.rival.id] : [j.rival.id, c.clube];
+  const j = K.proximoJogo(c), banco = K.bancoHoje(c), n = dificuldade(c), meu = K.meuTime(c).id, ids = j.mandante || j.comp === 'torneio' ? [meu, j.rival.id] : [j.rival.id, meu];
   return <button className="cartao-jogo" onClick={() => C.irAba('proximo')} aria-label={`Próximo jogo, ${nomeDoJogo(c)}: ${ids.map((id) => clubeBase(id).nome).join(' x ')}. ${NIVEL_JOGO[n]}. Ver detalhes`}>
     <small>{nomeDoJogo(c)}</small>
     <span>{ids.map((id, i) => <span key={id}><Escudo id={id} tam={46} /><b>{clubeBase(id).nome}</b>{i === 0 && <i>x</i>}</span>)}</span>
-    {c.desfalque ? <em className="previsao banco">{c.desfalque.motivo === 'lesao' ? 'Você está machucado' : 'O técnico afastou você'}. O time vai sem você.</em> : banco ? <em className="previsao banco">{MOTIVO[banco]}</em> : <em>{K.meuClube(c).j > 0 && `Você está em ${posicaoNaTabela(c, c.clube)}º. `}Jogo {NIVEL_JOGO[n]!.toLowerCase()}</em>}
+    {c.desfalque ? <em className="previsao banco">{c.desfalque.motivo === 'lesao' ? 'Você está machucado' : 'O técnico afastou você'}. O time vai sem você.</em> : banco ? <em className="previsao banco">{MOTIVO[banco]}</em> : <em>{j.comp !== 'torneio' && K.meuClube(c).j > 0 && `Você está em ${posicaoNaTabela(c, c.clube)}º. `}Jogo {NIVEL_JOGO[n]!.toLowerCase()}</em>}
   </button>;
 }
-function dificuldade(c: K.Carreira): number { const d = K.proximoJogo(c).rival.forca - K.meuClube(c).forca; return d < -8 ? 0 : d < -3 ? 1 : d <= 3 ? 2 : d <= 8 ? 3 : 4; }
+function dificuldade(c: K.Carreira): number { const j = K.proximoJogo(c), d = j.rival.forca - K.meuTime(c).forca + (j.comp === 'torneio' ? 5 : 0); return d < -8 ? 0 : d < -3 ? 1 : d <= 3 ? 2 : d <= 8 ? 3 : 4; }
 
 function Inicio() {
   const c = useMinha()!, novo = avisoDaVez(c);
   return (
     <>
-      {c.dilema && <Dilema />}
+      {c.dilema ? <Dilema /> : c.torneio && !c.torneio.visto && c.torneio.ano === c.ano && <Convocacao c={c} />}
       <section className="heroi">
         <Carta c={c} />
         <div><h2>{c.desfalque ? (c.desfalque.motivo === 'lesao' ? 'Machucado' : 'Afastado') : c.capitao ? 'Capitão e 10' : c.dez ? 'Camisa 10' : c.reserva ? 'Reserva' : 'Titular'}</h2><Medidores c={c} /></div>
@@ -176,11 +179,12 @@ const NIVEL_JOGO = ['Muito fácil', 'Fácil', 'Parelho', 'Difícil', 'Muito dif�
 /** Nome do jogo: campeonato, fase da Copa ou perna do playoff. */
 function nomeDoJogo(c: K.Carreira): string {
   const { comp, fase } = K.proximoJogo(c);
-  return comp === 'champions' ? `Champions, ${FASES_CH[fase]!.toLowerCase()}` : comp === 'copa' ? `${PAISES[K.meuPais(c)].copa}, ${FASES[fase]!.toLowerCase()}` : comp === 'playoff' ? `Playoff de acesso, ${fase ? 'volta' : 'ida'}` : comp === 'liberta' ? `Libertadores, ${FASES_LIB[fase]!.replace('Fase de grupos, ', 'grupo, ').toLowerCase()}` : comp === 'mundial' ? `Mundial, ${fase ? 'final' : 'semifinal'}` : `${PAISES[K.meuPais(c)].ligas[K.meuClube(c).div]}, rodada ${c.rodada + 1}`;
+  return comp === 'torneio' ? `${NOME_T[c.torneio!.tipo]}, ${FASES_T[c.torneio!.tipo][fase]!.replace('Fase de grupos, ', 'grupo, ').toLowerCase()}` : comp === 'champions' ? `Champions, ${FASES_CH[fase]!.toLowerCase()}` : comp === 'copa' ? `${PAISES[K.meuPais(c)].copa}, ${FASES[fase]!.toLowerCase()}` : comp === 'playoff' ? `Playoff de acesso, ${fase ? 'volta' : 'ida'}` : comp === 'liberta' ? `Libertadores, ${FASES_LIB[fase]!.replace('Fase de grupos, ', 'grupo, ').toLowerCase()}` : comp === 'mundial' ? `Mundial, ${fase ? 'final' : 'semifinal'}` : `${PAISES[K.meuPais(c)].ligas[K.meuClube(c).div]}, rodada ${c.rodada + 1}`;
 }
 /** O que o mata-mata exige hoje. */
 function regraDoJogo(c: K.Carreira): string {
   const { comp, fase } = K.proximoJogo(c);
+  if (comp === 'torneio' && fase < GRUPOS_T) return `São três jogos no grupo. Os dois primeiros passam${c.torneio!.tipo === 'copa' ? ', e os oito melhores terceiros também' : ''}.`;
   if (comp === 'liberta' && fase < GRUPOS) return 'São três jogos no grupo. Os dois primeiros passam.';
   if (comp === 'champions' && fase < LIGA_CH) return `São quatro jogos em uma tabela só. Os ${PASSAM_CH} primeiros passam.`;
   if (comp !== 'playoff' && comp !== 'liga') return 'Jogo único. Empate leva para os pênaltis.';
@@ -193,9 +197,9 @@ function regraDoJogo(c: K.Carreira): string {
 }
 const paisDoClube = (id: string) => estrangeiro(id)?.pais ?? 'Brasil';
 function Proximo() {
-  const c = useMinha()!, j = K.proximoJogo(c), eu = K.meuClube(c), e = V.energiaNoJogo(c, j.mandante), banco = V.banco(c, j.mandante), tira = V.viagem(c, j.mandante);
+  const c = useMinha()!, j = K.proximoJogo(c), eu = K.meuTime(c), e = V.energiaNoJogo(c, j.mandante), banco = K.bancoHoje(c), tira = V.viagem(c, j.mandante);
   const extra = [...(V.livres(c) && c.energia < 100 ? ['descanso'] : []), ...(tira ? ['viagem'] : [])];
-  const ids = j.mandante ? [c.clube, j.rival.id] : [j.rival.id, c.clube];
+  const ids = j.mandante || j.comp === 'torneio' ? [eu.id, j.rival.id] : [j.rival.id, eu.id];
   const n = dificuldade(c);
   const [a0, b0] = [eu, j.rival], fora = c.clubes.some((x) => x.id === j.rival.id) ? undefined : { pais: paisDoClube(j.rival.id) }, regra = regraDoJogo(c);
   const linhas: [string, (x: typeof eu) => number][] = [...(a0.div === b0.div && !fora ? [['Posição', (x) => posicaoNaTabela(c, x.id)] as [string, (x: typeof eu) => number]] : []), ...(regra ? [] : [['Pontos', pontos]] as [string, (x: typeof eu) => number][]), ...(fora ? [] : [['Gols feitos', (x) => x.gp], ['Gols sofridos', (x) => x.gc]] as [string, (x: typeof eu) => number][]), ['Força do time', (x) => x.forca]];
@@ -210,6 +214,7 @@ function Proximo() {
       <div className="dificuldade"><span>Dificuldade</span><i aria-hidden="true">{NIVEL_JOGO.map((x, i) => <u key={x} className={i <= n ? 'on' : ''} />)}</i><b>{NIVEL_JOGO[n]}</b></div>
       <Barra v={e} baixo={V.VIDA.bancoEnergia} rotulo={`Sua energia no jogo${extra.length ? `, com ${extra.join(' e ')}` : ''}`} />
       <EfeitosAtivos c={c} />
+      {noTorneio(c) && <button className="secundario" onClick={() => C.irAba('jornada', 'selecao')}>Ver grupos e artilharia</button>}
       <BotaoJogar c={c} />
     </section>
   );
@@ -260,11 +265,6 @@ function Lideres({ c, div, tipo }: { c: K.Carreira; div: Divisao; tipo: 'gols' |
   );
 }
 
-/** Um confronto em uma linha. */
-function Duelo({ a, b, meio, passa, eu }: { a: string; b: string; meio: string; passa?: string; eu: string }) {
-  return <li className={a === eu || b === eu ? 'eu' : ''}><span className={passa && passa !== a ? 'fora' : ''}>{clubeBase(a).nome}<Escudo id={a} tam={20} /></span><b>{meio}</b><span className={passa && passa !== b ? 'fora' : ''}><Escudo id={b} tam={20} />{clubeBase(b).nome}</span></li>;
-}
-const placarDe = (x: Confronto) => (x.pen ? `${x.ga} (${x.pen[0]}) x (${x.pen[1]}) ${x.gb}` : `${x.ga} x ${x.gb}`);
 function Copa() {
   const c = useMinha()!, q = c.copa, { venceu, vivo } = campanha(q, c.clube), dono = campeao(q), minha = chaveDe(q, c.clube), falta = (datasCopa(K.meuPais(c))[q.fase] ?? 0) - c.rodada, espera = q.fase === 0 && !!q.isentos?.includes(c.clube);
   const caminho = q.resultados.map((r, i) => [i, r.find((x) => x.a === c.clube || x.b === c.clube)] as const).filter((x) => x[1]);
@@ -359,7 +359,7 @@ function Contagem() {
 function GolNaTv({ lados, de, nosso, quem }: { lados: readonly (readonly [ClubeBase, number])[]; de: ClubeBase; nosso: boolean; quem: string }) {
   return (
     <div className={`gol-tv ${nosso ? 'nosso' : 'deles'}`} role="status" style={{ '--c1': de.c1, '--c2': de.c2 } as CSSProperties}>
-      <i /><i /><div><strong>{nosso ? 'GOOOL!' : `Gol d${artigo(de.nome)} ${de.nome}`}</strong>
+      <i /><i /><div><strong>{nosso ? 'GOOOL!' : `Gol ${deQuem(de.nome)}`}</strong>
         <p>{lados.map(([k, n], i) => <span key={k.id} className={i ? 'dir' : ''}><Escudo id={k.id} tam={58} />{k === de ? <b className="troca"><s>{n - 1}</s><u>{n}</u></b> : <b>{n}</b>}</span>)}</p><em>{quem}</em></div>
     </div>
   );
@@ -371,8 +371,8 @@ export function Partida() {
   return disputa && p.disputa ? <DisputaDaCarreira c={c} /> : <Jogo90 naDisputa={() => setDisputa(true)} />;
 }
 function DisputaDaCarreira({ c }: { c: K.Carreira }) {
-  const p = c.partida!, rapido = C.useCarreira((s) => s.rapido), calmo = L.useLoja((s) => s.salvo.opcoes.reduzir), { rival } = K.proximoJogo(c), eu = clubeBase(c.clube), el = clubeBase(rival.id);
-  return <><TelaDisputa p={p} nos={{ base: eu, craque: nomeJogador(K.meuClube(c).craque) }} eles={{ base: el, craque: nomeJogador(rival.craque) }} eu={c.nome} cores={C.coresRival(eu, el)} pele={c.pele} cabelo={CORES_CABELO[c.aparencia.cor]![1]} vel={K.emCampo(c, p.energia).velocidade}
+  const p = c.partida!, rapido = C.useCarreira((s) => s.rapido), calmo = L.useLoja((s) => s.salvo.opcoes.reduzir), { rival } = K.proximoJogo(c), eu = clubeBase(K.meuTime(c).id), el = clubeBase(rival.id);
+  return <><TelaDisputa p={p} nos={{ base: eu, craque: nomeJogador(K.meuTime(c).craque) }} eles={{ base: el, craque: nomeJogador(rival.craque) }} eu={c.nome} cores={C.coresRival(eu, el)} pele={c.pele} cabelo={CORES_CABELO[c.aparencia.cor]![1]} vel={K.emCampo(c, p.energia).velocidade}
     rapido={rapido} calmo={calmo} titulo={`${nomeDoJogo(c)}. Empate em ${p.nos} x ${p.eles}.`} velocidade={C.velocidade} minuto={C.minuto} abrir={C.abrirChance} fim={<Contagem />} /><Aviso /></>;
 }
 /** A mesma disputa, fora da carreira, na aba Lances. */
@@ -412,7 +412,7 @@ function Jogo90({ naDisputa }: { naDisputa: () => void }) {
   // Mesmo lance que a cena vai abrir: o que se vê de cima é o que se joga.
   const sit = useMemo(() => (c && p && p.aberta !== null ? situacaoDaChance(p, K.emCampo(c, p.energia).velocidade) : null), [c, p]);
   if (!c || !p) return null;
-  const { rival } = K.proximoJogo(c), eu = clubeBase(c.clube), el = clubeBase(rival.id), k = K.meuClube(c), [c2, r2] = C.coresRival(eu, el);
+  const { rival } = K.proximoJogo(c), k = K.meuTime(c), eu = clubeBase(k.id), el = clubeBase(rival.id), [c2, r2] = C.coresRival(eu, el);
   const v = { eu: c.nome, nos: eu.nome, eles: el.nome, colega: nomeJogador(k.craque), rival: nomeJogador(rival.craque) };
   // Em gol, o nome é o de quem vai para a artilharia.
   const fez = (l: { gol?: boolean; min: number; quem: string }) => { const deles = l.quem === 'eles', q = deles ? rival : k; return nomeJogador(l.gol ? K.autor(q, p, l.min) : q.craque); };
@@ -456,20 +456,20 @@ export function PosJogo() {
 function Resultado({ c, r }: { c: K.Carreira; r: K.PosJogo }) {
   const e = r.eu, topo = classificar(c.clubes, K.meuClube(c).div).map((x) => x.id), alto = (o: { a: string; b: string }) => Math.min(topo.indexOf(o.a), topo.indexOf(o.b));
   // Dos outros nove jogos, os quatro que mais mexem no topo da tabela.
-  const outros = (r.comp === 'copa' || r.comp === 'liberta' || r.comp === 'champions' ? r.outros : [...r.outros].sort((a, b) => alto(a) - alto(b))).slice(0, 4), taca = !!r.passou && ((r.comp === 'copa' && r.fase === FASES.length - 1) || (r.comp === 'liberta' && r.fase === FASES_LIB.length - 1) || (r.comp === 'champions' && r.fase === FASES_CH.length - 1) || (r.comp === 'mundial' && r.fase === 1));
+  const outros = (r.comp === 'copa' || r.comp === 'liberta' || r.comp === 'champions' || r.comp === 'torneio' ? r.outros : [...r.outros].sort((a, b) => alto(a) - alto(b))).slice(0, 4), taca = !!r.passou && ((r.comp === 'copa' && r.fase === FASES.length - 1) || (r.comp === 'liberta' && r.fase === FASES_LIB.length - 1) || (r.comp === 'champions' && r.fase === FASES_CH.length - 1) || (r.comp === 'mundial' && r.fase === 1));
   const naFase = r.comp === 'champions' ? (r.fase ?? 0) < LIGA_CH : r.comp === 'liberta' && (r.fase ?? 0) < GRUPOS, copa = PAISES[K.meuPais(c)].copa;
   return (
     <>
       <div className="cartela pos">
-        <h1>{taca ? (r.comp === 'copa' ? (copa.startsWith('Taça') ? 'Campeões da Taça!' : 'Campeões da Copa!') : r.comp === 'champions' ? 'Campeões da Europa!' : r.comp === 'liberta' ? 'Campeões da América!' : 'Campeões do mundo!') : naFase && r.passou !== undefined ? (r.passou ? 'Passaram de fase!' : r.comp === 'champions' ? 'Fora da Champions' : 'Fora no grupo') : r.passou !== undefined && r.comp === 'playoff' ? (r.passou ? 'Vocês subiram!' : 'Não deu o acesso') : r.passou !== undefined ? (r.passou ? 'Classificados!' : 'Eliminados') : r.nos > r.eles ? 'Vitória!' : r.nos < r.eles ? 'Derrota' : 'Empate'}</h1>
-        <div className="placar-final"><Escudo id={c.clube} tam={62} /><strong>{r.nos}</strong><i>x</i><strong>{r.eles}</strong><Escudo id={r.rival} tam={62} /></div>
+        <h1>{r.comp === 'torneio' && r.passou !== undefined ? tituloTorneio(r) : taca ? (r.comp === 'copa' ? (copa.startsWith('Taça') ? 'Campeões da Taça!' : 'Campeões da Copa!') : r.comp === 'champions' ? 'Campeões da Europa!' : r.comp === 'liberta' ? 'Campeões da América!' : 'Campeões do mundo!') : naFase && r.passou !== undefined ? (r.passou ? 'Passaram de fase!' : r.comp === 'champions' ? 'Fora da Champions' : 'Fora no grupo') : r.passou !== undefined && r.comp === 'playoff' ? (r.passou ? 'Vocês subiram!' : 'Não deu o acesso') : r.passou !== undefined ? (r.passou ? 'Classificados!' : 'Eliminados') : r.nos > r.eles ? 'Vitória!' : r.nos < r.eles ? 'Derrota' : 'Empate'}</h1>
+        <div className="placar-final"><Escudo id={r.time ?? c.clube} tam={62} /><strong>{r.nos}</strong><i>x</i><strong>{r.eles}</strong><Escudo id={r.rival} tam={62} /></div>
         {r.pen && <p className="detalhe">Nos pênaltis: {r.pen[0]} x {r.pen[1]}</p>}{r.ida && <p className="detalhe">Na soma: {r.ida[0] + r.nos} x {r.ida[1] + r.eles}{r.ida[0] + r.nos === r.ida[1] + r.eles && ', decidido pela campanha'}</p>}
 {r.ausente ? <p>{r.ausente === 'lesao' ? 'Você estava machucado e não jogou.' : 'Você estava afastado e não jogou.'} O salário veio pela metade.</p> : <>
         <div className="nota"><strong><Conta ate={r.nota} espera={500} mostra={(n) => NOTA(Math.round(n * 10) / 10)} /></strong><span>{r.craque === 'eu' ? 'Craque da partida' : r.nota >= 8.5 ? 'Grande atuação' : r.nota >= 7 ? 'Boa partida' : r.nota >= 5.5 ? 'Partida regular' : 'Dia ruim'}</span></div>
         <p>{motivo(r)}{r.reserva && ' E você saiu do banco.'}</p>
         <ul className="numeros">{([[e.gols, e.gols === 1 ? 'gol' : 'gols'], [e.assist, 'assist.'], [`${e.passesCertos}/${e.passes}`, 'passes'], [`${e.driblesCertos}/${e.dribles}`, 'dribles']] as const).map(([v, n]) => <li key={n}><b>{v}</b>{n}</li>)}</ul></>}
       </div>
-      {r.comp === 'champions' ? <p className="na-tabela">{taca ? 'No fim do ano tem Mundial.' : r.passou === undefined ? <>Você está em <b>{tabelaCh(c.champions).findIndex((x) => x.id === c.clube) + 1}º</b> na Champions. Passam {PASSAM_CH}</> : r.passou ? <>Próxima parada: <b>{FASES_CH[(r.fase ?? 0) + 1]!.toLowerCase()}</b></> : 'Champions encerrada para vocês neste ano.'}</p> : r.comp === 'liberta' || r.comp === 'mundial' ? <p className="na-tabela">{taca ? (r.comp === 'mundial' ? 'Não existe degrau acima deste.' : 'Em dezembro tem Mundial.') : r.passou === undefined ? <>Você está em <b>{tabelaGrupo(c.liberta, grupoDe(c.liberta, c.clube) ?? []).findIndex((x) => x.id === c.clube) + 1}º</b> no grupo</> : !r.passou ? (r.comp === 'mundial' ? 'O Mundial acaba aqui.' : 'Libertadores encerrada para vocês neste ano.') : <>Próxima parada: <b>{r.comp === 'mundial' ? 'final' : FASES_LIB[(r.fase ?? 0) + 1]!.toLowerCase()}</b></>}</p> : r.comp === 'copa' ? <p className="na-tabela">{taca ? 'A taça é de vocês.' : r.passou ? <>Próxima parada: <b>{FASES[(r.fase ?? 0) + 1]!.toLowerCase()}</b></> : `${copa} encerrada para vocês neste ano.`}</p> : r.comp === 'playoff' ? <p className="na-tabela">{r.passou === undefined ? 'A volta decide quem sobe para a Série A.' : r.passou ? 'Série A no ano que vem!' : 'Mais um ano de Série B pela frente.'}</p> : <p className="na-tabela">Você está em <b>{posicaoNaTabela(c, c.clube)}º</b> na {SERIE(c, K.meuClube(c).div)}</p>}
+      {r.comp === 'torneio' ? <p className="na-tabela">{depoisDoTorneio(c, r)}</p> : r.comp === 'champions' ? <p className="na-tabela">{taca ? 'No fim do ano tem Mundial.' : r.passou === undefined ? <>Você está em <b>{tabelaCh(c.champions).findIndex((x) => x.id === c.clube) + 1}º</b> na Champions. Passam {PASSAM_CH}</> : r.passou ? <>Próxima parada: <b>{FASES_CH[(r.fase ?? 0) + 1]!.toLowerCase()}</b></> : 'Champions encerrada para vocês neste ano.'}</p> : r.comp === 'liberta' || r.comp === 'mundial' ? <p className="na-tabela">{taca ? (r.comp === 'mundial' ? 'Não existe degrau acima deste.' : 'Em dezembro tem Mundial.') : r.passou === undefined ? <>Você está em <b>{tabelaGrupo(c.liberta, grupoDe(c.liberta, c.clube) ?? []).findIndex((x) => x.id === c.clube) + 1}º</b> no grupo</> : !r.passou ? (r.comp === 'mundial' ? 'O Mundial acaba aqui.' : 'Libertadores encerrada para vocês neste ano.') : <>Próxima parada: <b>{r.comp === 'mundial' ? 'final' : FASES_LIB[(r.fase ?? 0) + 1]!.toLowerCase()}</b></>}</p> : r.comp === 'copa' ? <p className="na-tabela">{taca ? 'A taça é de vocês.' : r.passou ? <>Próxima parada: <b>{FASES[(r.fase ?? 0) + 1]!.toLowerCase()}</b></> : `${copa} encerrada para vocês neste ano.`}</p> : r.comp === 'playoff' ? <p className="na-tabela">{r.passou === undefined ? 'A volta decide quem sobe para a Série A.' : r.passou ? 'Série A no ano que vem!' : 'Mais um ano de Série B pela frente.'}</p> : <p className="na-tabela">Você está em <b>{posicaoNaTabela(c, c.clube)}º</b> na {SERIE(c, K.meuClube(c).div)}</p>}
       <ul className="outros">{outros.map((o) => <li key={o.a}><Escudo id={o.a} tam={18} />{clubeBase(o.a).sigla} <b>{o.ga} x {o.gb}</b> {clubeBase(o.b).sigla}<Escudo id={o.b} tam={18} /></li>)}</ul>
     </>
   );
@@ -502,9 +502,10 @@ function Depois({ c, r }: { c: K.Carreira; r: K.PosJogo }) {
     <>
       <h1>Depois do apito</h1>
       <div className="cartela pos"><div className="evolucao">
+        {r.time ? <><Cresce rotulo="Fama" de={Math.round(c.fama) - (r.fama ?? 0)} para={Math.round(c.fama)} /><p>Pela seleção, quem cresce é o seu nome. No clube, nada muda.</p></> : <>
         <Cresce rotulo="Técnico" de={c.moral - r.moral} para={c.moral} />
         <Cresce rotulo="Elenco" de={c.elenco - r.elenco} para={c.elenco} ordem={1} />
-        <Cresce rotulo="Torcida" de={c.torcida - r.torcida} para={c.torcida} ordem={2} /></div></div>
+        <Cresce rotulo="Torcida" de={c.torcida - r.torcida} para={c.torcida} ordem={2} /></>}</div></div>
       {r.pontos > 0 && <div className="ganhou-ponto"><b>Você evoluiu!</b>{r.pontos === 1 ? '1 ponto livre' : `${r.pontos} pontos livres`} para usar em Evoluir.</div>}
       <NovasConquistas ids={r.conquistas} />
     </>
@@ -537,6 +538,7 @@ export function FimTemporada() {
       {f.copa && <p><b>E a {PAISES[pais].copa} também é de vocês!</b></p>}
       {f.champions && <p><b>{f.mundial ? 'Campeões da Europa e do mundo no mesmo ano!' : 'Campeões da Champions!'}</b></p>}
       {f.liberta && <p><b>{f.mundial ? 'Campeões da América e do mundo no mesmo ano!' : 'Campeões da Libertadores!'}</b></p>}
+      {f.torneio && <p><b>{f.torneio === 'clubes' ? 'Campeões da Copa do Mundo de Clubes!' : `Você ganhou a ${NOME_T[f.torneio]} com o Brasil!`}</b></p>}
       {f.vaga && <p>O clube está na próxima {pais === 'BR' ? 'Libertadores' : 'Champions'}.</p>}
       {f.playoff && !f.subiu && <p>O acesso escapou nos playoffs.</p>}
       {f.declinio && <p>Com {c.idade} anos, as pernas já pesam: velocidade, força e drible caíram um pouco.</p>}

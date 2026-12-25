@@ -1,5 +1,6 @@
 import type { Noticia } from '../core/carreira';
-import { artigo } from './clubes';
+import { artigo, comArtigo, deQuem } from './clubes';
+import { FASES_T, NOME_T } from '../core/torneio';
 import { PAISES, type Pais } from './europa';
 import { FASES_CH } from '../core/champions';
 import { FASES } from '../core/copa';
@@ -62,16 +63,16 @@ export function textoLinha(tipo: TipoLinha, n: number, v: Record<string, string>
   return l[n % l.length]!
     // Clube leva artigo: "Gol do Flamengo", "Escanteio para a Ferroviária". Na escalação, não.
     .replace(/(^|[.!] |\bde |\bpor |\bpara )\{(time|eles|nos)\}(?! e )/g, (_, antes: string, k: string) => {
-      const nome = v[k] ?? '', a = artigo(nome);
-      if (antes === 'de ') return `d${a} ${nome}`;
-      if (antes === 'por ') return `pel${a} ${nome}`;
-      return `${antes}${antes === 'para ' ? a : a.toUpperCase()} ${nome}`;
+      const nome = v[k] ?? '', com = comArtigo(nome);
+      if (antes === 'de ') return deQuem(nome);
+      if (antes === 'por ') return com === nome ? `por ${nome}` : `pel${com}`;
+      return `${antes}${antes === 'para ' ? com : com[0]!.toUpperCase() + com.slice(1)}`;
     })
     .replace(/\{(\w+)\}/g, (_, k: string) => v[k] ?? '');
 }
 
 export function textoNoticia(n: Noticia, nome: string, clube: string, outro: string, pais: Pais = 'BR'): { titulo: string; texto: string } {
-  const copa = PAISES[pais].copa, contra = `contra ${artigo(outro)} ${outro}`;
+  const copa = PAISES[pais].copa, contra = `contra ${comArtigo(outro)}`, tor = n.torneio ? NOME_T[n.torneio] : '', time = n.torneio === 'clubes' ? comArtigo(clube) : 'o Brasil', Time = time[0]!.toUpperCase() + time.slice(1);
   switch (n.tipo) {
     case 'chegada': return { titulo: `${clube} aposta em ${nome}`, texto: 'Aos 16 anos, o novato assina o primeiro contrato. O time briga para não cair.' };
     case 'craque': return { titulo: n.n ? `${nome} acaba com o jogo` : `${nome} é o dono do meio`, texto: `Atuação de gala ${contra}. Já tem olheiro anotando o nome.` };
@@ -104,6 +105,14 @@ export function textoNoticia(n: Noticia, nome: string, clube: string, outro: str
     case 'mundialCampeao': return { titulo: `${artigo(clube).toUpperCase()} ${clube} é campe${artigo(clube) === 'a' ? 'ã' : 'ão'} do mundo!`, texto: `${nome} venceu ${artigo(outro)} ${outro} e chegou ao topo.` };
     case 'playoff': return { titulo: 'Vai ter playoff!', texto: `O ${n.n}º lugar vale dois jogos pelo acesso à Série A.` };
     case 'playoffIda': return { titulo: 'Falta um jogo para a Série A', texto: `A volta ${contra} decide quem sobe.` };
+    case 'convocado': return { titulo: `${nome} está na lista!`, texto: `O Brasil chama você para a ${tor}. O campeonato para e espera.` };
+    case 'naoConvocado': return { titulo: `${nome} fica fora da lista`, texto: `A ${tor} foi disputada sem você. Dá para mudar isso na próxima.` };
+    case 'torVai': return { titulo: `${Time} está na ${tor}!`, texto: 'São 32 clubes do planeta inteiro. O campeonato para e espera.' };
+    case 'torSem': return { titulo: `A ${tor} já tem dono`, texto: 'Seu clube não estava nela. A vaga vem com título continental ou com um time muito forte.' };
+    case 'torGrupo': return { titulo: `Mais um jogo de ${tor}`, texto: `A chave segue aberta depois do jogo ${contra}.` };
+    case 'torPassou': return { titulo: `${Time} segue na ${tor}!`, texto: `Próxima parada: ${(FASES_T[n.torneio!][(n.n ?? 0) + 1] ?? '').toLowerCase()}.` };
+    case 'torCaiu': return { titulo: `Acabou a ${tor}`, texto: `${Time} parou ${contra}. Volta o campeonato, e volta o trabalho.` };
+    case 'torCampeao': return { titulo: `${Time} é campe${n.torneio === 'clubes' && artigo(clube) === 'a' ? 'ã' : 'ão'} da ${tor}!`, texto: `${nome} venceu ${comArtigo(outro)} na final e entrou para a história.` };
     case 'transferencia': return { titulo: `${nome} é d${artigo(clube)} ${clube}!`, texto: 'Camisa nova, cobrança maior. A estreia é na próxima rodada.' };
     case 'treino': return { titulo: 'Treino extra até o sol cair', texto: `${nome} ficou depois da hora.` };
     case 'temporada': return { titulo: 'Começa uma nova temporada', texto: `${artigo(clube).toUpperCase()} ${clube} terminou a última em ${n.n}º lugar. Tudo zerado.` };

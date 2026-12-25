@@ -1,6 +1,6 @@
 /**
  * Elencos de dezembro de 2026, segundo a Wikipédia em inglês (ver CREDITS.md). O overall é estimativa nossa.
- * Uma linha por clube: nome, setor, overall e idade. O save guarda a posição: não mude a ordem nem apague ninguém. Reforço entra em linha nova, no fim.
+ * Uma linha por clube: nome, setor, overall e idade. O save guarda a posição: não mude a ordem nem apague ninguém. Reforço entra em linha nova, no fim. As linhas com `s` minúsculo são de seleções: quem não joga em nenhum clube do jogo.
  */
 export const ELENCOS = `FLA|Giorgian de Arrascaeta,M,84,32;Lucas Paquetá,M,83,29;Pedro,A,82,29;Jorginho,M,81,35;Léo Pereira,D,81,30;Samuel Lino,A,81,27;Gonzalo Plata,A,81,26;Agustín Rossi,G,81,31;Léo Ortiz,D,81,30;Nicolás de la Cruz,M,81,29;Danilo,D,80,35;Alex Sandro,D,80,35;Emerson Royal,D,80,27;Bruno Henrique,A,80,36;Luiz Araújo,A,80,30;Erick Pulgar,M,80,32;Jorge Carrascal,M,80,28;Guillermo Varela,D,80,33;Anthony Valencia,A,75,23;Andrew,G,71,25
 PAL|Vitor Roque,A,82,21;José Manuel López,A,82,26;Andreas Pereira,M,81,30;Jhon Arias,A,81,29;Gustavo Gómez,D,81,33;Joaquín Piquerez,D,80,28;Marlon Freitas,M,80,31;Maurício,M,80,25;Felipe Anderson,M,80,33;Paulinho,A,78,26;Lucas Evangelista,M,77,31;Ramón Sosa,A,76,27;Bruno Bertinato,G,75,28;Bruno Fuchs,D,75,27;Murilo,D,74,29;Emiliano Martínez,M,72,27;Carlos Miguel,G,72,28;Alexander Barboza,D,72,31;Agustín Giay,D,69,22
@@ -342,4 +342,52 @@ EU:AEK|Thomas Strakosha,G,77,31;Luka Jović,A,76,29;Lovro Majer,M,75,28;João M�
 EU:LSK|Saša Kalajdžić,A,76,29;Samuel Adeniran,A,75,29;George Bello,D,73,24;Xavier Mbuyamba,D,72,25;Alessandro Schöpf,M,72,21;Miguel Freckleton,D,70,23;Melayro Bogarde,M,69,24;Robert Ljubičić,M,68,27;Christoph Lang,A,67,24;Lukas Jungwirth,G,67,22;Moses Usor,A,66,24
 EU:VIK|Veton Berisha,A,75,32;Joe Bell,M,74,27;Romano Postema,A,73,24;Zlatko Tripić,A,72,34;Gianni Stensness,D,72,27;Erik Botheim,A,70,26;Henrik Heggheim,D,70,25;Kristoffer Askildsen,M,70,25;Jesper Daland,D,68,26;Ľubomír Belko,G,67,24;Tobias Moi,M,67,20
 EU:SLO|Andraž Šporar,A,73,32;Kevin Wimmer,D,72,34;Svetozar Marković,D,71,28;Cristian Martínez,M,70,29;Manasse Kianga,A,69,24;Tigran Barseghyan,M,69,33;Nino Marcelli,A,67,21;Peter Pokorný,M,66,25;Mykola Kukharevych,A,66,25;César Blackman,D,65,28;Aleksandar Popović,G,65,27
-EU:SAB|Tymoteusz Puchacz,D,73,27;Kaheem Parris,M,72,26;Veljko Simić,M,71,27;Stas Pokatilov,G,69,24;Joy-Lance Mickels,A,69,26;Du Queiroz,M,68,26;Xander Severina,A,68,23;Akim Zedadka,D,66,31;Tellur Mutallimov,D,66,31;Orphé Mbina,A,64,26;Christian Nwachukwu,A,64,21`;
+EU:SAB|Tymoteusz Puchacz,D,73,27;Kaheem Parris,M,72,26;Veljko Simić,M,71,27;Stas Pokatilov,G,69,24;Joy-Lance Mickels,A,69,26;Du Queiroz,M,68,26;Xander Severina,A,68,23;Akim Zedadka,D,66,31;Tellur Mutallimov,D,66,31;Orphé Mbina,A,64,26;Christian Nwachukwu,A,64,21
+sURU|Sergio Rochet,G,78,33;Darwin Núñez,A,81,27
+sPAR|Miguel Almirón,M,78,32
+sVEN|Rafael Romo,G,71,36;Yordan Osorio,D,73,32;Yangel Herrera,M,77,28;Salomón Rondón,A,75,37;Josef Martínez,A,73,33
+sCHI|Darío Osorio,A,75,22
+sPER|Pedro Gallese,G,74,36;Renato Tapia,M,73,31;Bryan Reyna,A,71,28
+sBOL|Luis Haquín,D,68,29;Ramiro Vaca,M,69,27;Enzo Monteiro,A,68,22
+sHOL|Bart Verbruggen,G,82,24
+sSUI|Breel Embolo,A,79,29
+sTUR|Orkun Kökçü,M,80,25
+sDIN|Kasper Schmeichel,G,77,40
+sAUT|Marko Arnautović,A,76,37
+sSUE|Lucas Bergvall,M,79,20
+sSER|Aleksandar Mitrović,A,79,32
+sPOL|Robert Lewandowski,A,84,38;Nicola Zalewski,M,77,24
+sUCR|Illia Zabarnyi,D,81,24;Oleksandr Zinchenko,D,78,30;Heorhii Sudakov,M,80,24;Mykhailo Mudryk,A,76,25;Viktor Tsyhankov,A,79,29;Roman Yaremchuk,A,76,31
+sESC|Angus Gunn,G,74,30
+sTCH|Tomáš Chorý,A,74,31
+sBIH|Benjamin Tahirović,M,74,23;Nikola Vasilj,G,75,31;Esmir Bajraktarević,A,74,21
+sMAR|Noussair Mazraoui,D,81,29;Azzedine Ounahi,M,79,26;Ayoub El Kaabi,A,79,33
+sNIG|Stanley Nwabali,G,75,30;Wilfred Ndidi,M,79,30;Samuel Chukwueze,A,77,27
+sCMF|Yahia Fofana,G,76,26;Simon Adingra,A,78,24;Yan Diomande,A,81,20
+sEGI|Mohamed Salah,A,86,34;Mohamed El Shenawy,G,76,38;Trezeguet,A,75,32;Mostafa Mohamed,A,75,29;Emam Ashour,M,76,28
+sARL|Riyad Mahrez,A,80,35;Rayan Aït-Nouri,D,81,25
+sCAM|André Onana,G,80,30;Carlos Baleba,M,80,22;Christian Bassogog,A,71,31;Nouhou Tolo,D,73,29
+sGAN|Thomas Partey,M,79,33;Lawrence Ati-Zigi,G,72,30
+sCOD|Chancel Mbemba,D,76,32;Cédric Bakambu,A,75,35;Noah Sadiki,M,77,22;Théo Bongonda,A,74,31
+sTUN|Aymen Dahmen,G,72,29;Elias Achouri,A,74,27;Hazem Mastouri,A,72,29
+sAFS|Themba Zwane,M,72,37;Lyle Foster,A,75,26;Oswin Appollis,A,73,25;Relebohile Mofokeng,A,73,22
+sCPV|Vozinha,G,71,40;Jamiro Monteiro,M,72,33;Ryan Mendes,A,71,36;Garry Rodrigues,A,71,36
+sJAP|Junya Itō,A,78,33;Wataru Endō,M,77,33
+sCOR|Kim Seung-gyu,G,75,36
+sIRA|Alireza Beiranvand,G,76,34;Mehdi Taremi,A,79,34;Sardar Azmoun,A,77,31;Saeid Ezatolahi,M,74,30;Shoja Khalilzadeh,D,73,37;Mohammad Mohebi,A,75,27
+sAUS|Harry Souttar,D,75,28;Jackson Irvine,M,76,33
+sUZB|Utkir Yusupov,G,71,35;Eldor Shomurodov,A,77,31;Abbosbek Fayzullaev,M,76,23;Oston Urunov,A,73,26
+sARS|Mohammed Al-Owais,G,74,35;Mohamed Kanno,M,74,32;Saleh Al-Shehri,A,73,33
+sIRQ|Jalal Hassan,G,71,35;Aymen Hussein,A,73,30;Ali Jasim,A,73,22;Zidane Iqbal,M,72,23;Mohanad Ali,A,71,26;Merchas Doski,D,71,27
+sJOR|Yazeed Abulaila,G,71,33;Yazan Al-Naimat,A,74,27;Ali Olwan,A,72,26;Nizar Al-Rashdan,M,70,27;Yazan Al-Arab,D,71,30
+sCAT|Meshaal Barsham,G,71,28;Akram Afif,A,77,30;Almoez Ali,A,74,30;Hassan Al-Haydos,A,70,36;Assim Madibo,M,69,30;Boualem Khoukhi,D,70,36
+sMEX|Raúl Rangel,G,77,26;Hirving Lozano,A,77,31;Gilberto Mora,M,77,18;Roberto Alvarado,A,76,28
+sEUA|Matt Freese,G,76,28
+sCAN|Maxime Crépeau,G,73,32
+sPAN|Orlando Mosquera,G,71,32;Michael Amir Murillo,D,76,30;Adalberto Carrasquilla,M,75,28;Ismael Díaz,A,74,29;José Fajardo,A,71,33;Cecilio Waterman,A,71,35
+sCRC|Keylor Navas,G,78,40;Manfred Ugalde,A,75,24;Joel Campbell,A,70,34
+sJAM|Andre Blake,G,74,36;Leon Bailey,A,77,29;Bobby Decordova-Reid,M,73,33;Shamar Nicholson,A,71,29
+sHAI|Johny Placide,G,69,38;Duckens Nazon,A,72,32;Frantzdy Pierrot,A,73,31;Jean-Ricner Bellegarde,M,75,28;Ricardo Adé,D,70,36
+sHON|Edrick Menjívar,G,69,33;Anthony Lozano,A,71,33;Luis Palma,A,73,26;Romell Quioto,A,71,35;Deybi Flores,M,70,30;Denil Maldonado,D,70,28
+sCUR|Eloy Room,G,71,37;Leandro Bacuna,M,70,35;Juninho Bacuna,M,72,29;Tahith Chong,A,72,27;Kenji Gorré,A,70,32;Armando Obispo,D,72,27
+sNZL|Ben Waine,A,69,25`;

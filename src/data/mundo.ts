@@ -1,5 +1,6 @@
 /** Clubes de fora do Brasil. Como nos brasileiros: nome, cidade e cores; os escudos são desenhos nossos. */
 import type { Arte, ClubeBase } from './clubes';
+import { SELECOES } from './selecoes';
 import { CLUBES_EUROPA, OUTROS_CHAMPIONS } from './europa';
 
 export interface Estrangeiro extends ClubeBase { pais: string }
@@ -54,5 +55,5 @@ export const ASTROS = criar([
 export const ESTRANGEIROS: readonly Estrangeiro[] = [...AMERICA, ...RESTO, ...ASTROS, ...Object.values(CLUBES_EUROPA).flat(), ...OUTROS_CHAMPIONS];
 /** Códigos que os saves de antes da Etapa 5 podem ter na final do Mundial. */
 const ANTIGOS: Record<string, string> = { xPSG: 'FRA.PSG', xRMA: 'ESP.RMA', xFCB: 'ESP.BAR', xMCI: 'ING.MCI', xARS: 'ING.ARS', xBAY: 'ALE.BAY', xIMI: 'ITA.INT' };
-const POR_ID = new Map(ESTRANGEIROS.map((c) => [c.id, c]));
+const POR_ID = new Map<string, Estrangeiro>([...ESTRANGEIROS, ...SELECOES].map((c) => [c.id, c]));
 export const estrangeiro = (id: string) => POR_ID.get(ANTIGOS[id] ?? id);

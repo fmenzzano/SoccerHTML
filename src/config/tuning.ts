@@ -120,6 +120,8 @@ export const PADRAO = {
     /** Fração dos gols que saem sem você. */
     golsTime: 0.95,
     golsRival: 1.2,
+    /** Torneio do meio do ano: dureza por tipo e a cada fase que passa, e quanto ela tira do time e dá ao rival. */
+    dureza: { america: 2, clubes: 1.4, copa: 1.2 }, durezaFase: 0.07, durezaNossa: 0.35, durezaDeles: 0.3, durezaMarca: 6,
     /** Força do Momento sobre gols dos dois lados e sobre os seus lances. */
     momentoNosso: 0.007,
     momentoDeles: 0.012,

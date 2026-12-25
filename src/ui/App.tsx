@@ -16,7 +16,7 @@ import { Aprender, MaoGuia, TelaSituacoes, PlacarPenaltis, TopoPratica } from '.
 import * as P from './pratica';
 import { TUTORIAL, pratica } from '../data/situacoes';
 import { clubeBase } from '../data/clubes';
-import { proximoJogo } from '../core/carreira';
+import { meuTime, proximoJogo } from '../core/carreira';
 import { Aviso } from './Atleta';
 import { TREINO } from '../core/treino';
 import { carregarAtleta } from '../scene/atleta';
@@ -122,7 +122,7 @@ function Jogo() {
 function PlacarLance() {
   const p = C.useCarreira((s) => s.antes), c = L.useLoja((s) => s.salvo.carreira);
   if (!p || !c) return null;
-  const eu = clubeBase(c.clube).sigla, el = clubeBase(proximoJogo(c).rival.id).sigla;
+  const eu = clubeBase(meuTime(c).id).sigla, el = clubeBase(proximoJogo(c).rival.id).sigla;
   if (p.disputa) return <PlacarPenaltis p={p} nos={eu} eles={el} />;
   const [a, ga, b, gb] = p.mandante ? [eu, p.nos, el, p.eles] : [el, p.eles, eu, p.nos];
   return <div className="chapa lance"><span>{a}</span><b>{ga}</b><b>{gb}</b><span>{b}</span><i>{p.min}'</i><u className={p.energia < 55 ? 'cansado' : ''} role="img" aria-label={`Energia: ${Math.round(p.energia)}%`}><s style={{ width: `${p.energia}%` }} /></u></div>;
@@ -165,8 +165,10 @@ function Manchete() {
   const c = resultado!.comando;
   const selo = !colega && sit!.temAnel && resultado!.desfecho !== 'desarme'
     ? { perfeito: 'Contato perfeito', bom: 'Bom contato', ruim: c.atrasoContato < 0 ? 'Pegou cedo' : 'Pegou tarde' }[c.contato] : null;
+  // Passe e jogada de meio: recado pequeno, que não cobre o lance.
+  const leve = !resultado!.gol && (!!sit!.companheiros || !!sit!.meio);
   return (
-    <div className={`manchete ${resultado!.gol || resultado!.desfecho === 'recebido' ? 'feliz' : 'triste'}`} role="status">
+    <div className={`manchete ${leve ? 'leve' : ''} ${resultado!.gol || resultado!.desfecho === 'recebido' ? 'feliz' : 'triste'}`} role="status">
       <h2>{sit!.companheiros && !colega && <i className={resultado!.desfecho === 'recebido' ? 'certo' : 'errado'} aria-hidden="true">{resultado!.desfecho === 'recebido' ? '✓' : '✕'}</i>}{n.titulo}</h2>
       <p>{n.sub}</p>
       {selo && selo !== n.sub && <em className={c.contato}>{selo}</em>}

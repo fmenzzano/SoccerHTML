@@ -84,8 +84,15 @@ export const DIVISAO_INICIAL: Record<string, 'A' | 'B' | 'C'> = Object.fromEntri
 const POR_ID = new Map(CLUBES.map((c) => [c.id, c]));
 export const clubeBase = (id: string): ClubeBase => POR_ID.get(id) ?? estrangeiro(id)!;
 
-const NO_FEMININO = new Set(['Chapecoense', 'Ferroviária', 'Ponte Preta', 'Inter de Limeira', 'Universidad de Chile', 'Inter de Milão', 'Juventus', 'Roma', 'Lazio', 'Fiorentina', 'Atalanta', 'Udinese', 'Sampdoria', 'Cremonese', 'Carrarese', 'Juve Stabia', 'Virtus Entella', 'Real Sociedad', 'Académica', 'União de Leiria']);
+const NO_FEMININO = new Set(['Chapecoense', 'Ferroviária', 'Ponte Preta', 'Inter de Limeira', 'Universidad de Chile', 'Inter de Milão', 'Juventus', 'Roma', 'Lazio', 'Fiorentina', 'Atalanta', 'Udinese', 'Sampdoria', 'Cremonese', 'Carrarese', 'Juve Stabia', 'Virtus Entella', 'Real Sociedad', 'Académica', 'União de Leiria',
+  'Argentina', 'Colômbia', 'Venezuela', 'Bolívia', 'Espanha', 'França', 'Inglaterra', 'Alemanha', 'Holanda', 'Itália', 'Bélgica', 'Noruega', 'Croácia', 'Suíça', 'Turquia', 'Dinamarca', 'Áustria', 'Suécia', 'Sérvia', 'Polônia', 'Ucrânia', 'Escócia', 'Tchéquia', 'Bósnia',
+  'Nigéria', 'Costa do Marfim', 'Argélia', 'RD Congo', 'Tunísia', 'África do Sul', 'Coreia do Sul', 'Austrália', 'Arábia Saudita', 'Jordânia', 'Costa Rica', 'Jamaica', 'Nova Zelândia']);
+/** Países que se dizem sem artigo. */
+const SEM_ARTIGO = new Set(['Portugal', 'Cabo Verde', 'Curaçao', 'Honduras', 'Estados Unidos']);
 export const artigo = (nome: string): 'o' | 'a' => (NO_FEMININO.has(nome) ? 'a' : 'o');
+/** "o Flamengo", "a Argentina", "Portugal". */
+export const comArtigo = (nome: string): string => (SEM_ARTIGO.has(nome) ? nome : `${artigo(nome)} ${nome}`);
+export const deQuem = (nome: string): string => (SEM_ARTIGO.has(nome) ? `de ${nome}` : `d${artigo(nome)} ${nome}`);
 
 /** Clubes inventados das primeiras versões e o clube real que herda a carreira. */
 export const HERDEIRO: Record<string, string> = {

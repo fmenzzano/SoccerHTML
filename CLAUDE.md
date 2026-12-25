@@ -2,7 +2,7 @@
 
 Jogo web de carreira de futebol para celular, em português do Brasil. Direção atual: `docs/PROXIMAS-ETAPAS.md`, depois `docs/PLANO.md`. Pedido original: `docs/GDD.md` (onde discordarem, vale o plano).
 
-**Etapa atual: 5 concluída (Europa e Champions); a próxima é a 6 (ver `docs/PROXIMAS-ETAPAS.md`).** Partida narrada em texto; a cena 3D só abre quando a bola chega no jogador.
+**Etapa atual: 6 concluída (seleção, Copa América, Copa do Mundo e Mundial de Clubes); a próxima é a 7 (ver `docs/PROXIMAS-ETAPAS.md`).** Partida narrada em texto; a cena 3D só abre quando a bola chega no jogador.
 
 **Prioridade em conflito:** sensação do chute > fluidez > clareza na tela > profundidade da carreira > quantidade de conteúdo.
 
@@ -13,6 +13,7 @@ Jogo web de carreira de futebol para celular, em português do Brasil. Direção
 - `npm run e2e`: Playwright em 390×844 e 360×740, contra o build (rode `npm run build` antes). Capturas em `.shots/`
 - `npx tsx scripts/carreiras.ts [carreiras] [temporadas] [iniciante|medio|experiente] [empenho] [país]`: robôs jogam carreiras inteiras. Rode um processo por nível, em paralelo
 - `npx tsx scripts/niveis.ts <nível>`: quanto rende um atleta de 60 a 100
+- `npx tsx scripts/selecao.ts [torneios] [nível] [copa|america|clubes]`: quem ganha sem você e até onde um robô leva o time
 - `npm run sim`: 10.000 chutes por cenário; compara com as metas e reescreve `docs/BALANCEAMENTO.md`
 
 ## Arquitetura
@@ -32,7 +33,7 @@ Navegação: cinco abas (`inicio`, `treinos`, `tabela`, `jornada`, `mais`); o re
 
 `ui/Carta.tsx` tem a carta do jogador, os medidores do Início e o radar de Evoluir; `ui/Vento.tsx` mostra o vento da falta com o que `core/vento.ts` calcula.
 
-`core/liga.ts` (tabela), `core/copa.ts` (mata-mata), `core/liberta.ts` (grupos, Libertadores e Mundial), `core/champions.ts`, `core/partida.ts` (relógio e lances) e `core/carreira.ts` (dinheiro, evolução, propostas) são funções puras: recebem estado e devolvem estado. `core/vida.ts` (semana, energia, contas, patrocínio) muda a carreira entre dois jogos, `core/treino.ts` cuida das barras de atributo e dos sete treinos, `core/jornada.ts` diz os próximos passos e o que cada clube exige, `core/aparencia.ts` guarda visual e itens de luxo (desenho em `ui/Avatar.tsx`, `ui/Bem.tsx` e `scene/enfeites.ts`), `core/premios.ts` monta artilharia e prêmios, `core/janela.ts` a janela do fim do ano, `core/avisos.ts` diz onde aparece bolinha, `core/dilemas.ts` sorteia as situações de `data/dilemas.ts` e o desfalque, e `core/conquistas.ts` só lê contadores (`marcas`). `data/situacoes.ts` tem os lances da aba Lances e do tutorial. `ui/carreira.ts` grava a cada passo e `ui/Telas.tsx`, `ui/Jornada.tsx` e `ui/Atleta.tsx` desenham. O campinho da narração é só encenação (`ui/jogada.ts` move, `ui/Campinho.tsx` pinta): nada ali decide o jogo. Cuidado: o Windows não separa maiúsculas em nome de arquivo.
+`core/liga.ts` (tabela), `core/copa.ts` (mata-mata), `core/liberta.ts` (grupos, Libertadores e Mundial), `core/champions.ts`, `core/torneio.ts` (os três torneios do meio do ano), `core/selecao.ts` (convocação), `core/partida.ts` (relógio e lances) e `core/carreira.ts` (dinheiro, evolução, propostas) são funções puras: recebem estado e devolvem estado. `core/vida.ts` (semana, energia, contas, patrocínio) muda a carreira entre dois jogos, `core/treino.ts` cuida das barras de atributo e dos sete treinos, `core/jornada.ts` diz os próximos passos e o que cada clube exige, `core/aparencia.ts` guarda visual e itens de luxo (desenho em `ui/Avatar.tsx`, `ui/Bem.tsx` e `scene/enfeites.ts`), `core/premios.ts` monta artilharia e prêmios, `core/janela.ts` a janela do fim do ano, `core/avisos.ts` diz onde aparece bolinha, `core/dilemas.ts` sorteia as situações de `data/dilemas.ts` e o desfalque, e `core/conquistas.ts` só lê contadores (`marcas`). `data/situacoes.ts` tem os lances da aba Lances e do tutorial. `ui/carreira.ts` grava a cada passo e `ui/Telas.tsx`, `ui/Jornada.tsx` e `ui/Atleta.tsx` desenham. O campinho da narração é só encenação (`ui/jogada.ts` move, `ui/Campinho.tsx` pinta): nada ali decide o jogo. Cuidado: o Windows não separa maiúsculas em nome de arquivo.
 
 Corpo dos jogadores: `scripts/atleta.ts` modela e converte os movimentos, `src/assets/atleta.bin` é o resultado, `scene/ossos.ts` tem o esqueleto e `scene/atleta.ts` desenha com as mesmas chamadas do `Elenco` simples (`scene/bonecos.ts`), que só entra se o arquivo não baixar. As poses continuam em `scene/bonecos.ts`.
 
@@ -46,5 +47,5 @@ Coordenadas: metros, origem no centro do gol sobre a linha, x para a direita de 
 - Mudou `tuning.ts` ou `core/`? Rode `npm run sim` e mantenha as metas.
 - Mudou algo visual? Rode o e2e e olhe as capturas antes de dizer que está pronto.
 - Nada de tela vazia, botão sem função ou texto provisório. Não antecipe fases.
-- Clubes com nome e cores reais, escudos desenhados por nós; jogadores com nome real (`src/data/elencos.ts`, gerado; só acrescente jogador no fim da linha do clube, porque o save guarda a posição). Nomes só em `src/data/clubes.ts`, `src/data/europa.ts`, `src/data/mundo.ts`, `src/data/elencos.ts` e `src/data/jogadores.ts`. Assets só com licença registrada em `CREDITS.md`.
+- Clubes com nome e cores reais, escudos desenhados por nós; jogadores com nome real (`src/data/elencos.ts`, gerado; só acrescente jogador no fim da linha do clube, porque o save guarda a posição). Nomes só em `src/data/clubes.ts`, `src/data/europa.ts`, `src/data/mundo.ts`, `src/data/selecoes.ts`, `src/data/elencos.ts` e `src/data/jogadores.ts`. Assets só com licença registrada em `CREDITS.md`.
 - Decisão relevante vai para `docs/DECISOES.md`.

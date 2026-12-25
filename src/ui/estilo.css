@@ -97,7 +97,7 @@ h1, h2, p, ol, ul { margin: 0; padding: 0; list-style: none; }
 .deitado { display: none; }
 @media (orientation: landscape) and (max-height: 480px) and (pointer: coarse) { .moldura { max-width: none; } .deitado { display: grid; z-index: 9; } }
 @media (max-height: 760px) { .cartela { gap: var(--e3); padding: var(--e4); } .cartela .numero { font-size: 140px; } }
-@media (prefers-reduced-motion: reduce) { .manchete > *, .principal { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .manchete > *, .manchete.leve h2, .manchete.leve p, .principal { animation: none; transition: none; } }
 
 /* Painel de ajuste */
 [data-debug] .depois, [data-debug] .acoes, [data-debug] .placar { padding-bottom: 86px; }
@@ -647,13 +647,11 @@ button.anel { background: none; border-radius: 50%; } .como-link { justify-self:
 .casa .remedios button:disabled { opacity: .72; }
 .cartao-jogo > span { column-gap: 30px; } .cartao-jogo b { font-size: 19px; }
 
-/* Vento da falta */
-.vento { display: flex; align-items: center; gap: 10px; margin-top: 5px; padding: 6px 13px 7px 8px; border-radius: 9px; background: var(--papel); color: var(--tinta); text-shadow: none; transform-origin: 0 0; animation: vento-entra 2.3s 300ms cubic-bezier(.3, 0, .2, 1) both; } .parado .vento { animation: none; margin-top: 74px; }
-@keyframes vento-entra { 0% { opacity: 0; transform: translateX(-60px) scale(1.3); } 12%, 72% { opacity: 1; transform: scale(1.3); } 100% { transform: none; } }
-.vento svg { width: 62px; height: 47px; flex: none; overflow: visible; } .vento p { font-size: 16px; line-height: 1.1; } .vento b { display: flex; align-items: center; gap: 8px; font-size: 21px; font-weight: 800; }
-.vento i { display: flex; align-items: flex-end; gap: 3px; } .vento u { width: 6px; height: 9px; border-radius: 2px; background: #cbb98a; } .vento u:nth-child(2) { height: 13px; } .vento u:nth-child(3) { height: 17px; } .vento .on { background: var(--mar-escuro); } .f2 .on { background: #d98a00; } .f3 .on { background: var(--brasa); }
+/* Vento da falta: etiqueta fina, sem disputar com o gol */
+.vento { display: flex; align-items: center; gap: 7px; width: max-content; margin-top: 5px; padding: 3px 11px 3px 7px; border-radius: 15px; background: rgb(10 20 38 / .5); font-size: 16px; line-height: 1.1; animation: surge 220ms ease-out both; } .parado .vento { animation: none; margin-top: 74px; }
+.vento svg { width: 32px; height: 24px; flex: none; overflow: visible; } .vento b { font-weight: 800; } .vento .rumo { width: 18px; height: 12px; } .f3 b, .f3 .rumo { color: var(--sol); }
 .biruta { transform-origin: 11px 18px; animation: biruta 900ms ease-in-out infinite alternate; } .f1 .biruta { animation-duration: 1.5s; } .f3 .biruta { animation-duration: 380ms; } @keyframes biruta { from { transform: rotate(calc(var(--cai) - 4deg)); } to { transform: rotate(calc(var(--cai) + 5deg)) scaleY(.92); } }
-.riscos { position: absolute; left: 0; right: 0; top: 30%; height: 34%; overflow: hidden; pointer-events: none; } .riscos.volta-esq { transform: scaleX(-1); } .riscos i { position: absolute; left: 0; height: 3px; border-radius: 2px; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .8)); animation: risco 2s linear infinite; } @keyframes risco { from { transform: translateX(-130px); } to { transform: translateX(560px); } }
+.riscos { position: absolute; left: 0; right: 0; top: 30%; height: 34%; overflow: hidden; pointer-events: none; } .riscos.volta-esq { transform: scaleX(-1); } .riscos i { position: absolute; left: 0; height: 2px; border-radius: 1px; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .4)); animation: risco 2s linear infinite; } @keyframes risco { from { transform: translateX(-130px); } to { transform: translateX(560px); } }
 @media (prefers-reduced-motion: reduce) { .vento, .biruta { animation: none; } .biruta { transform: rotate(var(--cai)); } .riscos { display: none; } }
 
 /* Minha vida, no lugar do antigo Perfil */
@@ -669,3 +667,17 @@ button.anel { background: none; border-radius: 50%; } .como-link { justify-self:
 /* Volta sozinha ao jogo */
 .enchendo { position: relative; overflow: hidden; background: #d9a400; } .enchendo::before { content: ''; position: absolute; inset: 0; background: var(--sol); transform-origin: left; animation: enche-botao var(--ms) linear both; } .enchendo span { position: relative; } @keyframes enche-botao { from { transform: scaleX(0); } }
 .manchete h2 i { display: inline-grid; place-items: center; width: .82em; height: .82em; margin-right: .18em; border-radius: 50%; font-style: normal; font-size: .78em; line-height: 1; color: #fff; background: var(--mar-escuro); vertical-align: .04em; } .manchete h2 .errado { background: var(--brasa-escura); }
+
+/* Convocação e seleção */
+.convocacao { margin: auto; width: min(420px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 14px; background: var(--papel); color: var(--tinta); overflow: hidden; }
+.convocacao[open] { display: flex; flex-direction: column; }
+.convocacao::backdrop { background: rgb(8 14 26 / .78); }
+.convocacao header { display: flex; align-items: center; gap: 14px; padding: 16px; background: #1a9447; color: #fff; }
+.convocacao header .escudo { flex: none; } .convocacao header small { font-size: 17px; font-weight: 700; } .convocacao header h2 { font-size: 28px; line-height: 1; margin: 2px 0 0; color: #ffe45c; }
+.convocacao .corpo { padding: 14px 16px; overflow-y: auto; display: grid; gap: 9px; font-size: 17px; line-height: 1.25; } .convocacao h3 { font-size: 19px; font-weight: 800; margin: 4px 0 0; }
+.convocacao .principal { margin: 8px 16px 16px; width: auto; flex: none; }
+.rivais-grupo { display: grid; gap: 4px; } .rivais-grupo li { display: flex; align-items: center; gap: 10px; padding: 4px 8px; border-radius: 6px; font-weight: 700; } .rivais-grupo li b { margin-left: auto; } .rivais-grupo .eu { background: #ffe45c; }
+.nomes-lista b { display: block; font-size: 15px; } .nomes-lista mark { background: #ffe45c; color: inherit; font-weight: 800; padding: 0 2px; border-radius: 3px; }
+.criterios { display: grid; gap: 8px; } .conta-selecao { font-size: 16px; }
+/* Resposta do passe: uma etiqueta, não uma manchete */
+.manchete.leve { justify-items: center; } .manchete.leve h2 { padding: 4px 14px 5px 8px; border-radius: 17px; background: rgb(10 20 38 / .72); color: #fff; font-size: 21px; line-height: 1.15; font-weight: 700; transform-origin: center; animation: surge 160ms ease-out both; } @keyframes surge { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } } .manchete.leve h2 i { width: 1.1em; height: 1.1em; font-size: .85em; margin-right: .4em; vertical-align: .02em; } .manchete.leve p { animation: surge 160ms 60ms ease-out both; margin-top: 3px; padding: 0 8px; background: none; font-size: 16px; text-shadow: 0 1px 3px rgb(8 14 26 / .9); } .manchete.leve em { display: none; }
