@@ -233,3 +233,4 @@
 - **Melhor do mundo se ganha em campo.** Pedido do autor: campeão e artilheiro da Copa tem altíssima chance, e o overall entra como parte da conta.
 - **A festa vem depois de salvar.** O resultado já está gravado quando a cena começa: fechar o jogo no meio não perde a taça.
 - **Título da liga comemora na rodada em que fica garantido**, não só na última.
+- **Posição em campo é a última escolhida**, de um jogo para o outro; carreira nova começa no meio. Ao voltar de um lance, os botões ignoram toques por 0,7 s: "Voltar ao jogo" fica em cima deles, e o toque que sobrava trocava a posição.

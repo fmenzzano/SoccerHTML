@@ -701,3 +701,4 @@ button.anel { background: none; border-radius: 50%; } .como-link { justify-self:
 @media (prefers-reduced-motion: reduce) { .taca *, .e-campeao { animation-duration: 1ms !important; } .taca .corte { display: none; } }
 .conta-mundo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; } .conta-mundo li { display: grid; justify-items: center; padding: 8px 4px 10px; border-radius: var(--raio); background: var(--noite-2); font-size: 18px; } .conta-mundo b { font-size: 32px; line-height: 1.05; color: var(--sol); }
 .ranking small.feito { color: var(--sol); font-weight: 700; } .ranking .eu small.feito { color: inherit; } .pe-do-mundo span small { display: block; font-size: 16px; font-weight: 500; line-height: 1.15; }
+.partida footer.surdo { pointer-events: none; }
