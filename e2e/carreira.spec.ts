@@ -593,6 +593,26 @@ test('patrimônio: compra negócio, vende, aplica, contrata, e o namoro ocupa um
   expect(erros).toEqual([]);
 });
 
+test('sem energia o jogo não começa: explica o banco, deixa recuperar ou ir assim mesmo', async ({ page }, info) => {
+  const erros = vigiar(page), base = K.novaCarreira({ nome: 'Tião', pe: 'direito', estilo: 'matador', seed: 11, acertos: 2 });
+  const c = { ...base, dinheiro: 5000, energia: 48, moral: 60, semana: { ...base.semana, feitas: ['tecnico', 'churrasco'] } };
+  await page.goto(`./?teste=1${LEVE}`); await fase(page, 'mira');
+  const abre = () => page.evaluate(`(() => { const g = window.__jogo; g.loja.salvar({ tutorial: true, jaJogou: true, carreira: ${JSON.stringify(c)} }); g.carreira.abrir('inicio'); g.carreira.irAba('proximo'); })()`);
+  await abre();
+  const jogar = page.getByRole('button', { name: 'Jogar', exact: true }), janela = page.getByRole('dialog', { name: 'Sem perna para ser titular' });
+  await jogar.click();
+  await expect(janela).toContainText('50% de energia'); expect(await J(page, 'c.partida')).toBeNull();
+  await page.waitForTimeout(300); await page.screenshot({ path: `.shots/${info.project.name}-sem-perna.png`, scale: 'css' });
+  await janela.getByRole('button', { name: 'Voltar' }).click(); await expect(janela).toBeHidden();
+  await jogar.click(); await janela.getByRole('button', { name: /Fisioterapia/ }).click();
+  await page.getByRole('dialog', { name: 'Agora sim!' }).getByRole('button', { name: 'Jogar' }).click();
+  expect(await J(page, 'c.partida.entra')).toBe(0);
+  await abre(); await jogar.click(); await janela.getByRole('button', { name: 'Começar no banco mesmo assim' }).click();
+  expect(await J(page, 'c.partida.entra')).toBe(55);
+  await expect(page.getByText('Você entra aos 55 minutos')).toBeVisible();
+  expect(erros).toEqual([]);
+});
+
 test('performance e ranking: item soma no overall, isotônico na loja, jogadores reais com filtro', async ({ page }, info) => {
   const erros = vigiar(page), semVazar = async () => expect(await page.evaluate(`document.querySelector('.casa main').scrollWidth - document.querySelector('.casa main').clientWidth`)).toBe(0);
   const c = { ...K.novaCarreira({ nome: 'Tião', pe: 'direito', estilo: 'matador', seed: 11, acertos: 2 }), dinheiro: 60_000, energia: 50 }, antes = K.maisOverall(c);

@@ -36,9 +36,9 @@ export const PRATICAS: Pratica[] = [
   } },
   { id: 'passe', nome: 'Passe', grupo: 'Criação', texto: 'Arraste da bola até um companheiro livre.', criar: (s, n) => criarPasse('passe', s, n, n) },
   { id: 'lancamento', nome: 'Lançamento', grupo: 'Criação', texto: 'Mire à frente de quem corre, longe do zagueiro.', criar: (s, n) => criarPasse('lancamento', s, n, n) },
-  { id: 'drible', nome: 'Drible', grupo: 'Criação', texto: 'Espere o bote e saia para o outro lado, ou use um drible do seu nível. Depois, chute.', criar: criarDrible },
+  { id: 'drible', nome: 'Drible', grupo: 'Criação', texto: 'Espere o bote e puxe para o lado da seta, ou use um drible do seu nível. Depois, chute.', criar: criarDrible },
   { id: 'passeMeio', nome: 'Passe no meio-campo', grupo: 'Criação', texto: 'Ache quem está livre. O passe certo leva o time ao ataque.', criar: (s, n) => criarPasseMeio(s, n, n) },
-  { id: 'dribleMeio', nome: 'Drible no meio-campo', grupo: 'Criação', texto: 'Espere o bote e saia para o outro lado. O time sobe com você.', criar: criarDribleMeio },
+  { id: 'dribleMeio', nome: 'Drible no meio-campo', grupo: 'Criação', texto: 'Espere o bote e puxe para o lado da seta. O time sobe com você.', criar: criarDribleMeio },
   { id: 'capitao', nome: 'Capitão: mandar correr', grupo: 'Criação', texto: 'Toque em um companheiro para ele arrancar. Depois passe à frente dele. Na carreira, só com a faixa.', criar: (s, n) => ({ ...criarPasse('lancamento', s, n, n), capitao: true }) },
   { id: 'tabela', nome: 'Tabela', grupo: 'Criação', texto: 'Toque para o companheiro. Ele devolve na frente e você chuta.', ideia: true, criar: (s, n) => ({ ...criarPasse('passe', s, n, n), tabela: true }) },
   { id: 'contra', nome: 'Contra-ataque', grupo: 'Criação', texto: 'Dois companheiros disparam contra um zagueiro só. Solte antes que passem da linha.', ideia: true, criar: (s, n) => {
@@ -61,5 +61,5 @@ export const TUTORIAL: Passo[] = [
   { titulo: 'Falta', texto: 'Passe por cima da barreira ou faça um traço curvo para contornar.', certo: 'Traço curvo, bola curva.', criar: (t) => ({ ...criarSituacao('falta', 300 + t, 12, 'normal'), vento: 0 }) },
   { titulo: 'Passe', texto: 'Arraste da bola até o companheiro com o anel amarelo.', certo: 'Passe certo aproxima o elenco de você.', criar: (t) => { const s = criarPasse('passe', 40 + t, 20, 60); return { ...s, defensores: umZagueiro(s) }; } },
   { titulo: 'Lançamento', texto: 'Agora a bola vai pelo alto. Mire à frente de quem corre, antes que ele passe da linha: depois dela é impedimento.', certo: 'No espaço, ele chega primeiro.', criar: (t) => { const s = criarPasse('lancamento', 70 + t, 20, 60); return { ...s, defensores: umZagueiro(s) }; } },
-  { titulo: 'Drible', texto: 'O marcador vai dar o bote para um lado. Espere e arraste para o outro.', certo: 'Passou por ele, o chute é seu.', criar: (t) => criarDrible(80 + t, 15) },
+  { titulo: 'Drible', texto: 'Espere o marcador dar o bote. A seta acende no lado livre: arraste para lá.', certo: 'Passou por ele, o chute é seu.', criar: (t) => criarDrible(80 + t, 15) },
 ];

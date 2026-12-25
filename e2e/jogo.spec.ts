@@ -143,6 +143,32 @@ test('sem o arquivo do corpo o jogo abre com o boneco simples e troca quando a i
   expect(await J(page, 'palco.modelo !== null')).toBe(true);
 });
 
+test('drible: toda puxada mexe o jogador na hora, com o dedo longe da bola, na diagonal e antes do bote', async ({ page, context }, info) => {
+  const cdp = await context.newCDPSession(page), erros = await abrir(page), toque = (type: string, touchPoints: { x: number; y: number }[]) => cdp.send('Input.dispatchTouchEvent', { type: type as 'touchStart', touchPoints });
+  await fase(page, 'mira');
+  await page.evaluate('window.__jogo.loja.salvar({ tutorial: true })');
+  await page.evaluate("window.__jogo.pratica.abrirSituacoes('menu')");
+  for (const [nivel, puxa, espera] of [[50, 'livre', true], [50, 'diagonal', true], [50, 'cima', true], [50, 'cedo', null], [65, 'cedo', null], [50, 'errado', false]] as const) {
+    await page.evaluate("window.__jogo.pratica.praticar('drible')");
+    await page.waitForFunction("window.__jogo.palco.tipoAtual === 'drible' && ['entrada', 'mira'].includes(window.__jogo.palco.faseAtual) && !window.__jogo.palco.finta", null, { timeout: 45_000 });
+    await page.evaluate(`(() => { const q = window.__jogo.palco; q.folgaTempo = 40; q.atr = { ...q.atr, drible: ${nivel}, repertorio: ${nivel} }; if ('${puxa}' === 'cedo') q.sit.bote.quando = 99; })()`);
+    if (puxa !== 'cedo') await page.waitForFunction('window.__jogo.palco.emBote', null, { timeout: 45_000 });
+    if (puxa === 'livre') await page.screenshot({ path: `.shots/${info.project.name}-drible-setas.png`, scale: 'css' });
+    const lado = Number(await J(page, 'palco.sit.bote.lado')), l = puxa === 'errado' ? lado : -lado, [dx, dy] = puxa === 'cima' ? [2, -50] : puxa === 'diagonal' ? [l * 34, -42] : [l * 40, 3];
+    await toque('touchStart', [{ x: 190, y: 620 }]);
+    for (let i = 1; i <= 4; i++) await toque('touchMove', [{ x: 190 + (dx * i) / 4, y: 620 + (dy * i) / 4 }]);
+    // Ainda com o dedo na tela, a resposta já saiu.
+    const f = await J(page, 'palco.finta');
+    await toque('touchEnd', []);
+    expect(f).not.toBeNull();
+    if (espera !== null) expect(f.ok).toBe(espera);
+    if (puxa !== 'cima') expect(f.sai).toBe(l);
+    if (!f.ok) await fase(page, 'festa', 'fim'); else await page.waitForFunction("window.__jogo.palco.tipoAtual === 'rolando'", null, { timeout: 45_000 });
+  }
+  await page.evaluate('window.__jogo.palco.folgaTempo = 1');
+  expect(erros).toEqual([]);
+});
+
 test('câmera do chute fica parada, e a bola não sai da tela no voo nem no replay', async ({ page }) => {
   await page.goto(`./?teste=1${LEVE}`); await fase(page, 'mira');
   const casos = Array.from({ length: 8 }, (_, i) => ({ s: criarSituacao(i % 2 ? 'falta' : 'parada', 100 + i, 60), x: (i % 4) * 1.6 - 2.4 }));

@@ -90,7 +90,12 @@ export const PADRAO = {
   },
   drible: {
     /** Tempo para reagir ao bote, em segundos reais. */
-    janela: [0.62, 1.15] as Par,
+    janela: [0.8, 1.2] as Par,
+    /** Chance de o marcador cair na finta de quem não espera o bote: pelo atributo, e quanto o marcador bom desconta. */
+    compra: [0.45, 0.9] as Par,
+    marcadorEsperto: 0.2,
+    /** Quem já está arrastando quando o tempo acaba ganha isto para terminar o gesto. */
+    tolerancia: 0.2,
     /** Marcador bom encurta a janela até esta fração. */
     marcadorForte: 0.72,
     finta: 0.6,

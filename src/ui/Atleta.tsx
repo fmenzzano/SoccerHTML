@@ -35,7 +35,7 @@ export function Semana() {
   return (
     <>
       <div className="semana-topo"><h2>Sua semana</h2><span className="espacos" role="img" aria-label={`${livres} de ${V.VIDA.espacos} espaços livres`}>{Array.from({ length: V.VIDA.espacos }, (_, i) => <i key={i} className={i < V.VIDA.espacos - livres ? 'usado' : ''} />)}</span></div>
-      <div className="quatro-barras"><Barra rotulo="Energia" v={c.energia} /><Barra rotulo="Técnico" v={c.moral} /><Barra rotulo="Elenco" v={c.elenco} /><Barra rotulo="Torcida" v={c.torcida} /></div>
+      <div className="quatro-barras"><Barra rotulo="Energia" v={K.energiaHoje(c)} baixo={V.VIDA.bancoEnergia} /><Barra rotulo="Técnico" v={c.moral} /><Barra rotulo="Elenco" v={c.elenco} /><Barra rotulo="Torcida" v={c.torcida} /></div>
       {banco && <p className="previsao banco">{MOTIVO[banco]}</p>}
       <p className="recado" role="status">{recado || (livres ? `Escolha até ${livres} encontros. O tempo que sobrar é descanso.` : 'Agenda cheia. Ainda dá para treinar.')}</p>
       <div className="acoes-semana">
@@ -51,18 +51,19 @@ export function Semana() {
   );
 }
 export const MOTIVO: Record<Exclude<V.Banco, null>, string> = {
-  cansaco: 'Cansado: você começa no banco e recebe meio salário.',
+  cansaco: `Energia abaixo de ${V.VIDA.bancoEnergia}%: você começa no banco e recebe meio salário.`,
   tecnico: 'O técnico não confia em você: banco e meio salário. Converse com ele na semana.',
   reserva: 'Você ainda é reserva: banco e meio salário. Convença o técnico para virar titular.',
 };
 
 /** Um treino por atributo. O limite é a perna e o bolso. */
 export function Treinos() {
-  const c = useMinha(), preco = Tr.precoTreino(c);
+  const c = useMinha(), preco = Tr.precoTreino(c), hoje = K.energiaHoje(c), depois = K.energiaHoje({ ...c, energia: c.energia - Tr.TREINO.energia }), min = V.VIDA.bancoEnergia, podre = c.energia < Tr.TREINO.energia + 10;
   return (
     <>
       <div className="semana-topo"><h2>Treinos</h2><SeloOverall c={c} /></div>
-      <Barra rotulo="Energia" v={c.energia} />
+      <Barra rotulo="Energia para o próximo jogo" v={hoje} baixo={V.VIDA.bancoEnergia} />
+      {!c.desfalque && (hoje < min || depois < min) && <p className="previsao banco">{hoje < min ? `Abaixo de ${min}% você começa no banco. Recupere a perna na sua semana.` : podre ? `O corpo não aguenta outro treino nesta semana.` : `Cuidado: mais um treino leva você a ${Math.round(depois)}%, e abaixo de ${min}% é banco.`}</p>}
       <p className="recado">Três tentativas. Quanto mais acertar, mais o atributo enche. {preco ? `O próximo treino custa ${dinheiro(preco)}.` : 'O primeiro da semana é de graça.'}</p>
       <ul className="atributos treinos">{K.ATRIBUTOS.map((k) => { const t = Tr.travaTreino(c, k); return (
         <li key={k}><div><b>{NOME_ATRIBUTO[k]}</b><small>{TREINO_DE[k]}</small><i><s style={{ width: `${(c.progresso[k] / Tr.barraDe(c.ficha[k])) * 100}%` }} /></i></div>

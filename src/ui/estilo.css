@@ -612,3 +612,7 @@ button.anel { background: none; border-radius: 50%; } .como-link { justify-self:
 .performance p { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; } .performance em { font-style: normal; font-size: 15px; padding: 0 7px; border-radius: 4px; background: #33466b; } .performance em.mais { background: var(--mar-escuro); }
 .performance button { min-height: 48px; min-width: 80px; max-width: 96px; padding: 4px 8px; border-radius: 8px; background: var(--sol); color: var(--tinta); font-weight: 800; font-size: 17px; line-height: 1.05; }
 .destaques { display: grid; gap: 3px; } .destaques li { display: flex; align-items: baseline; gap: 9px; font-size: 18px; } .destaques b { min-width: 24px; } .destaques small { margin-left: auto; font-size: 15px; opacity: .8; }
+
+/* Sem energia para ser titular */
+.sem-perna .barra { width: 100%; text-align: left; } .sem-perna .barra i { background: #d9cfb4; } .sem-perna p { margin: 0; font-size: 17px; line-height: 1.25; }
+.sem-perna .remedios { width: 100%; } .sem-perna .remedios button { color: var(--tinta); }

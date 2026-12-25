@@ -23,6 +23,7 @@ import * as V from '../core/vida';
 import { avisos } from '../core/avisos';
 import { FATIA, artilharia, concorre, melhores, naLiga, valorPremio, type Lider, type TipoPremio } from '../core/premios';
 import { MARCAS } from '../data/vida';
+import { SemPerna } from './SemPerna';
 import { Atividade, Bens, Estrelas, MOTIVO, NovasConquistas, Semana, Trofeus, Treinos, Aviso } from './Atleta';
 import { Barra, Conta, Cresce, Falta, Folego } from './Barras';
 import { CartaoPasso, Historico, Jornada, Perfil } from './Jornada';
@@ -140,7 +141,7 @@ function Inicio() {
       <section className="heroi">
         <Camisa clube={c.clube} nome={c.nome} numero={c.dez ? 10 : C.NUMERO_NOVATO} capitao={c.capitao} />
         <div><h2>{c.desfalque ? (c.desfalque.motivo === 'lesao' ? 'Machucado' : 'Afastado') : c.capitao ? 'Capitão e camisa 10' : c.dez ? 'Camisa 10 do time' : c.reserva ? 'Reserva' : 'Titular'}<SeloOverall c={c} /></h2>
-          <Barra v={c.energia} rotulo="Energia" /><Barra v={c.moral} rotulo="Técnico" /><Barra v={c.elenco} rotulo="Elenco" /><Barra v={c.torcida} rotulo="Torcida" /></div>
+          <Barra v={K.energiaHoje(c)} baixo={V.VIDA.bancoEnergia} rotulo="Energia" /><Barra v={c.moral} rotulo="Técnico" /><Barra v={c.elenco} rotulo="Elenco" /><Barra v={c.torcida} rotulo="Torcida" /></div>
       </section>
       <button className="botao-semana" onClick={() => C.irAba('semana')}><Icone nome="agenda" /><span><b>Sua semana</b>{livres === 0 ? 'Tudo feito' : livres === 1 ? '1 espaço livre' : `${livres} espaços livres`}</span><i className="espacos" aria-hidden="true">{Array.from({ length: V.VIDA.espacos }, (_, i) => <i key={i} className={i < V.VIDA.espacos - livres ? 'usado' : ''} />)}</i></button>
       <CartaoPasso />
@@ -172,7 +173,7 @@ function regraDoJogo(c: K.Carreira): string {
 }
 const paisDoClube = (id: string) => estrangeiro(id)?.pais ?? 'Brasil';
 function Proximo() {
-  const c = useMinha()!, j = K.proximoJogo(c), eu = K.meuClube(c), e = V.energiaNoJogo(c, j.mandante), banco = V.banco(c, j.mandante), tira = V.viagem(c, j.mandante);
+  const c = useMinha()!, j = K.proximoJogo(c), eu = K.meuClube(c), e = V.energiaNoJogo(c, j.mandante), banco = V.banco(c, j.mandante), tira = V.viagem(c, j.mandante), [semPerna, setSemPerna] = useState(false);
   const extra = [...(V.livres(c) && c.energia < 100 ? ['descanso'] : []), ...(tira ? ['viagem'] : [])];
   const ids = j.mandante ? [c.clube, j.rival.id] : [j.rival.id, c.clube];
   const d = j.rival.forca - eu.forca, n = d < -8 ? 0 : d < -3 ? 1 : d <= 3 ? 2 : d <= 8 ? 3 : 4;
@@ -189,7 +190,8 @@ function Proximo() {
       <div className="dificuldade"><span>Dificuldade</span><i aria-hidden="true">{NIVEL_JOGO.map((x, i) => <u key={x} className={i <= n ? 'on' : ''} />)}</i><b>{NIVEL_JOGO[n]}</b></div>
       <Barra v={e} baixo={V.VIDA.bancoEnergia} rotulo={`Sua energia no jogo${extra.length ? `, com ${extra.join(' e ')}` : ''}`} />
       <EfeitosAtivos c={c} />
-      <button className="principal preso" onClick={C.jogar}>{c.desfalque ? 'Ver o jogo' : 'Jogar'}</button>
+      <button className="principal preso" onClick={() => (banco === 'cansaco' && !c.desfalque ? setSemPerna(true) : C.jogar())}>{c.desfalque ? 'Ver o jogo' : 'Jogar'}</button>
+      {semPerna && <SemPerna c={c} fechar={() => setSemPerna(false)} />}
     </section>
   );
 }
