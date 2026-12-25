@@ -93,7 +93,7 @@ export interface Resultado {
 }
 
 /** O que conta para a partida em um lance, na ordem em que aconteceu. */
-export type NomeDrible = 'corte' | 'pedalada' | 'caneta' | 'elastico' | 'roleta' | 'chapeu';
+export type NomeDrible = 'corte' | 'pedalada' | 'caneta' | 'carretilha' | 'elastico' | 'carretilha2' | 'roleta' | 'chapeu';
 export type Etapa =
   | { tipo: 'chute'; gol: boolean; destaques: Destaque[]; quase: boolean }
   | { tipo: 'passe'; ok: boolean; impedido?: boolean }

@@ -106,7 +106,7 @@ function Jogo() {
       {mirando && sit && (
         <div className="contexto">
           {modo !== 'primeiro' && modo !== 'tutorial' && <strong>{modo === 'situacao' ? pratica(P.usePratica.getState().id).nome : fila ? `Marcador ${fila.vez + 1} de ${fila.total}` : cenario(sit).nome}</strong>}
-          <span>{modo === 'primeiro' ? 'Põe o dedo na bola e arrasta até o gol' : modo === 'tutorial' ? TUTORIAL[P.usePratica.getState().passo]!.texto : sit.capitao && sit.companheiros ? 'Capitão: toque em um companheiro para ele correr, depois passe' : palco?.podeBater ? 'Espere o bote e puxe, ou bata daqui' : sit.escanteio ? 'Mire em quem ataca a área. Aqui não há impedimento' : sit.meio ? cenario(sit).como : CENARIOS[L.obterPalco()?.tipoAtual ?? sit.tipo].como}</span>
+          <span>{modo === 'situacao' && sit.tipo === 'drible' && pratica(P.usePratica.getState().id).como ? pratica(P.usePratica.getState().id).como : modo === 'primeiro' ? 'Põe o dedo na bola e arrasta até o gol' : modo === 'tutorial' ? TUTORIAL[P.usePratica.getState().passo]!.texto : sit.capitao && sit.companheiros ? 'Capitão: toque em um companheiro para ele correr, depois passe' : palco?.podeBater ? 'Espere o bote e puxe, ou bata daqui' : sit.escanteio ? 'Mire em quem ataca a área. Aqui não há impedimento' : sit.meio ? cenario(sit).como : CENARIOS[L.obterPalco()?.tipoAtual ?? sit.tipo].como}</span>
           <Vento s={sit} />
         </div>
       )}

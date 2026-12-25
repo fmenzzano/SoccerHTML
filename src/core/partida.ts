@@ -18,7 +18,7 @@ export interface Linha { min: number; quem: 'nos' | 'eles' | 'neutro' | 'eu'; te
 export type TipoLinha = 'inicio' | 'ritmo' | 'posse' | 'ataque' | 'perigo' | 'defesa' | 'golDeles' | 'golNosso' | 'intervalo' | 'fim' | 'chance' | 'meuGol' | 'minhaAssist' | 'errei' | 'bomPasse' | 'bomDrible' | 'fila' | 'quase'
   | 'penaltis' | 'penNosso' | 'penNossoNao' | 'penDeles' | 'penDelesNao' | 'penMinha' | 'penMeu' | 'penMeuNao'
   | 'banco' | 'entrou' | 'golSobra' | 'contra' | 'golContra' | 'grito' | 'impedido' | 'embalo' | 'golEmbalo' | 'passeMeio' | 'dribleMeio' | 'erreiMeio'
-  | 'cerco' | 'abalo' | 'pedalada' | 'caneta' | 'elastico' | 'roleta' | 'chapeu' | 'lesao' | 'suspenso';
+  | 'cerco' | 'abalo' | 'pedalada' | 'caneta' | 'carretilha' | 'carretilha2' | 'elastico' | 'roleta' | 'chapeu' | 'lesao' | 'suspenso';
 
 export interface Numeros { gols: number; assist: number; chutes: number; /** Chutes que o goleiro ou a trave salvaram. */ quase: number; passes: number; passesCertos: number; dribles: number; driblesCertos: number; /** Gols de falta e de pênalti. */ faltas: number; penaltis: number; /** Gols feitos que você perdeu. */ feitos?: number; /** Erros em bola difícil: lançamento, falta e impedimento. */ dificeis?: number }
 

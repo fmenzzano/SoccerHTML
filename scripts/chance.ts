@@ -20,7 +20,7 @@ export function jogarChance(s: Situacao, a: Atributos, robo: Robo, rng: Rng): Et
     marca('drible', ok);
     if (!ok) return [{ tipo: 'drible', ok }];
     // Na fila, conta o que a bola andou até o bote: são vários, e a distância do chute muda.
-    const q = s.fila ? { ...s, bola: { ...s.bola, z: s.bola.z + s.bola.vz * (s.bote!.quando + reacao) } } : s, lado = rng.sinal(), d = rng.next() < 0.5 ? 'corte' : sabe(a, 'chapeu') ? 'chapeu' : sabe(a, 'caneta') ? 'caneta' : 'corte';
+    const q = s.fila ? { ...s, bola: { ...s.bola, z: s.bola.z + s.bola.vz * (s.bote!.quando + reacao) } } : s, lado = rng.sinal(), d = rng.next() < 0.5 ? 'corte' : sabe(a, 'chapeu') ? 'chapeu' : sabe(a, 'carretilha2') ? 'carretilha2' : sabe(a, 'carretilha') ? 'carretilha' : sabe(a, 'caneta') ? 'caneta' : 'corte';
     if (temMais(q, lado, d)) return [{ tipo: 'drible', ok }, ...jogarChance(proximoMarcador(q, lado, d), a, robo, rng)];
     if (s.meio) return [{ tipo: 'drible', ok }];
     return [{ tipo: 'drible', ok }, ...jogarChance(depoisDoDrible(q, lado, d), a, robo, rng)];

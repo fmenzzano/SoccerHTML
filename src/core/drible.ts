@@ -62,12 +62,14 @@ export function criarDribleMeio(seed: number, nivel: number): Situacao {
 /** Repertório: cada drible aparece quando o atributo Drible chega no nível. */
 export interface Drible { nome: string; nivel: number; gesto: string; efeito: string; /** Segundos da finta. */ tempo: number; /** Onde a bola termina, contado do começo: para o lado e para a frente. */ sai: number; anda: number; /** Vai por dentro do marcador, no lado do bote. */ porDentro?: boolean }
 export const DRIBLES: Record<NomeDrible, Drible> = {
-  corte: { nome: 'Corte', nivel: 0, gesto: 'Depois do bote, arraste para o lado livre', efeito: 'O básico que funciona', tempo: 0.6, sai: 1.7, anda: 4.2 },
-  pedalada: { nome: 'Pedalada', nivel: 60, gesto: 'Antes do bote, arraste para onde quer sair', efeito: 'Quase sempre ele cai para o outro lado', tempo: 0.7, sai: 1.7, anda: 4.2 },
-  caneta: { nome: 'Caneta', nivel: 68, gesto: 'Depois do bote, arraste curto para cima', efeito: 'Entre as pernas: sai mais perto do gol', tempo: 0.7, sai: 1.25, anda: 5.6, porDentro: true },
-  elastico: { nome: 'Elástico', nivel: 76, gesto: 'Arraste para o mesmo lado do bote', efeito: 'A bola vai e volta: o lado errado vira drible', tempo: 0.75, sai: 1.8, anda: 4.6 },
-  roleta: { nome: 'Roleta', nivel: 84, gesto: 'Depois do bote, arraste para baixo', efeito: 'Gira em cima da bola e protege do marcador', tempo: 0.9, sai: 1.9, anda: 5 },
-  chapeu: { nome: 'Chapéu', nivel: 92, gesto: 'Depois do bote, arraste longo para cima', efeito: 'Por cima dele: sai na cara do gol', tempo: 1, sai: 1.25, anda: 6.4, porDentro: true },
+  corte: { nome: 'Corte', nivel: 0, gesto: 'Depois do bote, arraste para o lado livre', efeito: 'O básico que funciona', tempo: 0.74, sai: 1.7, anda: 4.2 },
+  pedalada: { nome: 'Pedalada', nivel: 60, gesto: 'Antes do bote, arraste para onde quer sair', efeito: 'Quase sempre ele cai para o outro lado', tempo: 0.74, sai: 1.7, anda: 4.2 },
+  caneta: { nome: 'Caneta', nivel: 68, gesto: 'Depois do bote, arraste curto para cima', efeito: 'Entre as pernas: sai mais perto do gol', tempo: 0.85, sai: 1.25, anda: 5.6, porDentro: true },
+  carretilha: { nome: 'Carretilha', nivel: 75, gesto: 'Depois do bote, toque duas vezes na tela', efeito: 'Rola a bola na perna e joga por cima dos dois', tempo: 1.4, sai: 1.25, anda: 5.8, porDentro: true },
+  elastico: { nome: 'Elástico', nivel: 76, gesto: 'Arraste para o mesmo lado do bote', efeito: 'A bola vai e volta: o lado errado vira drible', tempo: 0.95, sai: 1.8, anda: 4.6 },
+  carretilha2: { nome: 'Carretilha do Neymar', nivel: 80, gesto: 'Depois do bote, toque duas vezes na tela', efeito: 'Prende a bola nos dois pés e puxa de uma vez', tempo: 1.4, sai: 1.25, anda: 6.1, porDentro: true },
+  roleta: { nome: 'Roleta', nivel: 84, gesto: 'Depois do bote, arraste para baixo', efeito: 'Gira em cima da bola e protege do marcador', tempo: 1.1, sai: 1.9, anda: 5 },
+  chapeu: { nome: 'Chapéu', nivel: 92, gesto: 'Depois do bote, arraste longo para cima', efeito: 'Por cima dele: sai na cara do gol', tempo: 1.2, sai: 1.25, anda: 6.4, porDentro: true },
 };
 export const NOMES_DRIBLE = Object.keys(DRIBLES) as NomeDrible[];
 /** Drible é técnica: cansaço encurta a reação, mas não faz esquecer o que você sabe. */
@@ -78,6 +80,8 @@ export const melhorDrible = (nivel: number): NomeDrible => NOMES_DRIBLE.filter((
 export const ladoDaSaida = (d: NomeDrible, bote: 1 | -1): 1 | -1 => (DRIBLES[d].porDentro ? bote : bote === 1 ? -1 : 1);
 /** O marcador fica 1,5 m à frente e 1,25 m para o lado do bote. */
 const NO_MARCADOR = 1.5;
+/** Fração da carretilha gasta com a bola ainda no pé, antes de ela subir. */
+export const PREPARO = { carretilha: 0.4, carretilha2: 0.32 } as const;
 const liso = (k: number) => k * k * (3 - 2 * k);
 /** Caminho da bola na finta, `k` de 0 a 1: para o lado, para a frente e altura. */
 export function bolaNaFinta(d: NomeDrible, k: number, lado: 1 | -1): { x: number; z: number; y: number } {
@@ -85,6 +89,13 @@ export function bolaNaFinta(d: NomeDrible, k: number, lado: 1 | -1): { x: number
   const q = DRIBLES[d], fim = q.sai * lado, anda = q.anda - 0.8, sai = 1 - (1 - k) * (1 - k);
   if (d === 'elastico') { const vai = Math.sin((Math.min(1, k / 0.3) * Math.PI) / 2), volta = liso(Math.max(0, (k - 0.3) / 0.7)); return { x: -lado * 0.7 * vai * (1 - volta) + fim * volta, z: anda * k * k * (1.6 - 0.6 * k), y: 0 }; }
   if (d === 'roleta') { const solta = liso(Math.max(0, (k - 0.3) / 0.7)); return { x: fim * solta, z: anda * (0.3 * k + 0.7 * solta), y: 0 }; }
+  if (d === 'carretilha' || d === 'carretilha2') {
+    // Rola devagar, sobe por trás do corpo e cai do outro lado do marcador.
+    const p = PREPARO[d], rola = 0.45, na = d === 'carretilha' ? 0.3 : 0, m = Math.min(1, k / p), y0 = na * liso(Math.max(0, (m - 0.5) / 0.5));
+    if (k <= p) return { x: 0, z: rola * m, y: y0 };
+    const u = (k - p) / (1 - p), z = rola + (anda - rola) * u ** 1.3;
+    return { x: fim * liso(Math.min(1, (z - rola) / (NO_MARCADOR - rola))), z, y: na * (1 - u) + Math.sin(Math.PI * Math.min(1, u / 0.93)) * (d === 'carretilha' ? 2.6 : 3) };
+  }
   if (q.porDentro) { const z = d === 'caneta' ? anda * sai : anda * k; return { x: fim * Math.min(1, z / NO_MARCADOR), z, y: d === 'chapeu' ? Math.sin(Math.PI * Math.min(1, k / 0.9)) * 2.6 : 0 }; }
   return { x: fim * sai, z: anda * k, y: 0 };
 }
@@ -97,7 +108,7 @@ export function janelaDrible(a: Atributos, nivel: number): number {
 /** Tempo de reação contra o marcador da vez: na fila, cada um dá menos espaço que o anterior. */
 export const janelaDaVez = (a: Atributos, s: Situacao) => janelaDrible(a, s.goleiro.nivel) * (1 - T.drible.filaAperta * (s.fila?.vez ?? 0));
 
-export type Puxada = 1 | -1 | 'curto' | 'longo' | 'baixo';
+export type Puxada = 1 | -1 | 'curto' | 'longo' | 'baixo' | 'duplo';
 /** Lê o arraste do drible. Vale o movimento recente: descansar o dedo antes não estraga o gesto. `null`: ainda não dá para saber. */
 export function lerPuxada(pts: readonly Ponto[], altura: number, soltou: boolean, temChapeu: boolean): Puxada | null {
   const u = pts[pts.length - 1];
@@ -120,7 +131,7 @@ export function chanceDeCompra(a: Atributos, nivel: number): number {
 export interface Finta { ok: boolean; qual: NomeDrible; /** Para onde você sai. */ sai: 1 | -1; /** Para onde o marcador vai. */ bote: 1 | -1; causa: string }
 /** Toda puxada vira um movimento: ou passa, ou perde a bola. `noBote`: o marcador já se jogou. Drible que você não sabe vira corte. */
 export function decidirFinta(s: Situacao, a: Atributos, q: Puxada, noBote: boolean): Finta {
-  const b = s.bote!.lado, livre = b === 1 ? -1 : 1, d: NomeDrible | null = q === 'curto' ? 'caneta' : q === 'longo' ? 'chapeu' : q === 'baixo' ? 'roleta' : null, certo = { ok: true, bote: b, causa: '' };
+  const b = s.bote!.lado, livre = b === 1 ? -1 : 1, d: NomeDrible | null = q === 'curto' ? 'caneta' : q === 'longo' ? 'chapeu' : q === 'baixo' ? 'roleta' : q === 'duplo' ? (sabe(a, 'carretilha2') ? 'carretilha2' : 'carretilha') : null, certo = { ok: true, bote: b, causa: '' };
   if (noBote) {
     if (d) return sabe(a, d) ? { ...certo, qual: d, sai: ladoDaSaida(d, b) } : { ...certo, qual: 'corte', sai: livre };
     if (q === livre) return { ...certo, qual: 'corte', sai: livre };

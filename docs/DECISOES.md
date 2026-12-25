@@ -248,3 +248,9 @@
 
 ## Publicação
 - **Os testes de navegador rodam em seis partes ao mesmo tempo no GitHub**, três por tela. São os mesmos testes, em menos minutos.
+
+## Carretilha e ritmo dos dribles
+- **Fintas mais lentas**, a pedido do autor: a pedalada mostra os dois pés passando por cima da bola (0,66 s, antes 0,26 s) e as outras ganharam de 17% a 27% de tempo. O tempo para reagir ao bote não mudou.
+- **Na pedalada o marcador só cai no segundo pé**, para dar tempo de ver que ele foi enganado.
+- **Carretilha com Drible 75 e a do Neymar com 80, no mesmo gesto: dois toques na tela.** O nível escolhe a versão. Um toque só não gasta o lance.
+- **As duas podem ser experimentadas na aba Lances em qualquer nível**, com o drible emprestado.

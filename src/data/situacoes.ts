@@ -6,7 +6,7 @@ import { Rng, derivar } from '../core/rng';
 import type { Situacao } from '../core/tipos';
 
 export type Grupo = 'Finalização' | 'Bola parada' | 'Criação';
-export interface Pratica { id: string; nome: string; grupo: Grupo; texto: string; /** Ideia nova, ainda fora das partidas. */ ideia?: boolean; criar(seed: number, nivel: number): Situacao }
+export interface Pratica { id: string; nome: string; grupo: Grupo; texto: string; /** Ideia nova, ainda fora das partidas. */ ideia?: boolean; /** Drible emprestado, para experimentar o que ainda não sabe, e a instrução na tela. */ drible?: number; como?: string; criar(seed: number, nivel: number): Situacao }
 
 const base = (nivel: number) => ({ vento: 0, defensores: [], goleiro: { nivel, x: 0, z: 0.7 } });
 
@@ -39,6 +39,8 @@ export const PRATICAS: Pratica[] = [
   { id: 'drible', nome: 'Drible', grupo: 'Criação', texto: 'Espere o bote e puxe para o lado da seta, ou use um drible do seu nível. Depois, chute.', criar: criarDrible },
   { id: 'passeMeio', nome: 'Passe no meio-campo', grupo: 'Criação', texto: 'Ache quem está livre. O passe certo leva o time ao ataque.', criar: (s, n) => criarPasseMeio(s, n, n) },
   { id: 'fila', nome: 'Fila de marcadores', grupo: 'Criação', texto: 'Dois ou três no caminho. Passe por todos, ou toque em Chutar depois do primeiro.', criar: (s, n) => criarFila(s, n, 2 + (s % 2)) },
+  { id: 'carretilha', nome: 'Carretilha', grupo: 'Criação', texto: 'Depois do bote, toque duas vezes na tela. Na carreira, abre com Drible 75.', drible: 75, como: 'Espere o bote e toque duas vezes na tela', criar: criarDrible },
+  { id: 'carretilha2', nome: 'Carretilha do Neymar', grupo: 'Criação', texto: 'Os mesmos dois toques, com as duas pernas de uma vez. Na carreira, abre com Drible 80.', drible: 80, como: 'Espere o bote e toque duas vezes na tela', criar: criarDrible },
   { id: 'dribleMeio', nome: 'Drible no meio-campo', grupo: 'Criação', texto: 'Espere o bote e puxe para o lado da seta. O time sobe com você.', criar: criarDribleMeio },
   { id: 'capitao', nome: 'Capitão: mandar correr', grupo: 'Criação', texto: 'Toque em um companheiro para ele arrancar. Depois passe à frente dele. Na carreira, só com a faixa.', criar: (s, n) => ({ ...criarPasse('lancamento', s, n, n), capitao: true }) },
   { id: 'tabela', nome: 'Tabela', grupo: 'Criação', texto: 'Toque para o companheiro. Ele devolve na frente e você chuta.', ideia: true, criar: (s, n) => ({ ...criarPasse('passe', s, n, n), tabela: true }) },
