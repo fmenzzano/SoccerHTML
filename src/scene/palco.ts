@@ -8,19 +8,22 @@ import { lerGesto, type Gesto, type Ponto } from '../core/gesto';
 import { MAX_QUADROS, PASSO_QUADRO, avaliarContato, bolaEm, defensorEm, lancar, novaGravacao, simular } from '../core/lance';
 import { Rng } from '../core/rng';
 import { companheiroEm, impedido, lancarPasse, linhaImpedimento, mandarCorrer, simularPasse } from '../core/passe';
-import { DRIBLES, baterDaFila, bolaNaFinta, decidirFinta, depoisDoDrible, janelaDaVez, lerPuxada, proximoMarcador, sabe, temMais, type Finta, type NomeDrible, type Puxada } from '../core/drible';
+import { DRIBLES, baterDaFila, bolaNaFinta, decidirFinta, depoisDoDrible, janelaDaVez, lerPuxada, PREPARO, proximoMarcador, sabe, temMais, type Finta, type NomeDrible, type Puxada } from '../core/drible';
 import type { Atributos, Comando, Evento, Resultado, Situacao } from '../core/tipos';
 import { som, vibrar } from '../audio/som';
 import { PELES, CORES_CABELO, type Aparencia } from '../data/aparencia';
 import { Elenco, novaPose, poseChute, poseComemora, poseCorrida, poseGoleiro, poseLamento, poseMarcador, poseParado, misturar, type Visual } from './bonecos';
 import { ElencoNovo, type Pacote } from './atleta';
+import { corpoNaCarretilha, eCarretilha } from './carretilha';
 import { Anel, Confete, Setas, Previa, Rastro, criarBola } from './efeitos';
 import { enquadrar, enquadrarPasse, type Quadro } from './enquadrar';
 import { Estadio, type Clima } from './estadio';
 import { Festa, GENTE, type CenaFesta, type Titulo } from './festa';
 
 /** Segundos da pedalada antes da saída, e do bote do marcador até o chão. */
-const PEDALADA = 0.26, BOTE = 0.26;
+const PEDALADA = 0.66, BOTE = 0.3;
+/** Segundos e pixels entre os dois toques da carretilha. */
+const DUPLO = { t: 0.36, px: 90 };
 
 export type Fase = 'vazio' | 'entrada' | 'mira' | 'finta' | 'golpe' | 'voo' | 'festa' | 'replay' | 'fim';
 
@@ -102,6 +105,7 @@ export class Palco {
   /** Segundos desde o começo do bote, no relógio da cena. */
   private tBote = 0;
   private ultimoMove = -9;
+  private toqueAntes: Ponto | null = null;
   /** Para que lado caiu cada marcador da fila. */
   private caidos: (1 | -1)[] = [1, 1, 1];
   private setas = new Setas();
@@ -404,7 +408,7 @@ export class Palco {
     if (this.sit!.tipo === 'drible') {
       this.dedo = null;
       this.pontos.push(this.local(e));
-      if (!this.finta && !this.lerDedo(true)) this.escuta.dica('Arraste para o lado');
+      if (!this.finta && !this.lerDedo(true)) this.tocou(this.pontos[this.pontos.length - 1]!);
       return;
     }
     const f = this.local(e), u = this.pontos[this.pontos.length - 1];
@@ -469,7 +473,8 @@ export class Palco {
     this.escuta.driblou(f.ok, f.qual);
     vibrar(f.ok ? 18 : 10); som.quique(0.8);
     if (f.ok) { this.estadio.animo = f.qual === 'corte' ? 0.6 : 0.85; if (f.qual !== 'corte') this.escuta.dica(`${DRIBLES[f.qual].nome}!`); }
-    if (f.qual === 'pedalada') this.pedal = 0; else this.mudar('finta');
+    // Na pedalada ele só cai quando o segundo pé passa por cima da bola.
+    if (f.qual === 'pedalada') { this.pedal = 0; if (this.tBote < 0.05) this.tBote = 0.26 - PEDALADA; } else this.mudar('finta');
   }
   /** Quantos já ficaram para trás, na fila de marcadores. */
   get fila(): Situacao['fila'] | null { return this.sit?.fila ?? null; }
@@ -512,6 +517,14 @@ export class Palco {
     const q = lerPuxada(this.pontos, this.canvas.clientHeight, soltou, sabe(this.atr, 'chapeu'));
     if (q !== null) this.puxar(q);
     return q !== null;
+  }
+  /** Toque sem arrastar. Dois seguidos são a carretilha. */
+  private tocou(p: Ponto): void {
+    const a = this.toqueAntes, sei = sabe(this.atr, 'carretilha'), duplo = a !== null && p.t - a.t < DUPLO.t && Math.hypot(p.x - a.x, p.y - a.y) < DUPLO.px;
+    this.toqueAntes = duplo ? null : p;
+    if (duplo && sei) this.puxar('duplo');
+    else if (duplo) this.escuta.dica(`Carretilha: precisa de Drible ${DRIBLES.carretilha.nivel}`);
+    else if (!sei) this.escuta.dica('Arraste para o lado');
   }
   /** Só a saída é da finta: a pedalada já aconteceu antes. */
   private get duraFinta(): number { return this.qual === 'pedalada' ? DRIBLES.corte.tempo : DRIBLES[this.qual].tempo; }
@@ -842,7 +855,7 @@ export class Palco {
         if (f === 'finta' && dt > 0) { const dx = q.x - b.x, dz = q.z - b.z, a = Math.hypot(dx, dz); if (a > 1e-4 && a < 1) this.bola.rotateOnWorldAxis(V.set(dz / a, 0, -dx / a), a / RAIO_BOLA); }
       }
       // Condução: um toque por passada, a bola foge e o pé alcança.
-      const toque = nv && s.tipo === 'drible' ? Math.sin(nv.passada(0) * Math.PI) * 0.34 * (arranca ? foge : f === 'finta' ? 1 - fk : 1) : 0;
+      const toque = nv && s.tipo === 'drible' ? Math.sin(nv.passada(0) * Math.PI) * 0.34 * (arranca ? foge : f !== 'finta' ? 1 : eCarretilha(this.qual) ? Math.max(0, 1 - fk * 8) : 1 - fk) : 0;
       // Perdeu no drible: o marcador toca nela e a bola espirra para longe do pé.
       const espirra = s.tipo === 'drible' && this.res?.desfecho === 'desarme' ? 1 - Math.exp(-this.tFase * 2.4) : 0;
       b.set(q.x + espirra * 2.6 * (s.bote?.lado ?? 0), RAIO_BOLA + alto, q.z - toque + espirra * 1.6);
@@ -859,10 +872,12 @@ export class Palco {
 
     // Atleta
     const c = f === 'entrada' || f === 'mira' ? t : this.res ? this.res.comando.tempoJogo : t;
-    const o = finta ? { x: b.x, z: b.z + (nv && f === 'finta' ? Math.sin(nv.passada(0) * Math.PI) * 0.34 * (arranca ? foge : 1 - fk) : 0) } : bolaEm(s, c);
+    const o = finta ? { x: b.x, z: b.z + (nv && f === 'finta' ? Math.sin(nv.passada(0) * Math.PI) * 0.34 * (arranca ? foge : eCarretilha(this.qual) ? Math.max(0, 1 - fk * 8) : 1 - fk) : 0) } : bolaEm(s, c);
     const giro = Math.atan2(o.x, o.z);
     const gol = this.res?.gol;
+    const salta = f === 'finta' && !arranca && eCarretilha(this.qual) ? corpoNaCarretilha(this.qual, fk, this.fugiu, pe) : null;
     if (finta && f === 'fim') poseParado(p, o.x - pe * 0.42, o.z + 0.75, giro, this.relogio);
+    else if (salta) { const v = bolaNaFinta(this.qual, fk, this.fugiu); poseCorrida(p, o.x - v.x + salta.x, o.z + v.z - salta.z, giro, this.relogio * 11, 0.9); }
     else if (finta || (antes && s.tipo === 'drible')) {
       // No atleta novo a bola sai primeiro e o corpo vem atrás dela, pelo outro lado: ela nunca some.
       const vem = nv && f === 'finta' ? Math.sin(fk * Math.PI) : 0, lado = (pe * 0.42 + this.fugiu * 0.25 * fk) * (1 - vem) + this.fugiu * 0.8 * vem;
@@ -901,7 +916,8 @@ export class Palco {
     if (nv && p.gesto) {
       const g = p.gesto;
       if (g.tipo === 'chute') g.t = f === 'golpe' ? -PASSADA_GRAVADA * (1 - Math.min(1, this.tFase / T.tempo.atrasoChute) ** 1.2) : s.companheiros ? 0.24 * (1 - Math.exp(-(f === 'voo' ? this.tFase : this.tVoo) * 7)) : (f === 'voo' ? this.tFase : this.tVoo) * SEGUE_CHUTE;
-      else if (f === 'mira' && this.pedal >= 0 && this.pedal < PEDALADA) g.pedala = { k: this.pedal / PEDALADA, lado: this.fugiu === 1 ? -1 : 1, bola: b };
+      else if (f === 'mira' && this.pedal >= 0 && this.pedal < PEDALADA) { const k = this.pedal / PEDALADA; g.pedala = { k, lado: this.fugiu === 1 ? -1 : 1, bola: b }; g.inclina = this.fugiu * 0.15 * (k < 0.45 ? Math.sin((k / 0.45) * Math.PI) : -Math.sin(((k - 0.45) / 0.55) * Math.PI)); }
+      else if (salta && eCarretilha(this.qual)) { g.dobra = salta.dobra; g.y = salta.salto; g.olha = b; g.carretilha = { k: fk, p: PREPARO[this.qual], dupla: this.qual === 'carretilha2', pe, bola: b }; }
       else if (f === 'finta' && !arranca && this.qual === 'elastico') { const vai = fk < 0.3 ? Math.sin((fk / 0.3) * Math.PI * 0.5) : 1 - Math.min(1, (fk - 0.3) / 0.2) * 2; g.inclina = -this.fugiu * 0.3 * vai * (1 - fk * 0.7); g.toca = { bola: b, k: Math.max(0, 1 - fk * 1.6) }; }
       else if (f === 'finta' && !arranca && this.qual === 'roleta') { g.inclina = this.fugiu * 0.12 * Math.sin(fk * Math.PI); g.toca = { bola: b, k: Math.sin(Math.min(1, fk / 0.7) * Math.PI) }; }
       else if (f === 'finta' && !arranca && this.qual === 'chapeu' && fk < 0.16) { g.tipo = 'chute'; g.t = -0.06 + fk * 1.1; g.canhoto = canhoto; }
@@ -963,7 +979,7 @@ export class Palco {
       if (voando) { x = q6[16 + i * 3]!; z = q6[18 + i * 3]!; }
       else if (i < nc) { const q = companheiroEm(s.companheiros![i]!, t); x = q.x; z = q.z; }
       else if (s.tipo === 'drible') {
-        const q = bolaEm(s, this.tempoJogo), k = this.boteEm < 0 ? 0 : Math.min(1, this.tBote / BOTE), r = this.rastroPes[i]!;
+        const q = bolaEm(s, this.tempoJogo), k = this.boteEm < 0 ? 0 : Math.max(0, Math.min(1, this.tBote / BOTE)), r = this.rastroPes[i]!;
         const l = k * k * (3 - 2 * k), vez = s.fila?.vez ?? 0;
         if (i !== vez) {
           // Quem já caiu fica no chão; quem espera recua se a bola chega perto.
@@ -980,7 +996,7 @@ export class Palco {
       const quer = r.v > 1.2 && s.tipo !== 'drible' ? Math.atan2(-dx, -dz) : Math.atan2(x - o.x, z - o.z);
       const dif = Math.atan2(Math.sin(quer - r.giro), Math.cos(quer - r.giro));
       r.giro += dif * Math.min(1, dt * 12);
-      if (this.modelo && s.tipo === 'drible') { const vez = s.fila?.vez ?? 0, k = i < vez ? 1 : i > vez || this.boteEm < 0 ? 0 : Math.min(1, this.tBote / BOTE); poseMarcador(this.pose, x, z, r.giro, this.relogio, k, i < vez ? this.caidos[i]! : s.bote!.lado); }
+      if (this.modelo && s.tipo === 'drible') { const vez = s.fila?.vez ?? 0, k = i < vez ? 1 : i > vez || this.boteEm < 0 ? 0 : Math.max(0, Math.min(1, this.tBote / BOTE)); poseMarcador(this.pose, x, z, r.giro, this.relogio, k, i < vez ? this.caidos[i]! : s.bote!.lado); }
       else if (r.v > 0.5) poseCorrida(this.pose, x, z, r.giro, r.fase, Math.min(1, 0.35 + r.v / 9)); else poseParado(this.pose, x, z, r.giro, this.relogio + i);
       if (this.pose.gesto) this.pose.gesto.olha = this.bola.position;
       this.elenco.desenhar(2 + i, this.pose, i < nc);

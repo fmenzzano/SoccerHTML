@@ -23,6 +23,8 @@ const LINHAS: Record<TipoLinha, string[]> = {
   dribleMeio: ['{eu} deixa um no chão no meio-campo e arranca!', 'Drible curto de {eu}, e o campo se abre!'],
   pedalada: ['{eu} pedala, o marcador cai na conversa e fica para trás!', 'Pedalada de {eu}! A torcida já se levanta.'],
   caneta: ['CANETA de {eu}! Passou no meio das pernas!', 'Entre as pernas! Que maldade de {eu}!'],
+  carretilha: ['CARRETILHA de {eu}! A bola passou por cima dos dois!', '{eu} rola a bola na perna e joga por cima do marcador!'],
+  carretilha2: ['{eu} prende a bola nos pés e puxa por cima! Carretilha de Neymar!', 'Que ousadia de {eu}! Carretilha com as duas pernas e o marcador só olhou!'],
   elastico: ['ELÁSTICO de {eu}! A bola foi e voltou, e o marcador só foi!', 'Que elástico de {eu}! Entortou o zagueiro!'],
   roleta: ['{eu} gira em cima da bola e sai jogando. Que roleta!', 'ROLETA de {eu}! O marcador ficou rodando.'],
   chapeu: ['CHAPÉU de {eu}! Por cima da cabeça do marcador!', 'Lençol de {eu}! O estádio inteiro grita olé!'],

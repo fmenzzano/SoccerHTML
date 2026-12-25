@@ -35,8 +35,8 @@ export const atributosDe = (quem: number): Atributos => {
 };
 const atributos = (): Atributos => atributosDe(ver().quem);
 function lance(): void {
-  const { id, nivel } = ver(), c = C.atual();
-  L.montarPara(donoSituacao, 'situacao', pratica(id).criar(L.novaSeed(), nivel), atributos(), FIG(c?.pele ?? 2, c?.aparencia));
+  const { id, nivel } = ver(), c = C.atual(), d = pratica(id).drible, emprestado = d ? { drible: d, repertorio: d } : {};
+  L.montarPara(donoSituacao, 'situacao', pratica(id).criar(L.novaSeed(), nivel), { ...atributos(), ...emprestado }, FIG(c?.pele ?? 2, c?.aparencia));
 }
 const contar = (ok: boolean) => mudar({ tentativas: ver().tentativas + 1, certos: ver().certos + (ok ? 1 : 0) });
 const donoSituacao: L.Dono = {

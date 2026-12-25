@@ -10,7 +10,7 @@ import { CENTRO_CABECA, DESCANSO, ESCALA_CABECA, ESPELHO, OSSOS, PAI, PARTES, ty
  * e movimentos captados de gente real. Aceita as mesmas chamadas do `Elenco` antigo: onde a pose
  * diz qual é o gesto, toca o movimento gravado; no resto (goleiro), dobra o corpo até os pontos da pose.
  */
-const alvoPe = new THREE.Vector3();
+const alvoPe = new THREE.Vector3(), LADO = new THREE.Vector3(1, 0, 0);
 const N = OSSOS.length;
 interface Movimento extends Clipe { d: Int16Array }
 export interface Pacote { niveis: { geo: THREE.BufferGeometry; i: Uint16Array; partes: Cabecalho['niveis'][number]['partes'] }[]; clipes: Map<string, Movimento> }
@@ -227,7 +227,7 @@ class Ator {
     else if (g.tipo === 'corte') { const q = clipe('corte'); ler(q, g.t * q.quadros, false, (g.lado ?? 1) < 0, c); c.raiz.x = 0; c.raiz.z = 0; }
     else { const q = clipe('parado'); ler(q, g.t * q.fps, true, false, c); }
     // De rotações locais para o mundo.
-    Qa.setFromAxisAngle(CIMA, g.giro); if (g.inclina) Qa.multiply(Qb.setFromAxisAngle(FRENTE, g.inclina));
+    Qa.setFromAxisAngle(CIMA, g.giro); if (g.inclina) Qa.multiply(Qb.setFromAxisAngle(FRENTE, g.inclina)); if (g.dobra) Qa.multiply(Qb.setFromAxisAngle(LADO, g.dobra));
     for (let i = 0; i < N; i++) c.rot[i]!.premultiply(PAI[i]! < 0 ? Qa : c.rot[PAI[i]!]!);
     if (g.tipo === 'comemora') this.bracosNoAlto(g);
     if (g.tipo === 'lamento') this.maosNaCabeca();
@@ -239,6 +239,7 @@ class Ator {
       for (const [o, s] of [[6, -1], [10, 1]] as const) { polo.copy(D).multiplyScalar(s).addScaledVector(F, 0.35); this.dobrar(o, Vf.set(q.x + l * s, q.y - 0.05, q.z + m * s), polo, F); c.rot[o + 2]!.copy(c.rot[o + 1]!); }
     }
     if (g.pedala) this.pedalar(g.pedala, g.giro);
+    if (g.carretilha) this.carretilhar(g.carretilha, g.giro);
     if (g.toca && g.toca.k > 0.01) { this.posicionar(); const b = g.toca.bola, d = this.pos[14]!.distanceToSquared(Vc.set(b.x, b.y, b.z)) < this.pos[17]!.distanceToSquared(Vc) ? 13 : 16; this.pisar(d, b.x, b.y + 0.17, b.z, g.toca.k, g.giro); }
   }
   /** Cada pé dá uma volta por cima da bola, de dentro para fora; o último fecha para o lado da finta. */
@@ -247,6 +248,18 @@ class Ator {
     const segundo = q.k >= 0.45, s = segundo ? q.lado : -q.lado, k = segundo ? (q.k - 0.45) / 0.55 : q.k / 0.45, a = -1.9 + k * 3.8, peso = Math.sin(Math.min(1, k) * Math.PI) ** 0.6;
     Va.set(s * Math.sin(a) * 0.3, 0, -Math.cos(a) * 0.24).applyAxisAngle(CIMA, giro);
     this.pisar(s < 0 ? 13 : 16, q.bola.x + Va.x, 0.13 + Math.sin(k * Math.PI) * 0.2, q.bola.z + Va.z, peso, giro);
+  }
+  /** Normal: um pé rola a bola na panturrilha do outro, que bate de calcanhar. Dupla: os dois pés prendem e puxam juntos. */
+  private carretilhar(q: NonNullable<Gesto['carretilha']>, giro: number): void {
+    this.posicionar();
+    const m = Math.min(1, q.k / q.p), u = Math.max(0, (q.k - q.p) / (1 - q.p)), b = q.bola, fx = -Math.sin(giro), fz = -Math.cos(giro), y0 = b.y - 0.11;
+    const pe = (s: number, lado: number, frente: number, y: number, k: number) => this.pisar(s < 0 ? 13 : 16, b.x + fx * frente - fz * lado * s, y, b.z + fz * frente + fx * lado * s, k, giro);
+    const chega = Math.min(1, m / 0.45), solta = Math.max(0, 1 - Math.max(0, u - 0.1) / 0.16);
+    if (q.dupla) { for (const s of [-1, 1]) pe(s, 0.15, -0.02, 0.1 + Math.min(0.75, y0), chega * solta); return; }
+    // Apoio logo à frente da bola; depois do rolo, é o calcanhar dele que levanta a bola.
+    const sobe = Math.min(1, u / 0.12);
+    pe(-q.pe, 0.03, 0.2 - 0.05 * sobe, u > 0 ? 0.1 + Math.min(0.7, y0) * sobe : 0.1, chega * solta);
+    pe(q.pe, 0.05, -0.17, 0.13 + y0 * 0.95, u > 0 ? Math.max(0, 1 - u / 0.1) : chega);
   }
   /** Leva o tornozelo da perna `o` até um ponto, na medida de `k`. */
   private pisar(o: number, x: number, y: number, z: number, k: number, giro: number): void {
