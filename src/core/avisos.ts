@@ -19,6 +19,7 @@ function subiu(precos: readonly number[], meus: readonly number[], dinheiro: num
 export function avisos(c: Carreira): Aviso[] {
   const l: Aviso[] = [], por = (id: string, aba: AbaAviso, secao: string | undefined, titulo: string, texto: string, marca = '') => l.push({ id, aba, ...(secao ? { secao } : {}), titulo, texto, marca });
   if (c.propostas.length) por('proposta', 'jornada', undefined, c.propostas.length === 1 ? 'Chegou proposta' : `${c.propostas.length} propostas`, 'Ver quem quer você');
+  if (c.ano > 1 && c.metas) por('metas', 'jornada', 'passos', 'Metas da diretoria', 'Ver o que esperam de você neste ano', `${c.ano}.${c.clube}`);
   if (c.patrocinio && !c.patrocinio.ativo) por('patrocinio', 'jornada', 'contrato', 'Patrocínio na mesa', 'Responda antes de entrar em campo');
   if (ATRIBUTOS.some((a) => c.pontos >= custoPonto(c.ficha[a]) && c.ficha[a] < 95)) por('pontos', 'treinos', undefined, 'Ponto livre', 'Escolha o que melhorar');
   const novo = melhorDrible(c.ficha.drible);

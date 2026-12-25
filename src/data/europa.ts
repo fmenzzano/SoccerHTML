@@ -15,12 +15,12 @@ export interface DadosPais {
 }
 export const PAISES: Record<Pais, DadosPais> = {
   BR: { nome: 'Brasil', gentilico: 'brasileiro', ligas: { A: 'Série A', B: 'Série B', C: 'Série C' }, copa: 'Copa do Brasil', rodadas: 19, vagas: 0, salario: 1, meio: { A: 74, B: 54 } },
-  ING: { nome: 'Inglaterra', gentilico: 'inglês', ligas: { A: 'Campeonato Inglês', B: '2ª divisão inglesa' }, copa: 'Copa da Inglaterra', rodadas: 19, vagas: 5, salario: 1.6, meio: { A: 82, B: 60 } },
-  ESP: { nome: 'Espanha', gentilico: 'espanhol', ligas: { A: 'Campeonato Espanhol', B: '2ª divisão espanhola' }, copa: 'Copa do Rei', rodadas: 19, vagas: 5, salario: 1.3, meio: { A: 79, B: 56 } },
-  ITA: { nome: 'Itália', gentilico: 'italiano', ligas: { A: 'Campeonato Italiano', B: '2ª divisão italiana' }, copa: 'Copa da Itália', rodadas: 19, vagas: 4, salario: 1.3, meio: { A: 78, B: 56 } },
-  ALE: { nome: 'Alemanha', gentilico: 'alemão', ligas: { A: 'Campeonato Alemão', B: '2ª divisão alemã' }, copa: 'Copa da Alemanha', rodadas: 17, vagas: 4, salario: 1.3, meio: { A: 78, B: 56 } },
-  FRA: { nome: 'França', gentilico: 'francês', ligas: { A: 'Campeonato Francês', B: '2ª divisão francesa' }, copa: 'Copa da França', rodadas: 17, vagas: 3, salario: 1.2, meio: { A: 76, B: 54 } },
-  POR: { nome: 'Portugal', gentilico: 'português', ligas: { A: 'Campeonato Português', B: '2ª divisão portuguesa' }, copa: 'Taça de Portugal', rodadas: 17, vagas: 2, salario: 1.05, meio: { A: 68, B: 51 } },
+  ING: { nome: 'Inglaterra', gentilico: 'inglês', ligas: { A: 'Campeonato Inglês', B: '2ª divisão inglesa' }, copa: 'Copa da Inglaterra', rodadas: 19, vagas: 5, salario: 2.2, meio: { A: 82, B: 60 } },
+  ESP: { nome: 'Espanha', gentilico: 'espanhol', ligas: { A: 'Campeonato Espanhol', B: '2ª divisão espanhola' }, copa: 'Copa do Rei', rodadas: 19, vagas: 5, salario: 1.9, meio: { A: 79, B: 56 } },
+  ITA: { nome: 'Itália', gentilico: 'italiano', ligas: { A: 'Campeonato Italiano', B: '2ª divisão italiana' }, copa: 'Copa da Itália', rodadas: 19, vagas: 4, salario: 1.8, meio: { A: 78, B: 56 } },
+  ALE: { nome: 'Alemanha', gentilico: 'alemão', ligas: { A: 'Campeonato Alemão', B: '2ª divisão alemã' }, copa: 'Copa da Alemanha', rodadas: 17, vagas: 4, salario: 1.8, meio: { A: 78, B: 56 } },
+  FRA: { nome: 'França', gentilico: 'francês', ligas: { A: 'Campeonato Francês', B: '2ª divisão francesa' }, copa: 'Copa da França', rodadas: 17, vagas: 3, salario: 1.6, meio: { A: 76, B: 54 } },
+  POR: { nome: 'Portugal', gentilico: 'português', ligas: { A: 'Campeonato Português', B: '2ª divisão portuguesa' }, copa: 'Taça de Portugal', rodadas: 17, vagas: 2, salario: 1.3, meio: { A: 68, B: 51 } },
 };
 export const LISTA_PAISES = Object.keys(PAISES) as Pais[];
 export const EUROPEUS = LISTA_PAISES.filter((p): p is PaisEuropeu => p !== 'BR');

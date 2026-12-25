@@ -110,6 +110,12 @@ export function comprarBem(c: Carreira, tipo: 'casa' | 'carro', n: number): Carr
 
 // ---------- Depois do jogo ----------
 
+/** Relação alta não se guarda sozinha: a confiança do técnico e do elenco esfria, e quem é famoso é mais cobrado. */
+export function esfriar(c: Carreira): void {
+  const k = 0.042 * (0.5 + c.fama * 0.007);
+  c.moral -= Math.max(0, c.moral - 58) * k;
+  c.elenco -= Math.max(0, c.elenco - 62) * k * 0.9;
+}
 /** Paga as contas e recupera o corpo. Sem dinheiro, paga o que tem e a casa não ajuda nesta semana. */
 export function virarSemana(c: Carreira, energiaFim: number): { contas: number; atrasou: boolean; foi: string | null } {
   const conta = custoSemana(c), contas = Math.min(conta, Math.max(0, c.dinheiro)), atrasou = contas < conta;
@@ -121,7 +127,7 @@ export function virarSemana(c: Carreira, energiaFim: number): { contas: number; 
   if (atrasou) c.patrimonio = { ...c.patrimonio, equipe: [] };
   if (ostenta(c)) c.torcida = subir(c.torcida, -1.5);
   // O carinho esfria: quem para de jogar bem volta aos poucos para perto da metade.
-  c.torcida = subir(c.torcida, CARROS[c.carro]!.torcida - Math.max(0, c.torcida - 45) * 0.045);
+  c.torcida = subir(c.torcida, CARROS[c.carro]!.torcida - Math.max(0, c.torcida - 45) * (0.045 + c.fama * 0.0006) * (temNaEquipe(c, 'assessor') ? 0.6 : 1));
   const foi = andarNamoro(c);
   c.semana = semanaNova();
   c.energia = Math.min(c.energia, tetoEnergia(c));

@@ -52,6 +52,8 @@ const LINHAS: Record<TipoLinha, string[]> = {
   penMinha: ['Agora é você, {eu}. Só o goleiro na frente.'],
   penMeu: ['{eu} converte com categoria!', 'Gol de {eu}! Nervos de aço!'],
   penMeuNao: ['{eu} perde a cobrança.', 'O goleiro pega o pênalti de {eu}.'],
+  cerco: ['{eles} colocou dois na marcação de {eu}. Vai sobrar espaço para os companheiros.', 'Marcação dobrada em {eu} desde o começo.'],
+  abalo: ['O time sentiu o erro de {eu}. {eles} cresce no jogo.', 'Silêncio no banco. Quando {eu} erra, {eles} acredita.'],
   grito: ['{eu} junta o time e pede raça! A torcida vem junto.'],
 };
 export type FimCobranca = 'gol' | 'defesa' | 'cima' | 'trave';

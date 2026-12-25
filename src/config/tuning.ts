@@ -122,6 +122,16 @@ export const PADRAO = {
     golsRival: 1.2,
     /** Torneio do meio do ano: dureza por tipo e a cada fase que passa, e quanto ela tira do time e dá ao rival. */
     dureza: { america: 2, clubes: 1.4, copa: 1.2 }, durezaFase: 0.07, durezaNossa: 0.35, durezaDeles: 0.3, durezaMarca: 6,
+    /** Jogo de taça ou reta final brigando por algo: a mesma dureza, menor. */
+    decisao: { reta: 0.25, quartas: 0.2, semi: 0.6, final: 1.1 },
+    /** Marcação dobrada em você, de 0 a 1: quanto você sobra diante do rival, o peso do jogo e os gols que já fez nele. */
+    cerco: { folga: 3, porOverall: 0.03, sobra: 0.5, decisivo: 0.25, importante: 0.1, porGol: 0.13, gols: 0.4,
+      /** O que ela faz: menos lances, menos chutes, segundo homem na frente, goleiro mais atento. */
+      lances: 0.18, chute: 0.35, passe: 0.45, segundo: 0.65, perto: 0.14, goleiro: 4 },
+    /** Jogo ganho por 2 ou por 3: o time segura a bola e ela chega menos. */
+    segura: [0.85, 0.6],
+    /** Quanto o time sente o erro do craque. Gol feito perdido é o pior; bola difícil quase não conta. */
+    abalo: { golFeito: 1, defendido: 0.4, drible: 0.6, passe: 0.5, lancamento: 0.15, falta: 0.12, impedido: 0.15, dura: 0.9, deles: 1.3, nosso: 0.45, contra: 0.8 },
     /** Força do Momento sobre gols dos dois lados e sobre os seus lances. */
     momentoNosso: 0.007,
     momentoDeles: 0.012,

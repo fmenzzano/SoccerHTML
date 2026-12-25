@@ -27,6 +27,7 @@ import { faltaAbrir, proximaAbertura } from '../core/abertura';
 import { MORA, Mais } from './Mais';
 import { SemPerna } from './SemPerna';
 import { Atividade, Bens, Estrelas, MOTIVO, NovasConquistas, Semana, Trofeus, Treinos, Aviso } from './Atleta';
+import { MetasFechadas, Podio } from './Metas';
 import { Barra, Conta, Cresce, Falta, Folego } from './Barras';
 import { CartaoPasso, Historico, Jornada } from './Jornada';
 import { Paises } from './Paises';
@@ -154,7 +155,7 @@ function CartaoJogo({ c }: { c: K.Carreira }) {
     {c.desfalque ? <em className="previsao banco">{c.desfalque.motivo === 'lesao' ? 'Você está machucado' : 'O técnico afastou você'}. O time vai sem você.</em> : banco ? <em className="previsao banco">{MOTIVO[banco]}</em> : <em>{j.comp !== 'torneio' && K.meuClube(c).j > 0 && `Você está em ${posicaoNaTabela(c, c.clube)}º. `}Jogo {NIVEL_JOGO[n]!.toLowerCase()}</em>}
   </button>;
 }
-function dificuldade(c: K.Carreira): number { const j = K.proximoJogo(c), d = j.rival.forca - K.meuTime(c).forca + (j.comp === 'torneio' ? 5 : 0); return d < -8 ? 0 : d < -3 ? 1 : d <= 3 ? 2 : d <= 8 ? 3 : 4; }
+function dificuldade(c: K.Carreira): number { const j = K.proximoJogo(c), d = j.rival.forca - K.meuTime(c).forca + (j.comp === 'torneio' ? 5 : 0); const t = d + (j.comp === 'torneio' ? 0 : K.durezaDoJogo(c) * 7); return t < -8 ? 0 : t < -3 ? 1 : t <= 3 ? 2 : t <= 8 ? 3 : 4; }
 
 function Inicio() {
   const c = useMinha()!, novo = avisoDaVez(c);
@@ -212,6 +213,7 @@ function Proximo() {
       <div className="duelo">{ids.map((id) => <div key={id}><Escudo id={id} tam={78} /><b>{clubeBase(id).nome}</b><small>{fora ? `${paisDoClube(id)}, ` : a0.div !== b0.div ? `${SERIE(c, c.clubes.find((x) => x.id === id)!.div)}, ` : ''}{K.campoNeutro(j) ? 'campo neutro' : id === ids[0] ? (a0.div === b0.div && !fora ? 'Em casa' : 'em casa') : a0.div === b0.div && !fora ? 'Visitante' : 'fora'}</small></div>)}</div>
       <table className="comparar"><tbody><tr className="nomes"><td>{nomeJogador(a.craque)}</td><th scope="row">Destaque</th><td>{nomeJogador(b.craque)}</td></tr>{linhas.map(([nome, f]) => <tr key={nome}><td>{f(a)}{nome === 'Posição' && 'º'}</td><th scope="row">{nome}</th><td>{f(b)}{nome === 'Posição' && 'º'}</td></tr>)}</tbody></table>
       <div className="dificuldade"><span>Dificuldade</span><i aria-hidden="true">{NIVEL_JOGO.map((x, i) => <u key={x} className={i <= n ? 'on' : ''} />)}</i><b>{NIVEL_JOGO[n]}</b></div>
+      {!c.desfalque && K.marcadoPorDois(c) && <p className="dobrada"><b>Marcação dobrada.</b> Vão pôr dois em cima de você: menos chute, mais companheiro livre.</p>}
       <Barra v={e} baixo={V.VIDA.bancoEnergia} rotulo={`Sua energia no jogo${extra.length ? `, com ${extra.join(' e ')}` : ''}`} />
       <EfeitosAtivos c={c} />
       {noTorneio(c) && <button className="secundario" onClick={() => C.irAba('jornada', 'selecao')}>Ver grupos e artilharia</button>}
@@ -443,6 +445,7 @@ function Jogo90({ naDisputa }: { naDisputa: () => void }) {
 function motivo(r: K.PosJogo): string {
   const e = r.eu, erros = e.passes - e.passesCertos + e.dribles - e.driblesCertos + e.chutes - e.gols - e.quase;
   if (r.partes.some((x) => x.item === 'limpo')) return 'Nenhum erro no jogo inteiro.';
+  if (e.feitos && r.nos <= r.eles) return `Você perdeu ${e.feitos === 1 ? 'um gol feito' : `${e.feitos} gols feitos`}, e o time sentiu.`;
   if (erros >= 2 && e.gols + e.assist > 0) return `Você decidiu, mas ${erros} erros seguraram a nota.`;
   if (erros >= 2) return `Foram ${erros} erros. Dá para caprichar mais.`;
   return e.gols + e.assist > 0 ? 'Decisivo e com poucos erros.' : 'Faltou participar de um gol.';
@@ -474,7 +477,7 @@ function Resultado({ c, r }: { c: K.Carreira; r: K.PosJogo }) {
     </>
   );
 }
-const GANHO: Record<K.TipoGanho, string> = { salario: 'Salário', gols: 'Gols', assist: 'Assistências', bicho: 'Bicho da vitória', patrocinio: 'Patrocínio', meta: 'Meta do patrocínio', contas: 'Contas e equipe', aluguel: 'Aluguéis e negócios', titulo: 'Prêmio da colocação', artilheiro: 'Prêmio de artilheiro', melhor: 'Prêmio de melhor jogador' };
+const GANHO: Record<K.TipoGanho, string> = { salario: 'Salário', gols: 'Gols', assist: 'Assistências', bicho: 'Bicho da vitória', patrocinio: 'Patrocínio', meta: 'Meta do patrocínio', contas: 'Contas e equipe', aluguel: 'Aluguéis e negócios', titulo: 'Prêmio da colocação', artilheiro: 'Prêmio de artilheiro', melhor: 'Prêmio de melhor jogador', metas: 'Metas da diretoria', mundo: 'Melhores do mundo' };
 /** De onde veio cada real, uma linha por vez. */
 function Extrato({ r }: { r: K.PosJogo }) {
   const l = r.extrato!, total = l.reduce((s, x) => s + x.valor, 0), fim = 400 + l.length * 260;
@@ -541,6 +544,9 @@ export function FimTemporada() {
       {f.torneio && <p><b>{f.torneio === 'clubes' ? 'Campeões da Copa do Mundo de Clubes!' : `Você ganhou a ${NOME_T[f.torneio]} com o Brasil!`}</b></p>}
       {f.vaga && <p>O clube está na próxima {pais === 'BR' ? 'Libertadores' : 'Champions'}.</p>}
       {f.playoff && !f.subiu && <p>O acesso escapou nos playoffs.</p>}
+      {!!f.salto && <p className="salto"><b>Temporada grande: +{f.salto} em todos os atributos.</b> Seu overall agora é {K.media(c.ficha)}.</p>}
+      {!!f.metas?.length && <MetasFechadas l={f.metas} premio={f.premioMetas ?? 0} clube={h.clube} />}
+      {f.mundo && <Podio c={c} {...f.mundo} />}
       {f.declinio && <p>Com {c.idade} anos, as pernas já pesam: velocidade, força e drible caíram um pouco.</p>}
     </div><div className="fim-folha"><button className="principal" onClick={C.seguir}>{c.aposentado ? 'Pendurar as chuteiras' : 'Abrir janela'}</button></div></div>
   );

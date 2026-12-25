@@ -54,7 +54,7 @@ export const EQUIPE: Record<Funcao, { nome: string; frase: string; parte: number
   nutri: { nome: 'Nutricionista', frase: 'Esconde o refrigerante.', parte: 0.08, efeito: '+4 de energia depois de cada jogo' },
   personal: { nome: 'Preparador particular', frase: 'Chega antes do sol.', parte: 0.12, efeito: 'Treinos enchem a barra 25% mais' },
   empresario: { nome: 'Empresário', frase: 'Dois celulares e três sorrisos.', parte: 0.1, efeito: 'Patrocínios pagam 30% mais' },
-  assessor: { nome: 'Assessor de imprensa', frase: 'Apaga incêndio antes da fumaça.', parte: 0.06, efeito: 'A torcida gosta mais de você a cada jogo' },
+  assessor: { nome: 'Assessor de imprensa', frase: 'Apaga incêndio antes da fumaça.', parte: 0.06, efeito: 'A torcida gosta mais de você e demora a esfriar' },
 };
 export const NOMES_PAR = { namorada: ['Bia', 'Rafa', 'Júlia', 'Lari', 'Nanda', 'Camila', 'Duda', 'Ayla'], namorado: ['Caio', 'Davi', 'Léo', 'Theo', 'Igor', 'Murilo', 'Ravi', 'Gui'] } as const;
 export const REMEDIOS = {
