@@ -708,7 +708,7 @@ test('metas da diretoria, melhor do mundo e fim de temporada cabem na tela', asy
   await expect(page.locator('.ranking li')).toHaveCount(11); await expect(page.locator('.ranking .eu')).toContainText('Tião'); expect(await sobra()).toBe(0);
   c = K.comecarPartida({ ...c, propostas: [] }); c = K.encerrarPartida({ ...c, partida: { ...c.partida!, fim: true, min: 90, nos: 1 } });
   await abrir({ ...c, posJogo: null });
-  await expect(page.getByText(/Metas da diretoria: \d de 3/)).toBeVisible(); await expect(page.locator('.pe-do-mundo li')).toHaveCount(3); expect(await sobra()).toBe(0);
+  await expect(page.getByText(/Metas da diretoria: \d de 3/)).toBeVisible(); await expect(page.locator('.pe-do-mundo li')).toHaveCount(3); expect(await page.evaluate(`(() => { const l = [...document.querySelectorAll('.pe-do-mundo li')].map((x) => x.getBoundingClientRect()); return l[1].top >= l[0].bottom && l[2].top >= l[1].bottom && l.every((r) => r.right <= innerWidth); })()`)).toBe(true); expect(await sobra()).toBe(0);
   await page.locator('.pe-do-mundo').scrollIntoViewIfNeeded(); await page.screenshot({ path: `.shots/${info.project.name}-fim-metas.png`, scale: 'css' });
   await page.getByRole('button', { name: 'Abrir janela' }).click(); await expect(page.getByRole('heading', { name: 'Janela de transferências' })).toBeVisible();
   expect(erros).toEqual([]);
