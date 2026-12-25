@@ -17,6 +17,7 @@ import { ElencoNovo, type Pacote } from './atleta';
 import { Anel, Confete, Setas, Previa, Rastro, criarBola } from './efeitos';
 import { enquadrar, enquadrarPasse, type Quadro } from './enquadrar';
 import { Estadio, type Clima } from './estadio';
+import { Festa, GENTE, type CenaFesta, type Titulo } from './festa';
 
 /** Segundos da pedalada antes da saída, e do bote do marcador até o chão. */
 const PEDALADA = 0.26, BOTE = 0.26;
@@ -105,6 +106,9 @@ export class Palco {
   private rastroPes = Array.from({ length: 6 }, () => ({ x: 0, z: 0, fase: 0, giro: 0, v: 0 }));
   /** Tela cheia por cima: não gasta bateria desenhando. */
   dormindo = false;
+
+  /** Festa do título: ocupa a cena no lugar do lance. */
+  private festa: Festa | null = null; private festejando: ((c: CenaFesta) => void) | null = null;
 
   private sit: Situacao | null = null;
   private atr!: Atributos;
@@ -212,6 +216,7 @@ export class Palco {
   }
 
   montar(s: Situacao, a: Atributos, fig: Figurino | null = null): void {
+    this.pararFesta();
     this.trocarCorpo(this.pacote);
     this.atr = a;
     this.vezDoColega = false;
@@ -233,6 +238,36 @@ export class Palco {
     }
     this.ladoReplay = rng.sinal();
     this.preparar(s, false);
+  }
+
+  /** Festa do título, com o seu jogador e sete companheiros. `mudou` avisa cada cena. */
+  festejar(q: Titulo, fig: Figurino, seed: number, mudou: (c: CenaFesta) => void): void {
+    this.trocarCorpo(this.pacote);
+    if (!this.festa) { this.festa = new Festa(); this.cena.add(this.festa.grupo); }
+    const rng = new Rng(seed ^ 0x7aca), n = fig.nos;
+    this.sit = null; this.res = null; this.fase = 'vazio'; this.dedo = null; this.congelar = 0; this.tremor = 0;
+    for (const o of [this.bola, this.rastro.malha, this.anel.grupo, this.setas.grupo, this.previa.malha, this.linhaDebug, this.linha, ...this.marcos]) o.visible = false;
+    if (this.novo) this.novo.feliz = true;
+    this.estadio.clima('noite'); this.estadio.cores(n.camisa, n.camisa, seed); this.estadio.animo = 0.45;
+    this.elenco.vestir(0, { ...ATLETA, ...n, pele: PELES[fig.pele] ?? ATLETA.pele, chuteira: fig.chuteira, ...doVisual(fig.aparencia) }, fig.numero, n.numero, fig.aparencia ?? null);
+    const numeros = [1, 5, 9, 7, 8, 3, 11].map((x) => (x === fig.numero ? 6 : x));
+    for (let i = 1; i < GENTE; i++) { const g = i === 5; this.elenco.vestir(i, { ...(g ? { camisa: '#12c2ae', calcao: '#0b3d4a', meiao: '#12c2ae', luva: '#ffffff' } : n), pele: rng.escolher(PELES), cabelo: rng.escolher(CABELOS), chuteira: '#1a1a22', corte: rng.inteiro(0, 2) }, g ? 1 : numeros[i - 1] === 1 ? 4 : numeros[i - 1]!, g ? '#0b3d4a' : n.numero); }
+    if (this.novo) this.novo.feliz = false;
+    this.modelo?.cortar();
+    this.festa.comecar(q, n.camisa, n.numero); this.festejando = mudou; mudou(0);
+  }
+  pularFesta(): void { this.festa?.pular(); }
+  pararFesta(): void {
+    if (!this.festejando) return;
+    this.festejando = null; this.festa!.parar(); this.confete.pontos.visible = false; this.bola.visible = true; this.estadio.animo = 0.22;
+  }
+  private passoFesta(dt: number): void {
+    const f = this.festa!; this.relogio += dt; this.modelo?.passo(dt);
+    const c = f.passo(dt, { desenhar: (i, p, costas) => this.elenco.desenhar(i, p, costas), cortar: () => this.modelo?.cortar() }, this.cam, this.canvas.height, this.reduzirMovimento);
+    if (c === 1) { this.tremor = 0.7; this.estadio.animo = 1; this.confete.soltar(f.foco.x, 0.4, f.foco.z + 0.4, this.canvas.height / (2 * Math.tan((this.cam.fov * Math.PI) / 360))); vibrar([60, 40, 60, 40, 160]); }
+    if (this.tremor > 0 && !this.reduzirMovimento) { this.tremor = Math.max(0, this.tremor - dt * 1.6); this.cam.rotateX(Math.sin(this.relogio * 71) * this.tremor * 0.012); this.cam.updateMatrixWorld(); }
+    this.confete.atualizar(dt); this.estadio.mirarSombra(f.foco.x / 0.6, f.foco.z / 0.52); this.estadio.atualizar(dt, 0, 1, -2, 0);
+    if (c !== null) this.festejando?.(c);
   }
 
   private preparar(s: Situacao, emenda: boolean): void {
@@ -576,9 +611,9 @@ export class Palco {
     this.raf = requestAnimationFrame(this.laco);
     const bruto = (agora - this.antes) / 1000;
     this.antes = agora;
-    if (this.pausado || this.dormindo || !this.sit) return;
-    const ini = performance.now();
-    this.passo(Math.min(0.05, Math.max(0, bruto)));
+    if (this.pausado || this.dormindo || (!this.sit && !this.festejando)) return;
+    const ini = performance.now(), dt = Math.min(0.05, Math.max(0, bruto));
+    if (this.festejando) this.passoFesta(dt); else this.passo(dt);
     this.r.render(this.cena, this.cam);
     this.medirDesempenho(bruto, performance.now() - ini);
   };

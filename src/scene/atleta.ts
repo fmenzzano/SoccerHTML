@@ -102,7 +102,7 @@ class Ator {
     return enf;
   }
 
-  vestir(v: Visual, numero: number, corNumero: string, a: Aparencia | null, nivel: number): void {
+  vestir(v: Visual, numero: number, corNumero: string, a: Aparencia | null, nivel: number, feliz = false): void {
     this.visual = { v, numero, corNumero, a };
     const h = (numero * 7 + v.pele.charCodeAt(2) + v.cabelo.charCodeAt(3)) >>> 0;
     const ap: Aparencia = a ? { ...a, corte: VOLUME_DE[a.corte] ?? a.corte } : { ...APARENCIA, corte: v.luva ? 'degrade' : LADO_NPC[h % LADO_NPC.length]!, cor: Math.max(0, CORES_CABELO.findIndex((c) => c[1] === (v.cabelo === '#1b1512' ? '#17110e' : v.cabelo))), barba: (['sem', 'rala', 'cheia', 'cavanhaque', 'sem'] as const)[h % 5]!, cabeca: 'nada', brinco: 'sem', metal: 'ouro', camisa: 'fora', manga: v.luva ? 'comprida' : 'curta', companhia: 'ninguem', pulso: 'livre' };
@@ -117,7 +117,7 @@ class Ator {
     const t = ap.tatuagem, bracos = ap.manga === 'curta'; this.uni.uTatu.value.set(Number(bracos && (t === 'braco' || t === 'bracos' || t === 'fechado')), Number(bracos && (t === 'bracos' || t === 'fechado')), Number(t === 'perna' || t === 'fechado'));
     if (a) (this.enf ??= this.enfeitar()).vestir({ ...ap, corte: a.corte, barba: COM_VOLUME.has(ap.barba) ? ap.barba : 'sem', camisa: 'dentro', manga: 'curta', pulso: 'livre' }, v.camisa, v.pele, true); else this.enf?.vestir(null);
     this.uni.uPenteado.value.set(...(COBRE.has(ap.cabeca) ? ([0, 0, 0] as const) : (a ? PENTEADO : VOLUME_NPC)[a?.corte ?? ap.corte] ?? (a ? PENTEADO : VOLUME_NPC)[ap.corte] ?? PENTEADO[ap.corte] ?? ([0, 0, 0] as const)));
-    this.pintarNumero(numero, corNumero, v.camisa); this.porRosto({ ...ap, corte: a?.corte ?? ap.corte }, v.pele, cor, nivel ? 0.5 : 1);
+    this.pintarNumero(numero, corNumero, v.camisa); this.porRosto({ ...ap, corte: a?.corte ?? ap.corte }, v.pele, cor, nivel ? 0.5 : 1, feliz);
   }
   private pintarNumero(n: number, cor: string, fundo: string): void {
     const chave = n + cor + fundo; if (chave === this.escrito) return; this.escrito = chave;
@@ -125,11 +125,11 @@ class Ator {
     x.strokeStyle = fundo; x.lineWidth = 10; x.fillStyle = cor; x.fillText(String(n), 128, 140); this.uni.uNumero.value!.needsUpdate = true;
   }
   /** Pintar um rosto custa caro: cada um é feito uma vez e serve a todos que têm a mesma cara. */
-  private porRosto(a: Aparencia, pele: string, cabelo: string, escala: number): void {
-    const chave = [a.corte, a.barba, a.olhos, a.sobrancelha, a.cabeca === 'mascara', a.tatuagem === 'pescoco' || a.tatuagem === 'fechado', pele, cabelo, escala].join();
+  private porRosto(a: Aparencia, pele: string, cabelo: string, escala: number, feliz: boolean): void {
+    const chave = [feliz, a.corte, a.barba, a.olhos, a.sobrancelha, a.cabeca === 'mascara', a.tatuagem === 'pescoco' || a.tatuagem === 'fechado', pele, cabelo, escala].join();
     let r = ROSTOS.get(chave);
     if (!r) {
-      const c = document.createElement('canvas'); c.width = 1024 * escala; c.height = 512 * escala; this.pintarRosto(c, escala, a, pele, cabelo);
+      const c = document.createElement('canvas'); c.width = 1024 * escala; c.height = 512 * escala; this.pintarRosto(c, escala, a, pele, cabelo, feliz);
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.wrapS = THREE.RepeatWrapping;
       ROSTOS.set(chave, (r = { t, usos: 0 }));
     }
@@ -137,7 +137,7 @@ class Ator {
     for (const [k, q] of ROSTOS) { if (ROSTOS.size <= 24) break; if (!q.usos) { q.t.dispose(); ROSTOS.delete(k); } }
   }
   /** Rosto, barba e linha do cabelo em volta da cabeça: o meio da imagem é o nariz. */
-  private pintarRosto(tela: HTMLCanvasElement, escala: number, a: Aparencia, pele: string, cabelo: string): void {
+  private pintarRosto(tela: HTMLCanvasElement, escala: number, a: Aparencia, pele: string, cabelo: string, feliz: boolean): void {
     const x = tela.getContext('2d', { willReadFrequently: true })!, W = 1024, H = 512, X = (g: number) => W / 2 + (g / 180) * (W / 2), Y = (y: number) => H * (0.5 - y / 0.36), tom = (c: string, l: number) => `#${COR.set(c).offsetHSL(0, 0, l).getHexString()}`;
     x.scale(escala, escala); x.lineCap = 'round'; x.lineJoin = 'round';
     const forma = (cor: string, pts: [number, number][], alfa = 1, borrao = 0) => { x.save(); x.globalAlpha = alfa; if (borrao) x.filter = `blur(${borrao * escala}px)`; x.fillStyle = cor; x.beginPath(); pts.forEach(([g, y], i) => (i ? x.lineTo(X(g), Y(y)) : x.moveTo(X(g), Y(y)))); x.closePath(); x.fill(); x.restore(); };
@@ -167,8 +167,12 @@ class Ator {
     // Boca, com o lábio um pouco mais escuro que a pele.
     if (!['sem', 'rala', 'queixo', 'costeleta'].includes(a.barba)) forma(tom(pele, -0.02), [[-17, -0.077], [0, -0.073], [17, -0.077], [11, -0.093], [-11, -0.093]], 1, 1);
     const labio = `#${COR.set(pele).lerp(new THREE.Color('#8e3b34'), 0.38).getHexString()}`;
+    if (feliz) {
+      // Sorriso de campeão: boca aberta, dentes em cima.
+      forma(labio, [[-23, -0.068], [-10, -0.074], [0, -0.0755], [10, -0.074], [23, -0.068], [17, -0.09], [8, -0.1025], [0, -0.105], [-8, -0.1025], [-17, -0.09]]); forma('#4a1518', [[-20, -0.071], [0, -0.078], [20, -0.071], [15, -0.089], [7, -0.0995], [0, -0.1015], [-7, -0.0995], [-15, -0.089]]); forma('#fdf8ee', [[-19, -0.0715], [0, -0.0785], [19, -0.0715], [15, -0.081], [0, -0.0875], [-15, -0.081]]);
+    } else {
     forma(labio, [[-15, -0.081], [-5, -0.073], [0, -0.076], [5, -0.073], [15, -0.081], [0, -0.084]], 0.85, 1); forma(labio, [[-14, -0.082], [0, -0.084], [14, -0.082], [6, -0.096], [-6, -0.096]], 0.6, 1.5);
-    x.strokeStyle = '#3a1c18'; x.lineWidth = 3.5; x.beginPath(); x.moveTo(X(-16), Y(-0.078)); x.quadraticCurveTo(X(0), Y(-0.0885), X(16), Y(-0.078)); x.stroke();
+    x.strokeStyle = '#3a1c18'; x.lineWidth = 3.5; x.beginPath(); x.moveTo(X(-16), Y(-0.078)); x.quadraticCurveTo(X(0), Y(-0.0885), X(16), Y(-0.078)); x.stroke(); }
     for (const s of [-1, 1]) {
       forma('#d9553f', Array.from({ length: 12 }, (_, i) => [s * 37 + Math.cos(i * 0.5236) * 10, -0.045 + Math.sin(i * 0.5236) * 0.016] as [number, number]), 0.09, 9);
       const cx = X(s * 23), cy = Y(0.004);
@@ -230,6 +234,10 @@ class Ator {
     if (g.maos) this.naBarreira(g.y ?? 0);
     if (g.olha) this.olhar(g.olha); else if (g.tipo === 'parado') this.olhar(Vf.set(g.x - Math.sin(g.giro) * 9, 1.4, g.z - Math.cos(g.giro) * 9));
     c.raiz.applyAxisAngle(CIMA, g.giro); c.raiz.x += g.x; c.raiz.y += g.y ?? 0; c.raiz.z += g.z;
+    if (g.ergue) {
+      this.posicionar(); const q = g.ergue, l = Math.cos(q.giro) * 0.125, m = -Math.sin(q.giro) * 0.125; F.set(0, 0, -1).applyAxisAngle(CIMA, q.giro); D.set(1, 0, 0).applyAxisAngle(CIMA, q.giro);
+      for (const [o, s] of [[6, -1], [10, 1]] as const) { polo.copy(D).multiplyScalar(s).addScaledVector(F, 0.35); this.dobrar(o, Vf.set(q.x + l * s, q.y - 0.05, q.z + m * s), polo, F); c.rot[o + 2]!.copy(c.rot[o + 1]!); }
+    }
     if (g.pedala) this.pedalar(g.pedala, g.giro);
     if (g.toca && g.toca.k > 0.01) { this.posicionar(); const b = g.toca.bola, d = this.pos[14]!.distanceToSquared(Vc.set(b.x, b.y, b.z)) < this.pos[17]!.distanceToSquared(Vc) ? 13 : 16; this.pisar(d, b.x, b.y + 0.17, b.z, g.toca.k, g.giro); }
   }
@@ -315,7 +323,7 @@ if (zona == 0) { if (vRe.y < .9 && abs(vRe.x) < .24) tinta = uFaixa; else if (ab
   if ((vRe.y < .9 && abs(vRe.x) < .24) ? uTatu.z > .5 : (vRe.x > 0. ? uTatu.x > .5 : uTatu.y > .5) && abs(vRe.x) > .26 && abs(vRe.x) < .54 && !(abs(uPunho) > 1.5 && abs(vRe.x) > .435 && abs(vRe.x) < .475)) {
     bool pe = vRe.y < .9 && abs(vRe.x) < .24; float eixo = pe ? vRe.y * 30. : abs(vRe.x) * 34., volta = pe ? atan(vRe.x - sign(vRe.x) * .1, vRe.z) : atan(vRe.y - 1.4, vRe.z);
     float w = fract(eixo + .32 * sin(volta * 4.) * step(.5, fract(eixo * .5))); tinta = mix(tinta, vec3(.012, .022, .06), .72 * step(.42, w)); } }
-if (zona == 1) { vec2 uv = vec2(.5 + atan(vRe.x, -(vRe.z + .002)) / 6.28318, .5 + (vRe.y - ${CENTRO_CABECA[1]}) / ${(0.36 * ESCALA_CABECA).toFixed(4)}); vec4 r = textureLod(uRosto, uv, max(0., log2(length(fwidth(vRe)) * 1100.))); tinta = mix(tinta, r.rgb, r.a); }
+if (zona == 1) { vec2 uv = vec2(.5 + atan(vRe.x, -(vRe.z + .002)) / 6.28318, .5 + (vRe.y - ${CENTRO_CABECA[1]}) / ${(0.36 * ESCALA_CABECA).toFixed(4)}); vec4 r = textureLod(uRosto, uv, max(0., log2(length(fwidth(vRe)) * 1.074 * float(textureSize(uRosto, 0).x)))); tinta = mix(tinta, r.rgb, r.a); }
 if (zona == 3 || zona == 4) { float gl = 1.505 - .24 * max(0., -vRe.z) - vRe.y;
   if (vRe.y > 1.15 && f < .015 && abs(vRe.x) > .2 && uPunho > -.5) tinta = uFriso; if (abs(vRe.x) < .13) tinta = mix(uFriso, tinta, smoothstep(.0095, .0105, gl));
   bool atras = vNr.z > .2; vec2 uv = atras ? vec2(.5 + vRe.x / .235, (vRe.y - 1.125) / .235) : vec2(.5 - vRe.x / .15, (vRe.y - 1.18) / .15);
@@ -366,6 +374,8 @@ export class ElencoNovo {
   economia = 0;
   /** Sem o traço em volta: só para máquina de teste sem placa de vídeo. */
   semTraco = false;
+  /** Cara de festa, na próxima vez que vestir. */
+  feliz = false;
   constructor(private pac: Pacote, readonly max: number) { this.atores = new Array<Ator>(max); }
   private ator(i: number): Ator { let a = this.atores[i]; if (!a) { a = this.atores[i] = new Ator(this.pac, this.degrade, (u) => material(this.degrade, u), contorno, this.linhaCabelo); this.grupo.add(a.grupo); } return a; }
   passo(dt: number): void { for (const a of this.atores) a?.passo(dt); }
@@ -374,7 +384,7 @@ export class ElencoNovo {
   /** Onde o corpo está, em relação à bola, `t` segundos antes do contato (negativo). */
   corpoNoChute(t: number): { x: number; z: number } { ler(this.pac.clipes.get('chute')!, this.pac.clipes.get('chute')!.contato + t * 60, false, false, Cx); return { x: Cx.raiz.x, z: Cx.raiz.z }; }
   cortar(): void { for (const a of this.atores) a?.cortar(); }
-  vestir(i: number, v: Visual, numero: number, corNumero: string, enfeite: Aparencia | null = null): void { this.ator(i).vestir(v, numero, corNumero, enfeite, Math.min(2, (i === 0 ? 0 : i < 3 ? 1 : 2) + this.economia)); this.ator(i).traco(!this.semTraco); }
+  vestir(i: number, v: Visual, numero: number, corNumero: string, enfeite: Aparencia | null = null): void { this.ator(i).vestir(v, numero, corNumero, enfeite, Math.min(2, (i === 0 ? 0 : i < 3 ? 1 : 2) + this.economia), this.feliz); this.ator(i).traco(!this.semTraco); }
   trocar(para: number, de: number): void { const o = this.ator(de).visual; if (o) this.vestir(para, o.v, o.numero, o.corNumero, o.a); }
   esconder(i: number): void { this.atores[i]?.esconder(); }
   desenhar(i: number, p: Pose, numeroNasCostas = true): void { this.ator(i).desenhar(p, numeroNasCostas); }

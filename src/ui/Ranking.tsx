@@ -8,6 +8,7 @@ import { PAISES, type Pais } from '../data/europa';
 import { clubeBase } from '../data/clubes';
 import { SETORES, nomeJogador, type Setor } from '../data/jogadores';
 import { Escudo } from './Escudo';
+import { feitosDe } from './Metas';
 
 type Onde = 'mundo' | 'clube' | Pais;
 const LISTA = Object.keys(PAISES) as Pais[], PASSO = 50;
@@ -15,8 +16,10 @@ const LISTA = Object.keys(PAISES) as Pais[], PASSO = 50;
 function Corrida({ c }: { c: K.Carreira }) {
   const l = useMemo(() => corrida(c), [c]), meu = l.findIndex((x) => x.eu), vai = l.slice(0, 10).map((x, i) => [x, i] as const);
   if (meu >= 10) vai.push([l[meu]!, meu]);
-  return <><p>Conta overall, gols e nota no campeonato e taças do ano. Gol na Inglaterra vale mais do que no Brasil. Quem estiver em primeiro no fim da temporada leva o prêmio.</p>
-    <ol className="artilharia lideres ranking">{vai.map(([x, i]) => <li key={x.craque} className={x.eu ? 'eu' : ''}><i>{i + 1}</i><Escudo id={x.id} tam={26} /><span>{x.eu ? c.nome : nomeJogador(x.craque)}<small>{clubeBase(x.id).nome}, overall {x.over}, {x.gols} {x.gols === 1 ? 'gol' : 'gols'}</small></span><b>{Math.max(0, Math.round(x.v))}</b></li>)}</ol></>;
+  const eu = l[meu]!, sinal = (v: number) => Math.round(v);
+  return <><p>O que você faz no ano decide: ganhar a Copa do Mundo ou a Champions e ser artilheiro da Copa são o que mais pesa. Depois vêm gols, nota e título no campeonato. O overall ajuda, mas sozinho não basta.</p>
+    <ul className="conta-mundo" aria-label="Seus pontos">{([['Overall', eu.partes![0]], ['Campeonato', eu.partes![1]], ['Taças', eu.partes![2]]] as const).map(([k, v]) => <li key={k}><b>{sinal(v)}</b>{k}</li>)}</ul>
+    <ol className="artilharia lideres ranking">{vai.map(([x, i]) => <li key={x.craque} className={x.eu ? 'eu' : ''}><i>{i + 1}</i><Escudo id={x.id} tam={26} /><span>{x.eu ? c.nome : nomeJogador(x.craque)}<small>{clubeBase(x.id).nome}, overall {x.over}, {x.gols} {x.gols === 1 ? 'gol' : 'gols'}</small>{feitosDe(x) && <small className="feito">{feitosDe(x)}</small>}</span><b>{Math.max(0, Math.round(x.v))}</b></li>)}</ol></>;
 }
 export function Ranking({ c }: { c: K.Carreira }) {
   const [ver, setVer] = useState<'overall' | 'mundo'>('overall');

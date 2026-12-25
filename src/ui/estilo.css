@@ -685,3 +685,19 @@ button.anel { background: none; border-radius: 50%; } .como-link { justify-self:
 .fechadas, .pe-do-mundo { display: grid; gap: 5px; text-align: left; border-top: 2px solid rgb(16 26 43 / .16); padding-top: 9px; } .fechadas > b, .pe-do-mundo > b { font-size: 20px; line-height: 1.1; } .fechadas ul, .pe-do-mundo ol { display: grid; gap: 3px; } .fechadas li, .pe-do-mundo li { display: flex; gap: 8px; align-items: center; font-size: 18px; line-height: 1.15; } .fechadas i, .pe-do-mundo i { font-style: normal; font-weight: 800; min-width: 18px; text-align: center; } .fechadas .ok i { color: var(--mar-escuro); } .pe-do-mundo .eu { font-weight: 800; }
 .dobrada { background: var(--noite-2); border-left: 5px solid var(--brasa); border-radius: 4px; padding: 8px 12px; font-size: 17px; line-height: 1.2; } .ensina { font-weight: 700; }
 .cartela.pos .pe-do-mundo ol, .cartela.pos .fechadas ul { display: grid; grid-template-columns: 1fr; gap: 6px; } .cartela.pos .pe-do-mundo li, .cartela.pos .fechadas li { display: flex; padding: 0; border: 0; min-height: 0; }
+
+/* Festa do título: a cena 3D aparece inteira; o texto fica nas bordas. */
+.taca { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; color: #fff; } .taca button { pointer-events: auto; }
+.taca .corte { position: absolute; inset: 0; background: #fff; animation: some 420ms ease-out both; }
+.e-campeao { position: absolute; left: 0; right: 0; top: max(5vh, env(safe-area-inset-top)); display: grid; justify-items: center; text-align: center; animation: some 350ms 3100ms ease-in both; }
+.e-campeao strong { font-size: clamp(64px, 21vw, 92px); line-height: .92; font-weight: 800; color: var(--sol); text-transform: uppercase; text-shadow: 0 3px 0 var(--tinta), 0 0 12px rgb(8 14 26 / .7); animation: gol-bate 520ms cubic-bezier(.2, 1.7, .4, 1) both; }
+.e-campeao span { margin-top: 8px; padding: 4px 16px 6px; background: var(--tinta); font-size: 28px; line-height: 1.1; font-weight: 800; animation: gol-chega 300ms 380ms both; }
+.legenda-festa { position: absolute; left: 0; bottom: 104px; max-width: 86%; padding: 8px 18px 10px 16px; background: var(--tinta); border-left: 8px solid var(--sol); font-size: 24px; line-height: 1.15; animation: gol-chega 300ms 250ms both; } .legenda-festa b { color: var(--sol); }
+.pular-festa { position: absolute; right: 12px; bottom: max(16px, env(safe-area-inset-bottom)); min-width: 88px; min-height: 48px; padding: 0 18px; border-radius: var(--raio); background: rgb(6 20 42 / .82); color: #fff; font-size: 20px; font-weight: 700; }
+.cartao-taca { position: absolute; left: 12px; right: 12px; bottom: max(14px, env(safe-area-inset-bottom)); display: grid; gap: 12px; padding: 16px; border-radius: var(--raio); background: var(--papel); color: var(--tinta); animation: sobe-cartao 380ms cubic-bezier(.2, 1.2, .4, 1) both; }
+.cartao-taca > div { display: flex; align-items: center; gap: 14px; } .cartao-taca p { margin: 0; } .cartao-taca strong { display: block; font-size: 30px; line-height: 1; } .cartao-taca span { font-size: 21px; } .cartao-taca .feito-taca { font-size: 20px; } .cartao-taca .principal { width: 100%; }
+@keyframes sobe-cartao { from { transform: translateY(110%); } }
+.rever { width: 100%; margin: 0 0 12px; }
+@media (prefers-reduced-motion: reduce) { .taca *, .e-campeao { animation-duration: 1ms !important; } .taca .corte { display: none; } }
+.conta-mundo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; } .conta-mundo li { display: grid; justify-items: center; padding: 8px 4px 10px; border-radius: var(--raio); background: var(--noite-2); font-size: 18px; } .conta-mundo b { font-size: 32px; line-height: 1.05; color: var(--sol); }
+.ranking small.feito { color: var(--sol); font-weight: 700; } .ranking .eu small.feito { color: inherit; } .pe-do-mundo span small { display: block; font-size: 16px; font-weight: 500; line-height: 1.15; }

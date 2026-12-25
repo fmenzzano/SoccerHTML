@@ -9,7 +9,7 @@ import { som } from '../audio/som';
 
 export type Modo = 'primeiro' | 'desafio' | 'treino' | 'teste' | 'partida' | 'treinoClube' | 'situacao' | 'tutorial';
 export type Treino = 'parada' | 'rolando' | 'falta';
-export type Tela = 'jogo' | 'menu' | 'placar' | 'criar' | 'contrato' | 'casa' | 'partida' | 'posjogo' | 'temporada' | 'janela' | 'fim' | 'situacoes' | 'aprender' | 'disputa' | 'conta';
+export type Tela = 'jogo' | 'menu' | 'placar' | 'criar' | 'contrato' | 'casa' | 'partida' | 'posjogo' | 'temporada' | 'janela' | 'fim' | 'situacoes' | 'aprender' | 'disputa' | 'conta' | 'taca';
 
 /** Regras de quem usa a cena fora do desafio (a carreira). */
 export interface Dono { decidiu(r: Resultado): void; mostrou(r: Resultado): void; driblou(ok: boolean, qual?: NomeDrible): void; proximo(): void }
@@ -46,7 +46,7 @@ export const useLoja = create<Loja>(() => ({
 }));
 export const { getState: ler, setState: por } = useLoja;
 // Telas cheias cobrem o estádio: a cena dorme para poupar bateria.
-useLoja.subscribe((s) => { if (palco) palco.dormindo = s.tela !== 'jogo' && s.tela !== 'menu'; });
+useLoja.subscribe((s) => { if (palco) palco.dormindo = s.tela !== 'jogo' && s.tela !== 'menu' && s.tela !== 'taca'; });
 
 let palco: Palco | null = null;
 export const definirPalco = (p: Palco | null) => { palco = p; };

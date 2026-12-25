@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import * as K from '../src/core/carreira';
 import { COSTUME, contratar, rendeAgora, somaEfeitos } from '../src/core/desempenho';
+import { campeaoCerto } from '../src/core/liga';
 import { corrida } from '../src/core/melhor';
+import { Rng } from '../src/core/rng';
+import { abrirTorneio } from '../src/core/selecao';
+import { terminarT } from '../src/core/torneio';
 import { andamento, novasMetas, premioMetas } from '../src/core/metas';
 import { aplicarLance, cerco, novaPartida, pesoDoCraque, riscos, minutosPorLance, type Entrada, type Partida } from '../src/core/partida';
 import { escola, escolaDe, saltoDoAno } from '../src/core/treino';
@@ -77,9 +81,35 @@ describe('metas, relações e evolução', () => {
 });
 
 describe('melhor do mundo', () => {
+  const euro = (id: string) => K.aceitarProposta({ ...nova(), propostas: [{ clube: id, salario: 1, validade: 9 }] }, 0), eu = (c: K.Carreira) => { const l = corrida(c); return { ...l.find((x) => x.eu)!, pos: l.findIndex((x) => x.eu) + 1 }; };
   it('lista todo mundo uma vez; gol na Inglaterra vale mais que no Brasil', () => {
     const c = nova(), l = corrida(c); expect(l.filter((x) => x.eu)).toHaveLength(1); expect(new Set(l.map((x) => x.craque)).size).toBe(l.length); expect(l[0]!.over).toBeGreaterThan(85);
-    const com = (id: string) => { const d = K.aceitarProposta({ ...c, propostas: [{ clube: id, salario: 1, validade: 9 }] }, 0); return corrida({ ...d, temporada: { ...d.temporada, gols: 20, fora: 0 } }).find((x) => x.eu)!.v; };
+    const com = (id: string) => { const d = euro(id); return eu({ ...d, temporada: { ...d.temporada, gols: 20, fora: 0 } }).v; };
     expect(com('ING.ARS')).toBeGreaterThan(com('FLA'));
+  });
+  const copa = (over: number, campeao: boolean, gols: number) => {
+    const c: K.Carreira = { ...euro('FLA'), ano: 4, rodada: 12, temporada: { jogos: 16, gols: 12 + gols, assist: 4, notas: 124, fora: gols, liga: { jogos: 12, notas: 93 } }, ficha: Object.fromEntries(K.ATRIBUTOS.map((k) => [k, over])) as K.Ficha }; abrirTorneio(c);
+    const t = terminarT(c.torneio!, new Rng(5)), f = t.resultados.at(-1)![0]!; t.eu = 'sBRA'; t.meus = { jogos: 8, gols, assist: 1 };
+    if (campeao) { if (f.b !== 'sBRA') f.a = 'sBRA'; f.passa = 'sBRA'; } else if (f.passa === 'sBRA') f.passa = f.a === 'sBRA' ? f.b : f.a;
+    return eu({ ...c, torneio: t });
+  };
+  it('campeão e artilheiro da Copa passa na frente de quem só tem overall', () => {
+    const tudo = copa(82, true, 12), so = copa(82, true, 1), nada = copa(82, false, 1);
+    expect(tudo.pos).toBe(1); expect(tudo.feitos).toEqual(expect.arrayContaining(['copa', 'artCopa'])); expect(tudo.v).toBeGreaterThan(so.v + 20); expect(so.v).toBeGreaterThan(nada.v + 15);
+    expect(copa(90, false, 1).v).toBeLessThan(tudo.v);
+  });
+});
+
+describe('festa do título', () => {
+  it('na liga, comemora uma vez só, na rodada em que ninguém mais alcança', () => {
+    let c = nova(), festas = 0, rodada = 0; const ano = c.ano;
+    while (c.ano === ano) { c = K.comecarPartida({ ...c, dilema: null, energia: 90, propostas: [] }); c = K.encerrarPartida({ ...c, partida: { ...c.partida!, fim: true, min: 90, nos: 4, eles: 0 } }); if (c.posJogo!.campeao?.comp === 'liga') { festas++; rodada = c.ano > ano ? 19 : c.rodada; } }
+    expect(festas).toBe(1); expect(rodada).toBeGreaterThan(9); expect(rodada).toBeLessThan(19); expect(c.historico.at(-1)!.titulo).toBe(true);
+  });
+  it('ninguém é campeão antes da hora', () => {
+    const c = nova(), l = structuredClone(c.clubes); expect(campeaoCerto(l, 'B', 19)).toBeNull();
+    const b = l.filter((x) => x.div === 'B'); b.forEach((x, i) => { x.j = 18; x.v = i === 0 ? 10 : i === 1 ? 9 : 0; x.e = 0; });
+    expect(campeaoCerto(l, 'B', 19)).toBeNull(); b[0]!.v = 11; expect(campeaoCerto(l, 'B', 19)).toBe(b[0]!.id);
+    b.forEach((x) => { x.j = 19; }); b[1]!.v = 11; expect(campeaoCerto(l, 'B', 19)).not.toBeNull();
   });
 });

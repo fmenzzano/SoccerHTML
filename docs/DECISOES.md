@@ -230,3 +230,6 @@
 - **O rival que reage ao seu estilo ficou de fora por enquanto:** o autor preferiu as outras ideias.
 - **Erro tem tamanho.** Perder gol feito custa mais do que errar um lançamento; passe bom que o colega desperdiça não custa nada.
 - **Meta é cobrança, não trava:** perder todas não demite ninguém, só custa confiança, torcida e o aumento.
+- **Melhor do mundo se ganha em campo.** Pedido do autor: campeão e artilheiro da Copa tem altíssima chance, e o overall entra como parte da conta.
+- **A festa vem depois de salvar.** O resultado já está gravado quando a cena começa: fechar o jogo no meio não perde a taça.
+- **Título da liga comemora na rodada em que fica garantido**, não só na última.

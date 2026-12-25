@@ -713,3 +713,16 @@ test('metas da diretoria, melhor do mundo e fim de temporada cabem na tela', asy
   await page.getByRole('button', { name: 'Abrir janela' }).click(); await expect(page.getByRole('heading', { name: 'Janela de transferências' })).toBeVisible();
   expect(erros).toEqual([]);
 });
+
+test('festa do título: abre depois do apito, dá para pular e rever', async ({ page }, info) => {
+  const erros = vigiar(page), base = K.novaCarreira({ nome: 'Tião', pe: 'direito', estilo: 'matador', seed: 11, acertos: 2 });
+  const c = K.comecarPartida({ ...base, rodada: 18, clubes: base.clubes.map((x) => ({ ...x, j: 18, v: x.id === base.clube ? 9 : x.div === 'B' ? 8 : 0 })) });
+  await page.goto(`./?teste=1${LEVE}`); await fase(page, 'mira');
+  await page.evaluate(`(() => { const g = window.__jogo; g.loja.salvar({ tutorial: true, jaJogou: true, carreira: ${JSON.stringify({ ...c, partida: { ...c.partida!, fim: true, min: 90, nos: 3, eles: 0 } })} }); g.carreira.terminar(); })()`);
+  await expect.poll(() => J(page, 's.tela')).toBe('taca'); expect(await J(page, 'c.posJogo.campeao.comp')).toBe('liga');
+  await expect(page.getByText('É campeão!')).toBeVisible({ timeout: 20_000 }); await page.waitForTimeout(500); await page.screenshot({ path: `.shots/${info.project.name}-campeao.png`, scale: 'css' });
+  await page.getByRole('button', { name: 'Pular' }).click(); await expect(page.getByText(/ campeão$/)).toBeVisible(); await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(page.getByRole('heading', { name: 'Campeões!' })).toBeVisible(); await page.getByRole('button', { name: 'Rever a festa' }).click(); await expect.poll(() => J(page, 's.tela')).toBe('taca');
+  await page.getByRole('button', { name: 'Pular' }).click(); await page.getByRole('button', { name: 'Continuar' }).click(); await expect(page.getByRole('heading', { name: 'Campeões!' })).toBeVisible();
+  expect(erros).toEqual([]);
+});
