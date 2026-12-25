@@ -410,7 +410,7 @@ export function encerrarPartida(c0: Carreira): Carreira {
   const saldo = Math.sign(p.nos - p.eles) || (p.disputa ? (venceu ? 1 : -1) : 0);
   if (!fora) c.moral = lim(c.moral + (n - 6.6) * 1.2 + saldo * 1.5 + (astro === 'eu' ? 1.5 : 0), 5, 100);
   // O elenco gosta de quem serve e ganha; perto de 100 cada ponto custa mais.
-  const e = p.eu, laco = e.passesCertos * 0.8 + e.assist * 2 - (e.passes - e.passesCertos) * 0.8 + saldo * 2 - (e.passesCertos + e.assist === 0 ? 3 : 0);
+  const e = p.eu, laco = e.passesCertos * 1.2 + e.assist * 2.4 - (e.passes - e.passesCertos) * 1.1 + saldo * 2 - (e.passesCertos + e.assist === 0 ? 1.5 : 0);
   if (!fora) c.elenco = lim(c.elenco + (laco > 0 ? laco * 0.48 * lim((112 - c.elenco) / 50, 0.15, 1) : laco), 0, 100);
   if (!fora) c.jogosClube++;
   c.posicao = p.posicao;

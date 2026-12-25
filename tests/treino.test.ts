@@ -83,10 +83,10 @@ describe('energia e dinheiro do jogo', () => {
 describe('empenho, narração e aviso de conquista', () => {
   const comeca = (seed: number) => novaPartida({ seed, mandante: true, forcaNossa: 50, forcaDeles: 50, peso: 'comum', energia: 100, torcida: 50, entra: 0, marcacao: 0, elenco: 60, dez: false, capitao: false, posicao: 'meio' });
   const joga = (p: Partida, cada = (q: Partida) => q) => { while (!p.fim) { p = cada(avancar(p)); if (p.aberta !== null) p = aplicarLance(p, [{ tipo: 'chute', gol: false, destaques: [], quase: true }]); } return p; };
-  it('poupar dá um lance a cada 30 minutos; dar tudo, quase o triplo', () => {
+  it('a partida tem uns cinco lances; poupar deixa em dois e dar tudo passa de seis', () => {
     const media = (q: Postura) => Array.from({ length: 200 }, (_, s) => joga(mudarPostura(comeca(s + 1), q)).chances.length).reduce((a, b) => a + b) / 200;
-    const [a, b, c] = [media('poupar'), media('normal'), media('tudo')]; expect(a).toBeGreaterThan(2.3); expect(a).toBeLessThan(3.5); expect(b).toBeGreaterThan(5.3); expect(c).toBeGreaterThan(a * 2.4);
-    expect(minutosPorLance(mudarPostura(comeca(1), 'poupar'))).toBe(30);
+    const [a, b, c] = [media('poupar'), media('normal'), media('tudo')]; console.log(a, b, c); expect(a).toBeGreaterThan(1.8); expect(a).toBeLessThan(2.8); expect(b).toBeGreaterThan(4); expect(b).toBeLessThan(5.6); expect(c).toBeGreaterThan(b * 1.2);
+    expect(minutosPorLance(mudarPostura(comeca(1), 'poupar'))).toBe(45);
   });
   it('trocar o empenho mexe no lance que já vinha, e ir e voltar não dá vantagem', () => {
     const p = { ...comeca(4), min: 20, prox: 40 }, q = mudarPostura(p, 'tudo'); expect(q.prox).toBeLessThan(36); expect(mudarPostura(p, 'poupar').prox).toBeGreaterThan(55);
