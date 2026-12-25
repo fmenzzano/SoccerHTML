@@ -254,3 +254,11 @@
 - **Na pedalada o marcador só cai no segundo pé**, para dar tempo de ver que ele foi enganado.
 - **Carretilha com Drible 75 e a do Neymar com 80, no mesmo gesto: dois toques na tela.** O nível escolhe a versão. Um toque só não gasta o lance.
 - **As duas podem ser experimentadas na aba Lances em qualquer nível**, com o drible emprestado.
+
+## Falta com mira e curva puxada
+Usuários acharam a falta difícil, pouco recompensadora e com gesto pouco claro.
+- **A mira mostra o caminho inteiro**, já com o vento, e fica vermelha onde bate na barreira. Em azul, até onde a curva puxada chega de cada lado. O erro do pé continua existindo: a mira é o chute perfeito.
+- **Quem mira no alto não precisa acertar a força.** O chute sai na maior força que ainda passa por cima da barreira; antes, mirar por cima e soltar rápido batia nela 9 em cada 10 vezes.
+- **Com a bola no ar, arrastar para o lado entorta o chute.** O voo fica mais lento enquanto dá para puxar. O atributo Efeito manda no tamanho da curva, e o goleiro demora mais a reagir a ela.
+- **Não é gol garantido.** Nos robôs, de 18% a 24% antes; agora de 25% a 60%, conforme o atributo e a mão. Puxar até o fim quase sempre manda para fora.
+- **O resultado é salvo ao sair do pé e trocado quando a curva trava**, a 4 m do gol ou no primeiro toque. Fechar o jogo no meio não dá outra chance.

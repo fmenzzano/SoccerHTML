@@ -23,6 +23,8 @@ export interface Goleiro {
   segurou: boolean;
   semToqueAte: number;
   palpite: { x: number; y: number } | null;
+  /** Segundos entre uma leitura e outra. */
+  ritmo: number;
 }
 
 const ALT_PEITO = 1.42;
@@ -50,6 +52,7 @@ export function novoGoleiro(nivel: number, x: number, z: number, rng: Rng): Gole
     segurou: false,
     semToqueAte: -1,
     palpite: null,
+    ritmo: 0.1,
   };
 }
 
@@ -76,7 +79,7 @@ export function passoGoleiro(g: Goleiro, b: Bola, t: number, dt: number, vento: 
     g.alvoX = g.palpite.x; g.alvoY = g.palpite.y; g.alvoT = Math.max(0.42, t + 0.02); g.lendo = true;
   } else if (t >= g.reage && t >= g.proxLeitura && g.fase !== 'caido') {
     ler(g, b, vento, t);
-    g.proxLeitura = t + 0.1;
+    g.proxLeitura = t + g.ritmo;
   }
   if (!g.lendo) { montar(g); return; }
 

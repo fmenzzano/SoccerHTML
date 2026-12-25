@@ -37,6 +37,8 @@ Navegação: cinco abas (`inicio`, `treinos`, `tabela`, `jornada`, `mais`); o re
 
 Corpo dos jogadores: `scripts/atleta.ts` modela e converte os movimentos, `src/assets/atleta.bin` é o resultado, `scene/ossos.ts` tem o esqueleto e `scene/atleta.ts` desenha com as mesmas chamadas do `Elenco` simples (`scene/bonecos.ts`), que só entra se o arquivo não baixar. As poses continuam em `scene/bonecos.ts`.
 
+Falta: `core/falta.ts` calcula o caminho que a mira mostra, ajusta a força de quem mira por cima da barreira e entorta a bola puxada no ar. É a única exceção à gravação pronta: em `puxarNoAr` (`scene/palco.ts`) o lance é refeito com a mesma seed, e `decidiu` vem duas vezes (`parcial` ao sair do pé, definitivo quando a curva trava).
+
 Drible: `core/drible.ts` monta a fila de marcadores (`criarFila`, `proximoMarcador`, `baterDaFila`); a cena emenda um no outro em `seguirDrible` (`scene/palco.ts`) e cada drible vira uma etapa do mesmo lance. `scene/carretilha.ts` diz por onde o corpo passa nas carretilhas; os pés ficam em `carretilhar` (`scene/atleta.ts`).
 
 Login: `src/config/nuvem.ts` vazio esconde a conta. O SQL com RLS está em `supabase/migrations/`.
