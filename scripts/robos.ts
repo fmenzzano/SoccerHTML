@@ -1,5 +1,6 @@
 import { T, velocidadeForte } from '../src/config/tuning';
 import { criarSituacao } from '../src/core/cenarios';
+import { ajudarFalta } from '../src/core/falta';
 import { avaliarContato, bolaEm, simular } from '../src/core/lance';
 import { Rng, derivar } from '../src/core/rng';
 import type { Atributos, Comando, Resultado, Situacao } from '../src/core/tipos';
@@ -41,7 +42,8 @@ export function chutarRobo(s: Situacao, a: Atributos, robo: Robo, rng: Rng): Res
     cavadinha,
     tempoJogo,
   };
-  return simular(s, a, c);
+  // A mesma ajuda que o dedo recebe na falta.
+  return simular(s, a, ajudarFalta(s, a, c));
 }
 
 export function serie(tipo: 'parada' | 'rolando' | 'falta', nAtr: number, nivel: number, robo: Robo, n: number, seed = 1) {

@@ -27,7 +27,7 @@ export const PRATICAS: Pratica[] = [
   } },
   { id: 'penalti', nome: 'Pênalti', grupo: 'Bola parada', texto: 'O goleiro já escolheu o canto. Escolha o seu.', criar: criarPenalti },
   { id: 'disputa', nome: 'Disputa de pênaltis', grupo: 'Bola parada', texto: 'A decisão inteira: veja cada cobrança no campinho e bata a terceira.', criar: criarPenalti },
-  { id: 'falta', nome: 'Falta', grupo: 'Bola parada', texto: 'Por cima da barreira ou em curva. Repare no vento.', criar: (s, n) => criarSituacao('falta', s, n) },
+  { id: 'falta', nome: 'Falta', grupo: 'Bola parada', texto: 'Os pontos mostram o caminho da bola. Depois do chute, arraste para o lado e ela faz curva.', criar: (s, n) => criarSituacao('falta', s, n) },
   { id: 'escanteio', nome: 'Escanteio', grupo: 'Bola parada', texto: 'Da bandeirinha para quem ataca a área.', ideia: true, criar: (s, n) => {
     const r = new Rng(derivar(s, 64)), l = r.sinal();
     return { ...base(n), tipo: 'lancamento', escanteio: true, seed: s, bola: { x: l * 33, z: 0.8, vx: 0, vz: 0 }, temAnel: false, nivelTime: n - 4,
@@ -61,7 +61,7 @@ export interface Passo { titulo: string; texto: string; certo: string; criar(ten
 export const TUTORIAL: Passo[] = [
   { titulo: 'Chute', texto: 'Dedo na bola, arraste até o canto do gol e solte. Mais rápido, mais forte.', certo: 'É isso. O canto manda mais que a força.', criar: () => ({ ...criarSituacao('parada', 2024, 12, 'direita'), bola: { x: -0.6, z: 15.5, vx: 0, vz: 0 }, goleiro: { nivel: 12, x: 0.75, z: 0.7 } }) },
   { titulo: 'Bola rolando', texto: 'Ponha o dedo na bola e espere: comece o arraste quando o anel encostar nela.', certo: 'Contato na hora certa sai muito mais preciso.', criar: (t) => { const l = t % 2 ? 1 : -1; return { ...criarSituacao('rolando', 900 + t, 5, 'normal'), defensores: [], goleiro: { nivel: 5, x: l * 1.1, z: 0.7 } }; } },
-  { titulo: 'Falta', texto: 'Passe por cima da barreira ou faça um traço curvo para contornar.', certo: 'Traço curvo, bola curva.', criar: (t) => ({ ...criarSituacao('falta', 300 + t, 12, 'normal'), vento: 0 }) },
+  { titulo: 'Falta', texto: 'Arraste até o gol: os pontos mostram o caminho. Com a bola no ar, arraste para o lado e ela faz curva.', certo: 'Mirou, soltou, puxou. É assim.', criar: (t) => ({ ...criarSituacao('falta', 300 + t, 12, 'normal'), vento: 0 }) },
   { titulo: 'Passe', texto: 'Arraste da bola até o companheiro com o anel amarelo.', certo: 'Passe certo aproxima o elenco de você.', criar: (t) => { const s = criarPasse('passe', 40 + t, 20, 60); return { ...s, defensores: umZagueiro(s) }; } },
   { titulo: 'Lançamento', texto: 'Agora a bola vai pelo alto. Mire à frente de quem corre, antes que ele passe da linha: depois dela é impedimento.', certo: 'No espaço, ele chega primeiro.', criar: (t) => { const s = criarPasse('lancamento', 70 + t, 20, 60); return { ...s, defensores: umZagueiro(s) }; } },
   { titulo: 'Drible', texto: 'Espere o marcador dar o bote. A seta acende no lado livre: arraste para lá.', certo: 'Passou por ele, o chute é seu.', criar: (t) => criarDrible(80 + t, 15) },

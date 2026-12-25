@@ -139,20 +139,25 @@ const BOLINHAS = 18;
 export class Previa {
   readonly malha: THREE.InstancedMesh;
   private m = new THREE.Matrix4();
-  constructor() {
-    this.malha = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff6e0', transparent: true, opacity: 0.9, depthTest: false }), BOLINHAS);
+  private cor = new THREE.Color();
+  constructor(private quantas = BOLINHAS, private clara = '#fff6e0', opacidade = 0.9) {
+    this.malha = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshBasicMaterial({ transparent: true, opacity: opacidade, depthTest: false }), quantas);
     this.malha.frustumCulled = false; this.malha.visible = false; this.malha.renderOrder = 8;
   }
-  /** `pts` traz n pontos xyz igualmente espaçados. */
-  mostrar(pts: Float32Array, n: number): void {
-    this.malha.visible = n > 1;
-    for (let i = 0; i < BOLINHAS; i++) {
-      const k = i / (BOLINHAS - 1), j = Math.min(n - 1, Math.floor(k * (n - 1)));
-      const e = i === 0 ? 0 : 1 - k * 0.55;
+  /** `pts` traz n pontos xyz igualmente espaçados. Desenha de `de` em diante; de `bate` em diante, em vermelho.
+   * Com `olho`, os pontos têm o mesmo tamanho na tela de perto e de longe, e o último, maior, marca onde a bola chega. */
+  mostrar(pts: Float32Array, n: number, de = 0, bate = -1, escala = 1, olho?: THREE.Vector3): void {
+    this.malha.visible = n - de > 1;
+    if (!this.malha.visible) return;
+    for (let i = 0; i < this.quantas; i++) {
+      const k = i / (this.quantas - 1), j = Math.min(n - 1, de + Math.floor(k * (n - 1 - de)));
+      const longe = olho ? Math.hypot(pts[j * 3]! - olho.x, pts[j * 3 + 1]! - olho.y, pts[j * 3 + 2]! - olho.z) * 0.085 * (i === this.quantas - 1 ? 2.3 : 1) : 1 - k * 0.55;
+      const e = i === 0 ? 0 : longe * escala;
+      this.malha.setColorAt(i, this.cor.set(bate >= 0 && j >= bate ? '#ff3b1f' : this.clara));
       this.m.makeScale(e, e, e).setPosition(pts[j * 3]!, pts[j * 3 + 1]!, pts[j * 3 + 2]!);
       this.malha.setMatrixAt(i, this.m);
     }
-    this.malha.instanceMatrix.needsUpdate = true;
+    this.malha.instanceMatrix.needsUpdate = true; this.malha.instanceColor!.needsUpdate = true;
   }
 }
 

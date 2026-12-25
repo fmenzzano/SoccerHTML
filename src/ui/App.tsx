@@ -112,6 +112,8 @@ function Jogo() {
       )}
       {mirando && modo === 'primeiro' && !s.arrastando && <Dedo />}
       {fase === 'mira' && modo === 'tutorial' && !s.arrastando && !L.obterPalco()?.vezDoColega && <MaoGuia />}
+      {fase === 'mira' && sit?.tipo === 'falta' && modo !== 'tutorial' && !s.arrastando && !palco?.vezDoColega && <div className="guia-tarde"><MaoGuia /></div>}
+      {sit?.tipo === 'falta' && (fase === 'golpe' || fase === 'voo') && <Puxar />}
       {dica && !resultado && <div key={dica.n} className={`dica ${sit?.tipo === 'drible' || fase === 'finta' ? 'no-alto' : ''}`} role="status">{dica.texto}</div>}
       {mirando && palco?.podeBater && <Bater />}
       {resultado && sit && fase !== 'replay' && <Manchete />}
@@ -130,6 +132,24 @@ function Bater() {
     onPointerMove={(e) => { if (!pontos.current.length || driblou.current) return; pontos.current.push(ponto(e)); driblou.current = L.obterPalco()?.puxarDe(pontos.current) ?? false; }}
     onClick={() => { if (!driblou.current) L.obterPalco()?.bater(); }}><Icone nome="bola" />Chutar</button>;
 }
+
+/** Falta no ar: mostra que dá para puxar e quanto o dedo está puxando. Some quando a curva trava. */
+function Puxar() {
+  const caixa = useRef<HTMLDivElement>(null), bola = useRef<HTMLElement>(null);
+  useEffect(() => {
+    let q = 0;
+    const ver = () => {
+      const p = L.obterPalco(), u = p?.forcaPuxada ?? 0;
+      if (caixa.current) { caixa.current.style.opacity = p?.podePuxar ? '1' : '0'; caixa.current.dataset.lado = u < 0 ? 'esq' : u > 0 ? 'dir' : ''; }
+      if (bola.current) bola.current.style.transform = `translateX(${u * 78}px)`;
+      q = requestAnimationFrame(ver);
+    };
+    ver();
+    return () => cancelAnimationFrame(q);
+  }, []);
+  return <div className="puxar" ref={caixa}><b>Arraste para o lado</b><div aria-hidden="true"><Seta /><i ref={bola} /><Seta /></div></div>;
+}
+const Seta = () => <svg viewBox="0 0 24 24"><path d="M5 4l7 8-7 8M13 4l7 8-7 8" fill="none" stroke="currentColor" strokeWidth="3.500" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
 function PlacarLance() {
   const p = C.useCarreira((s) => s.antes), c = L.useLoja((s) => s.salvo.carreira);
