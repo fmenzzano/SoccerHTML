@@ -62,7 +62,7 @@ const ponto = (i: number, r: number): [number, number] => { const a = (i / N) * 
 const volta = (r: (i: number) => number) => `M${K.ATRIBUTOS.map((_, i) => ponto(i, r(i)).map((x) => x.toFixed(1)).join(' ')).join('L')}Z`;
 /** Os sete atributos de uma vez. O traço verde é o que chuteira e itens somam. */
 export function Radar({ c }: { c: K.Carreira }) {
-  const e = K.emCampo(c, 100), soma = K.ATRIBUTOS.some((a) => e[a] > c.ficha[a]), o = K.media(c.ficha), mais = K.maisOverall(c);
+  const e = K.emCampo(c, 100), soma = K.ATRIBUTOS.some((a) => e[a] > c.ficha[a]);
   // A moldura acompanha o seu nível: assim dá para ver onde você é forte e onde é fraco. Cada anel vale 10.
   const tudo = K.ATRIBUTOS.flatMap((a) => [c.ficha[a], e[a]]), teto = Math.min(100, Math.ceil((Math.max(...tudo) + 5) / 10) * 10), piso = Math.max(0, Math.floor((Math.min(...tudo) - 14) / 10) * 10);
   const raio = (v: number) => (Math.max(0, Math.min(teto, v) - piso) / (teto - piso)) * RAIO, aneis = Array.from({ length: (teto - piso) / 10 - 1 }, (_, i) => piso + 10 * (i + 1));
@@ -80,7 +80,6 @@ export function Radar({ c }: { c: K.Carreira }) {
         {K.ATRIBUTOS.map((a, i) => { const [x, y] = ponto(i, RAIO + 9), lado = Math.abs(x) < 5 ? 'middle' : x > 0 ? 'start' : 'end', nome = a === 'forca' ? 'Força' : NOME_ATRIBUTO[a];
           return <text key={a} x={x} y={i === 0 ? y - 1 : y + 6 + (y > 60 ? 6 : 0)} textAnchor={lado}>{nome} <tspan>{c.ficha[a]}</tspan></text>; })}
       </svg>
-      <figcaption><span><i />Você, <b>{o}</b></span>{soma && <span className="itens"><i />Com chuteira e itens, <b>{o + mais}</b></span>}</figcaption>
     </figure>
   );
 }

@@ -18,7 +18,6 @@ import { LUXOS, type Luxo } from '../data/aparencia';
 import { Compra } from './Compra';
 import { Escudo } from './Escudo';
 import { Radar } from './Carta';
-import { SeloOverall } from './SeloOverall';
 import { Remedios } from './Desempenho';
 import { Icone } from './Icone';
 import { Repertorio } from './Repertorio';
@@ -60,12 +59,22 @@ export const MOTIVO: Record<Exclude<V.Banco, null>, string> = {
   reserva: 'Você ainda é reserva: banco e meio salário. Convença o técnico para virar titular.',
 };
 
-function ComoSobe({ c }: { c: K.Carreira }) {
-  const aberto = C.useCarreira((x) => x.explica), o = Tr.caminhoOverall(c.ficha);
+/** O overall aparece só aqui: número grande, anel com o caminho até o próximo e o mapa dos atributos embaixo. */
+function Overall({ c }: { c: K.Carreira }) {
+  const aberto = C.useCarreira((x) => x.explica), o = Tr.caminhoOverall(c.ficha), mais = K.maisOverall(c), volta = 2 * Math.PI * 52;
   return (
-    <section className="como-sobe"><button aria-expanded={aberto} onClick={() => C.explicarOverall(!aberto)}><span>Próximo overall: <b>{o.hoje + 1}</b></span><i role="img" aria-label={`${Math.round(o.quanto * 100)}% do caminho`}><s style={{ width: `${o.quanto * 100}%`, background: corDe(o.quanto * 100) }} /></i><em>{aberto ? 'Fechar' : 'Como sobe?'}</em></button>
-      {aberto && <><p>O overall é a média dos seus sete atributos. {o.faltam === 1 ? 'Falta 1 ponto' : `Faltam ${o.faltam} pontos`} de atributo para o próximo.</p>
-        <ul><li><b>Treinando</b>Cada atributo tem o seu treino, logo abaixo.</li><li><b>Jogando</b>Gol melhora finalização e força. Falta, a curva. Passe, drible e pênalti, o atributo deles.</li><li><b>Com pontos livres</b>Boas notas dão pontos para pôr onde quiser.</li><li><b>Com itens</b>Chuteira e itens de performance somam por cima, no número verde. Os clubes olham só o seu overall.</li></ul></>}</section>
+    <section className="ovr">
+      <div className="ovr-topo">
+        <div className="ovr-anel" role="img" aria-label={`${o.hoje}, ${Math.round(o.quanto * 100)}% do caminho até ${o.hoje + 1}`}>
+          <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" /><circle className="cheio" cx="60" cy="60" r="52" strokeDasharray={`${o.quanto * volta} ${volta}`} /></svg><b>{o.hoje}</b></div>
+        <div className="ovr-lado"><h2>Overall</h2>
+          {mais > 0 && <p><sup>+{mais}</sup> com chuteira e itens</p>}
+          <button aria-expanded={aberto} onClick={() => C.explicarOverall(!aberto)}>{aberto ? 'Fechar' : 'Como sobe?'}</button></div>
+      </div>
+      {aberto && <div className="como-sobe"><p>É a média dos seus sete atributos. {o.faltam === 1 ? 'Falta 1 ponto' : `Faltam ${o.faltam} pontos`} de atributo para fechar o anel e subir.</p>
+        <ul><li><b>Treinando</b>Cada atributo tem o seu treino, logo abaixo.</li><li><b>Jogando</b>Gol melhora finalização e força. Falta, a curva. Passe, drible e pênalti, o atributo deles.</li><li><b>Com pontos livres</b>Boas notas dão pontos para pôr onde quiser.</li><li><b>Com itens</b>Chuteira e itens de performance somam por cima, no número verde. Os clubes olham só o número grande.</li></ul></div>}
+      <Radar c={c} />
+    </section>
   );
 }
 
@@ -74,13 +83,12 @@ export function Treinos() {
   const c = useMinha(), e = K.emCampo(c, 100), preco = Tr.precoTreino(c), hoje = K.energiaHoje(c), depois = K.energiaHoje({ ...c, energia: c.energia - Tr.TREINO.energia }), min = V.VIDA.bancoEnergia, podre = c.energia < Tr.TREINO.energia + 10, custoMin = Math.min(...K.ATRIBUTOS.filter((k) => c.ficha[k] < 95).map((k) => K.custoPonto(c.ficha[k]))), gasta = c.pontos >= custoMin;
   return (
     <>
-      <div className="semana-topo"><h2>Evoluir</h2><SeloOverall c={c} /></div>
-      <Radar c={c} />
+      <Overall c={c} />
+      <div className="treinar-topo"><h2>Treinar</h2>{!gasta && c.pontos > 0 && Number.isFinite(custoMin) && <span><b>{c.pontos}</b> {c.pontos === 1 ? 'ponto' : 'pontos'}, +1 custa <b>{custoMin}</b></span>}</div>
       <Escola c={c} />
-      <ComoSobe c={c} />
       <Barra rotulo="Energia para o próximo jogo" v={hoje} baixo={V.VIDA.bancoEnergia} />
       {!c.desfalque && (hoje < min || depois < min) && <p className="previsao banco">{hoje < min ? `Abaixo de ${min}% você começa no banco. Recupere a perna na sua semana.` : podre ? `O corpo não aguenta outro treino nesta semana.` : `Cuidado: mais um treino leva você a ${Math.round(depois)}%, e abaixo de ${min}% é banco.`}</p>}
-      {gasta ? <p className="tem-pontos"><b>{c.pontos}</b> {c.pontos === 1 ? 'ponto livre' : 'pontos livres'}. Escolha onde pôr.</p> : <p className="recado">{c.pontos > 0 && Number.isFinite(custoMin) ? `Você tem ${c.pontos} ${c.pontos === 1 ? 'ponto' : 'pontos'}. O próximo +1 custa ${custoMin}. ` : ''}Treine três lances: cada acerto enche a barra. {preco ? `O próximo treino custa ${dinheiro(preco)}.` : 'O primeiro é de graça.'}</p>}
+      {gasta && <p className="tem-pontos"><b>{c.pontos}</b> {c.pontos === 1 ? 'ponto livre' : 'pontos livres'}. Escolha onde pôr.</p>}
       <ul className="atributos treinos">{K.ATRIBUTOS.map((k) => { const t = Tr.travaTreino(c, k), custo = K.custoPonto(c.ficha[k]), mais = e[k] - c.ficha[k], sobe = c.pontos >= custo && c.ficha[k] < 95, cheia = Math.floor((c.progresso[k] / Tr.barraDe(c.ficha[k])) * 100); return (
         <li key={k} className={gasta ? 'com-ponto' : ''}>
           <strong>{c.ficha[k]}{mais !== 0 && <small className={mais > 0 ? 'mais' : 'menos'}>{mais > 0 ? '+' : ''}{mais}</small>}</strong>
