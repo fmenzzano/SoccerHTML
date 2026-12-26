@@ -5,7 +5,7 @@ import type { Carreira } from './carreira';
 import { conferir, somar } from './conquistas';
 import { Rng, derivar } from './rng';
 import { traderNovo, traderValido, type Trader } from './trader';
-import { gastar, livres, subir } from './vida';
+import { gastar, livres, subir, tetoEnergia } from './vida';
 
 export interface Patrimonio { veraneios: number[]; negocios: Record<string, number>; aplicado: Record<Aplicacao, number>; /** Quanto cada aplicação mudou no último jogo. */ ultimo: Record<Aplicacao, number>; equipe: Funcao[]; trader: Trader }
 export interface Namoro { quem: 'namorada' | 'namorado'; nome: string; afeto: number; jogos: number; casados?: boolean }
@@ -43,9 +43,11 @@ export const custoDe = (c: Carreira, k: Funcao) => Math.max(20, Math.round((c.sa
 export const custosExtras = (c: Carreira) => c.patrimonio.veraneios.reduce((s, n) => s + VERANEIOS[n]!.custo, 0) + c.patrimonio.equipe.reduce((s, k) => s + custoDe(c, k), 0);
 export const aluguelDaCasa = (n: number) => Math.round((CASAS[n]!.preco * NEGOCIO.aluguelCasa) / 5) * 5;
 
+/** Descansar mais abaixa o teto do que dá para guardar: a energia no jogo é a mesma, só muda de lugar. */
+const noTeto = (c: Carreira): Carreira => ({ ...c, energia: Math.min(c.energia, tetoEnergia(c)) });
 export function comprarVeraneio(c: Carreira, n: number): Carreira {
   const q = VERANEIOS[n];
-  return !q || c.patrimonio.veraneios.includes(n) || c.dinheiro < q.preco ? c : conferir(com(c, { veraneios: [...c.patrimonio.veraneios, n] }, -q.preco));
+  return !q || c.patrimonio.veraneios.includes(n) || c.dinheiro < q.preco ? c : conferir(noTeto(com(c, { veraneios: [...c.patrimonio.veraneios, n] }, -q.preco)));
 }
 export const quantos = (c: Carreira, id: string) => c.patrimonio.negocios[id] ?? 0;
 export function comprarNegocio(c: Carreira, id: string): Carreira {

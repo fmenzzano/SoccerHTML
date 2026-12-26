@@ -33,7 +33,7 @@ export function abrirJanela(c: Carreira, rng: Rng): void {
 }
 
 const comJanela = (c: Carreira, j: Partial<Janela>): Carreira => ({ ...c, janela: { ...c.janela!, ...j } });
-export const podeProcurar = (c: Carreira, id: string) => !!c.janela && c.janela.pedidos > 0 && !c.janela.assinou && !c.janela.respostas.some((r) => r.clube === id) && !c.propostas.some((p) => p.clube === id) && ['titular', 'reserva'].includes(interesse(c, acharClube(c, id)!).tipo);
+export const podeProcurar = (c: Carreira, id: string) => !!c.janela && c.janela.pedidos > 0 && !c.janela.assinou && !c.janela.respostas.some((r) => r.clube === id) && !c.propostas.some((p) => p.clube === id) && !!acharClube(c, id) && ['titular', 'reserva'].includes(interesse(c, acharClube(c, id)!).tipo);
 /** Aqui a resposta sai na hora e o técnico não fica sabendo. */
 export function procurar(c: Carreira, id: string): Carreira {
   if (!podeProcurar(c, id)) return c;

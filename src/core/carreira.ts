@@ -219,9 +219,20 @@ export function clubesIniciais(pais: Pais = 'BR'): Clube[] {
   return novoPais(pais).filter((c) => c.div === 'B').sort((a, b) => a.forca - b.forca).slice(0, 3);
 }
 
+/** Pedaço pequeno faltando não pode custar a carreira: volta ao padrão. */
+function consertar(c: Carreira | null): Carreira | null {
+  if (!c || typeof c !== 'object') return null;
+  // `null` no lugar de número vem de um cálculo que deu NaN; ausente é save de antes do elenco.
+  if (c.elenco === null || (c.elenco === undefined && typeof c.torcida === 'number')) c = { ...c, elenco: ELENCO_NOVO };
+  const temBota = !Array.isArray(c.chuteiras) || (c.chuteiras.every((k) => typeof k === 'string') && c.chuteiras.includes(c.calcada)), temAnos = !Array.isArray(c.historico) || c.historico.every((h) => h && typeof h === 'object');
+  if (temBota && temAnos) return c;
+  const botas = [...new Set(['surrada', ...c.chuteiras.filter((k) => typeof k === 'string')])];
+  return { ...c, chuteiras: temBota ? c.chuteiras : botas, calcada: temBota || botas.includes(c.calcada) ? c.calcada : 'surrada', historico: temAnos ? c.historico : c.historico.filter((h) => h && typeof h === 'object') };
+}
+
 /** Aceita só carreira que o jogo consegue abrir. */
 export function carreiraValida(x: unknown): Carreira | null {
-  const c = x as Carreira | null;
+  const c = consertar(x as Carreira | null);
   const n = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
   if (!c || typeof c !== 'object' || c.versao !== 1 || typeof c.nome !== 'string' || c.nome.length > 24) return null;
   if (!c.ficha || !ATRIBUTOS.every((k) => n(c.ficha[k])) || ![c.seed, c.rodada, c.ano, c.idade, c.energia, c.dinheiro, c.salario, c.fama, c.moral, c.pontos].every(n)) return null;
