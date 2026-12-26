@@ -36,7 +36,7 @@ await Promise.race([fim, Promise.all([0, 1, 2].map(async (k) => {
   p.on('pageerror', (e) => { const m = `erro: ${e.message.slice(0, 160)} ${(e.stack ?? '').split('\n')[1]?.trim().slice(0, 90) ?? ''}`; if (!achados.has(m)) achados.set(m, onde); }); p.on('console', (m) => { if (m.type() === 'error' && !achados.has(m.text().slice(0, 160))) achados.set(m.text().slice(0, 160), onde); });
   // O tsx marca as funções com __name, que não existe na página.
   await p.addInitScript('window.__name = (f) => f');
-  await p.goto(`${url}?teste=1&leve=1`); await p.waitForFunction('window.__jogo?.palco?.faseAtual === "mira"', null, { timeout: 60000 });
+  await p.goto(`${url}?teste=1&leve=1`, { timeout: 60_000 }); await p.waitForFunction('window.__jogo?.palco?.faseAtual === "mira"', null, { timeout: 60000 });
   // Sem placa de vídeo, desenhar a cena toma o tempo todo: aqui só as telas interessam, e o lance corre sem desenho.
   await p.evaluate('window.__jogo.palco.r.render = () => {}');
   for (const [nome, c] of lista.filter((_, i) => i % 3 === k)) {
