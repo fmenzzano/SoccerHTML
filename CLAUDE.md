@@ -32,6 +32,8 @@ Jogo web de carreira de futebol para celular, em português do Brasil. Direção
 
 Navegação: cinco abas (`inicio`, `treinos`, `tabela`, `jornada`, `mais`); o resto mora em `ui/Mais.tsx` (`MORA`). `core/abertura.ts` diz com quantos jogos cada parte da loja abre.
 
+`data/uniformes.ts` diz a cor da bermuda, do meião e dos detalhes de cada clube; `c1` e `c2` são as cores do escudo.
+
 `data/chuteiras.ts` lista as chuteiras por série e `ui/Bota.tsx` desenha cada uma pelo `id`: chuteira nova precisa dos dois. `JANELAS` (`core/carreira.ts`) diz em que rodadas dá para trocar de clube.
 
 `ui/Carta.tsx` tem a carta do jogador, os medidores do Início e o radar; `ui/Overall.tsx` tem o número e a barra do overall, em Evoluir e no fim do treino; `ui/Vento.tsx` mostra o vento da falta com o que `core/vento.ts` calcula.

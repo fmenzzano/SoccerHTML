@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react';
 import { APARENCIA, CORES_CABELO, METAIS, OLHOS, PELES, type Aparencia, type Luxo } from '../data/aparencia';
 import { clubeBase } from '../data/clubes';
 import { Arte } from './Camisa';
+import { letra, uniforme } from '../data/uniformes';
 import { Barba, CabeloAtras, CabeloFrente } from './Cabelo';
 
 const T = { stroke: '#101a2b', strokeWidth: 2.2, strokeLinejoin: 'round', strokeLinecap: 'round' } as const;
@@ -33,17 +34,17 @@ const Tinta = () => <g fill="none" stroke={TINTA} opacity=".72"><path d="M21.200
 
 /** Pessoa de frente, em pé, 100 x 200. Usada dentro de um svg. */
 export function Pessoa({ pele, a, usa = [], chuteira = '#ff5a36', clube, numero, passeio, ela = false }: Corpo) {
-  const k = useId(), rosto = ela ? DELICADO : MAXILAR, p = PELES[pele]!, cor = CORES_CABELO[a.cor]![1], c = clube ? clubeBase(clube) : null, comprida = a.manga === 'comprida', t = a.tatuagem, doisBracos = t === 'bracos' || t === 'fechado', bracos = doisBracos || t === 'braco', perna = t === 'perna' || t === 'fechado', nuca = t === 'pescoco' || t === 'fechado';
-  const pano = c?.c1 ?? passeio ?? '#fff6e0', calcao = c?.c2 ?? '#24478a', solta = a.camisa === 'fora' || !c;
+  const k = useId(), rosto = ela ? DELICADO : MAXILAR, p = PELES[pele]!, cor = CORES_CABELO[a.cor]![1], c = clube ? clubeBase(clube) : null, u = c && uniforme(c), comprida = a.manga === 'comprida', t = a.tatuagem, doisBracos = t === 'bracos' || t === 'fechado', bracos = doisBracos || t === 'braco', perna = t === 'perna' || t === 'fechado', nuca = t === 'pescoco' || t === 'fechado';
+  const pano = c?.c1 ?? passeio ?? '#fff6e0', calcao = u?.calcao ?? '#24478a', solta = a.camisa === 'fora' || !c;
   const tronco = solta ? 'M33 63L43 60Q50 67 57 60L67 63Q73 67 72.5 76L71 118Q50 123 29 118L27.5 76Q27 67 33 63Z' : 'M33 63L43 60Q50 67 57 60L67 63Q73 67 72.5 76L69 110H31L27.5 76Q27 67 33 63Z';
   const camisa = <g><clipPath id={k}><path d={tronco} /></clipPath><g clipPath={`url(#${k})`}><path d="M20 55h60v72H20z" fill={pano} />{c && <g transform="translate(20 55) scale(.5)"><Arte c={c} /></g>}<path d="M62 58L80 60V126H63Q67 92 62 58Z" fill="#101a2b" opacity=".14" /></g><path d={tronco} fill="none" {...T} /><path d="M43 60Q50 67 57 60" fill={p} {...T} />
-    {numero !== undefined && <text x="50" y="96" textAnchor="middle" fontSize="19" fontWeight="800" fill="#fff6e0" {...T} strokeWidth="3.6" paintOrder="stroke">{numero}</text>}</g>;
+    {numero !== undefined && <text x="50" y="96" textAnchor="middle" fontSize="19" fontWeight="800" {...T} {...(c && u && letra(c, u))} strokeWidth="3.6" paintOrder="stroke">{numero}</text>}</g>;
   const calca = c ? <path d={solta ? 'M31 106H69L72 140H52L50 124 48 140H28Z' : 'M31 108H69L73 141H52L50 125 48 141H27Z'} fill={calcao} {...T} /> : <path d="M31 106H69L68 182H53L50 128 47 182H32Z" fill={calcao} {...T} />;
   return (
     <>
       <CabeloAtras a={a} cor={cor} id={k} ela={ela} />
       <Dois>
-        {c && <><path d="M32 138L33 160H46L47 138Z" fill={p} {...T} /><path d="M32 154Q39 151 46 154L45.5 182H34Z" fill={c.c1} {...T} /></>}
+        {c && <><path d="M32 138L33 160H46L47 138Z" fill={p} {...T} /><path d="M32 154Q39 151 46 154L45.5 182H34Z" fill={u!.meiao} {...T} /></>}
         <path d="M33 180H46.5V190Q46 194 40 194H27Q23 194 24 189 26 184 33 183Z" fill={c ? chuteira : '#fff6e0'} {...T} />
         <path d="M22.5 86Q19 102 20 118" fill="none" stroke="#101a2b" strokeWidth="13" strokeLinecap="round" /><path d="M22.5 86Q19 102 20 118" fill="none" stroke={comprida ? pano : p} strokeWidth="8.6" strokeLinecap="round" />
         <circle cx="20" cy="120" r="6" fill={a.pulso === 'luvas' && !passeio ? '#23262f' : p} {...T} />{(a.pulso === 'munhequeira' || a.pulso === 'escura') && !passeio && <path d="M14.5 107h11v6.5h-11z" fill={a.pulso === 'escura' ? '#23262f' : '#fff'} {...T} strokeWidth="1.7" />}
@@ -52,10 +53,10 @@ export function Pessoa({ pele, a, usa = [], chuteira = '#ff5a36', clube, numero,
       </Dois>
       {!comprida && bracos && <Tinta />}{!comprida && doisBracos && <g transform="translate(100 0) scale(-1 1)"><Tinta /></g>}
       {solta ? <>{calca}{camisa}</> : <>{camisa}{calca}</>}
-      <Dois><path d="M34 63Q23 65 20 78L16.5 92 28.5 95 32 82Z" fill={c && c.arte === 'liso' ? c.c2 : pano} {...T} /></Dois>
+      <Dois><path d="M34 63Q23 65 20 78L16.5 92 28.5 95 32 82Z" fill={pano} {...T} />{u?.ombro && <path d="M31.500 66.500Q25 69 23 79" fill="none" stroke={u.ombro} strokeWidth="1.500" />}{u && !comprida && <path d="M17.500 88L29.700 91 28.500 95 16.500 92Z" fill={u.detalhe} {...T} strokeWidth="1.500" />}</Dois>
       {usa.includes('relogio') && <g transform="rotate(-4 80 111)"><path d="M74.5 108h11v6h-11z" fill={OURO} {...T} strokeWidth="1.8" /><circle cx="80" cy="111" r="4.6" fill="#fff6e0" stroke={OURO} strokeWidth="2.4" /><circle cx="80" cy="111" r="6" fill="none" {...T} strokeWidth="1.5" /><path d="M80 108.6V111l1.7 1" fill="none" {...T} strokeWidth="1.2" /></g>}
       {/* pescoço, corrente e cabeça */}
-      <path d={ela ? "M43.5 48V60Q50 66 56.5 60V48Z" : "M41 48V61Q50 67 59 61V48Z"} fill={p} {...T} /><path d="M44.5 52Q50 58 55.5 52V56Q50 60 44.5 56Z" fill="#101a2b" opacity=".2" />
+      <path d={ela ? "M43.5 48V60Q50 66 56.5 60V48Z" : "M41 48V61Q50 67 59 61V48Z"} fill={p} {...T} /><path d="M44.5 52Q50 58 55.5 52V56Q50 60 44.5 56Z" fill="#101a2b" opacity=".2" />{u && <><path d="M41 60.500Q50 68 59 60.500" fill="none" {...T} strokeWidth="5" /><path d="M41 60.500Q50 68 59 60.500" fill="none" stroke={u.detalhe} strokeWidth="2.400" /></>}
       {nuca && <g fill="none" stroke={TINTA} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" opacity=".75"><path d="M43 53.500l3.400 2.400-3.200 2.200 4 2.600M57 53.500l-3.400 2.400 3.200 2.200-4 2.600" /><path d="M50 58.600l1 2.100 2.200.300-1.600 1.500" /></g>}
       {usa.includes('corrente') && <g fill="none"><path d="M40.5 61Q42 80 50 82T59.5 61" stroke="#101a2b" strokeWidth="5" /><path d="M40.5 61Q42 80 50 82T59.5 61" stroke={OURO} strokeWidth="2.8" strokeDasharray="3 1" /><circle cx="50" cy="85" r="4.5" fill={OURO} {...T} strokeWidth="1.7" /></g>}
       <Dois><ellipse cx="30.5" cy="37.5" rx="4" ry="5.6" fill={p} {...T} /><path d="M29 35.5q2.4 1.6 1 5" fill="none" stroke="#101a2b" strokeWidth="1.1" opacity=".55" />
