@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { LEVE, arrastar, fase } from './apoio';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { APP } from '../src/config/app';
 import { ORDEM_PELES } from '../src/data/aparencia';
 import { abrirTorneio } from '../src/core/selecao';
 import * as K from '../src/core/carreira';
@@ -12,6 +13,7 @@ const J = (p: Page, f: string) => p.evaluate(`(() => { const { palco, loja, carr
 const vigiar = (page: Page) => { const e: string[] = []; page.on('pageerror', (x) => e.push(x.message)); page.on('console', (m) => { if (m.type() === 'error') e.push(m.text()); }); return e; };
 /** Vai a uma tela que mora em "Mais". */
 const ir = async (page: Page, nome: string) => { await page.locator('nav').getByRole('button', { name: 'Mais' }).click(); await page.locator('.mais-tela').getByRole('button', { name: new RegExp(`^${nome}`) }).click(); };
+const nova = () => K.novaCarreira({ nome: 'Tião', pe: 'direito', estilo: 'matador', seed: 8, acertos: 2 });
 const criar = async (page: Page) => {
   await page.goto(`./?teste=1${LEVE}`);
   await fase(page, 'mira');
@@ -791,4 +793,32 @@ test('loja de chuteiras em séries, compra da lenda e janela fechada na reta fin
   await abrir({ ...base, rodada: 9, propostas: ofertas }); await page.locator('nav').getByRole('button', { name: 'Carreira' }).click();
   await expect(page.getByRole('button', { name: 'Aceitar' })).toBeEnabled();
   expect(erros).toEqual([]);
+});
+
+test('erro em uma tela mostra saída, e a carreira continua lá', async ({ page }) => {
+  await criar(page);
+  await page.evaluate((c) => { const j = (window as any).__jogo; j.loja.salvar({ carreira: c, tutorial: true, jaJogou: true }); j.carreira.abrir('inicio'); }, nova() as any);
+  await expect(page.locator('.casa')).toBeVisible();
+  // Estraga só o que está na memória: o que foi gravado fica bom.
+  await page.evaluate(() => { const l = (window as any).__jogo.loja.useLoja, s = l.getState().salvo; l.setState({ salvo: { ...s, carreira: { ...s.carreira, clubes: null } } }); });
+  await expect(page.getByRole('heading', { name: 'Essa tela falhou' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Salvar arquivo da carreira' })).toBeVisible();
+  await page.screenshot({ path: `.shots/caiu-${page.viewportSize()!.width}.png` });
+  await page.getByRole('button', { name: 'Abrir de novo' }).click();
+  await fase(page, 'mira').catch(() => undefined);
+  await expect.poll(() => J(page, 'c && c.nome').catch(() => null), { timeout: 30_000 }).toBe('Tião');
+});
+
+test('carreira que não abre fica guardada e volta quando o jogo souber abrir', async ({ page }) => {
+  await criar(page);
+  /** Mexe direto no que está gravado no aparelho. */
+  const banco = (f: string) => page.evaluate(`new Promise((ok, erro) => { const a = indexedDB.open('SLUG'); a.onerror = () => erro(a.error); a.onsuccess = () => { const t = a.result.transaction('kv', 'readwrite'), o = t.objectStore('kv'); let r = null; const devolve = (x) => { r = x; }; (${f})(o, devolve); t.oncomplete = () => { a.result.close(); ok(r); }; }; })`.replace('SLUG', APP.slug)) as Promise<any>;
+  const c = JSON.stringify(nova()), base = JSON.stringify({ schemaVersion: 1, jaJogou: true, tutorial: true, recorde: 700, mudou: 1 });
+  await banco(`(o) => o.put({ ...${base}, carreira: { ...${c}, energia: 'x' } }, 'estado')`);
+  await page.reload(); await expect.poll(() => J(page, 's.salvo.recorde').catch(() => null), { timeout: 30_000 }).toBe(700);
+  expect(await J(page, 'c')).toBeNull();
+  expect((await banco(`(o, devolve) => { o.get('resgate').onsuccess = (e) => devolve(e.target.result); }`)).nome).toBe('Tião');
+  // A versão nova sabe abrir: aqui, conserta o campo no lugar dela.
+  await banco(`(o) => { o.put(${c}, 'resgate'); o.put({ ...${base}, carreira: null }, 'estado'); }`);
+  await page.reload(); await expect.poll(() => J(page, 'c && c.nome').catch(() => null), { timeout: 30_000 }).toBe('Tião');
 });

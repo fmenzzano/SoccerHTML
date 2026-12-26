@@ -738,3 +738,4 @@ button.anel { background: none; border-radius: 50%; } .como-link { justify-self:
 .puxar i { width: 34px; height: 34px; border-radius: 50%; background: var(--sol); }
 .puxar[data-lado=esq] svg:first-child, .puxar[data-lado=dir] svg:last-child { color: var(--sol); }
 .janela-agora { padding: 8px 12px; border-radius: 8px; background: var(--noite-2); border-left: 5px solid var(--brasa-escura); font-size: 17px; line-height: 1.2; } .janela-agora b { display: block; font-size: 19px; } .janela-agora.aberta { border-color: var(--mar-escuro); }
+.caiu { display: grid; align-content: center; gap: 16px; padding: 24px; background: var(--noite, #0b1f3a); color: #fff; text-align: center; } .caiu h1, .caiu p { margin: 0; } .caiu p { font-size: 19px; line-height: 1.25; } .caiu .texto { color: #fff; }

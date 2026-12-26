@@ -14,6 +14,7 @@ Jogo web de carreira de futebol para celular, em português do Brasil. Direção
 - `npx tsx scripts/carreiras.ts [carreiras] [temporadas] [iniciante|medio|experiente] [empenho] [país]`: robôs jogam carreiras inteiras. Rode um processo por nível, em paralelo
 - `npx tsx scripts/niveis.ts <nível>`: quanto rende um atleta de 60 a 100
 - `npx tsx scripts/selecao.ts [torneios] [nível] [copa|america|clubes]`: quem ganha sem você e até onde um robô leva o time
+- `npx tsx scripts/bagunca.ts`, `estraga.ts` e `telas.ts`: robôs que procuram bug na carreira, no save e nas telas (ver `docs/CORRECOES.md`)
 - `npm run sim`: 10.000 chutes por cenário; compara com as metas e reescreve `docs/BALANCEAMENTO.md`
 
 ## Arquitetura
@@ -42,6 +43,8 @@ Corpo dos jogadores: `scripts/atleta.ts` modela e converte os movimentos, `src/a
 Falta: `core/falta.ts` calcula o caminho que a mira mostra, faz a bola de qualquer nível passar da barreira e entorta a bola puxada no ar. É a única exceção à gravação pronta: em `puxarNoAr` (`scene/palco.ts`) o lance é refeito com a mesma seed, e `decidiu` vem duas vezes (`parcial` ao sair do pé, definitivo quando a curva trava).
 
 Drible: `core/drible.ts` monta a fila de marcadores (`criarFila`, `proximoMarcador`, `baterDaFila`); a cena emenda um no outro em `seguirDrible` (`scene/palco.ts`) e cada drible vira uma etapa do mesmo lance. `scene/carretilha.ts` diz por onde o corpo passa nas carretilhas; os pés ficam em `carretilhar` (`scene/atleta.ts`).
+
+`ui/Rede.tsx` segura erro de tela. Save que não abre vai para `resgate` (`save/local.ts`) antes de qualquer gravação.
 
 Login: `src/config/nuvem.ts` vazio esconde a conta. O SQL com RLS está em `supabase/migrations/`.
 

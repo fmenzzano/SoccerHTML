@@ -4,8 +4,9 @@ import './ui/tokens.css';
 import './ui/estilo.css';
 import { createRoot } from 'react-dom/client';
 import { App } from './ui/App';
+import { Rede } from './ui/Rede';
 
 // Zoom por pinça no iOS ignora o viewport.
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 
-createRoot(document.getElementById('app')!).render(<App />);
+createRoot(document.getElementById('app')!).render(<Rede><App /></Rede>);

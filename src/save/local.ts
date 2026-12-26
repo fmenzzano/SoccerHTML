@@ -22,6 +22,9 @@ export function salvoInicial(reduzir = false): Salvo {
   return { schemaVersion: 1, jaJogou: false, tutorial: false, recorde: 0, recordeGols: 0, opcoes: { mudo: false, reduzir, maisTempo: false }, desafio: null, carreira: null, mudou: 0 };
 }
 
+/** Carreira que não abre não leva junto os recordes e as opções. */
+function abrirCarreira(x: unknown): Salvo['carreira'] { try { return carreiraValida(x); } catch { return null; } }
+
 /** Aceita só o que reconhece; dado estranho volta ao padrão em vez de quebrar. */
 export function validar(x: unknown, padrao = salvoInicial()): Salvo {
   if (typeof x !== 'object' || x === null || (x as Salvo).schemaVersion !== 1) return padrao;
@@ -38,7 +41,7 @@ export function validar(x: unknown, padrao = salvoInicial()): Salvo {
     recordeGols: num(s.recordeGols),
     opcoes: { ...padrao.opcoes, ...(s.opcoes ?? {}) },
     desafio: ok ? d : null,
-    carreira: carreiraValida(s.carreira),
+    carreira: abrirCarreira(s.carreira),
     mudou: num(s.mudou),
   };
 }
@@ -48,7 +51,14 @@ const abrir = () => (db ??= openDB(APP.slug, 1, { upgrade: (d) => { d.createObje
 
 export async function carregar(padrao: Salvo): Promise<Salvo> {
   try {
-    return validar(await (await abrir()).get('kv', 'estado'), padrao);
+    const d = await abrir(), cru = await d.get('kv', 'estado') as Partial<Salvo> | undefined, s = validar(cru, padrao);
+    if (s.carreira) return s;
+    // Não abriu: guarda à parte antes que o próximo passo grave por cima. Uma versão que saiba abrir devolve a carreira.
+    if (cru?.carreira) { await d.put('kv', cru.carreira, 'resgate'); return s; }
+    const salva = abrirCarreira(await d.get('kv', 'resgate'));
+    if (!salva) return s;
+    await d.delete('kv', 'resgate');
+    return { ...s, carreira: salva, jaJogou: true, tutorial: true };
   } catch {
     return padrao; // aba anônima ou armazenamento bloqueado: joga sem salvar
   }
