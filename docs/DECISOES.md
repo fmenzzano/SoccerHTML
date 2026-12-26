@@ -283,3 +283,7 @@ Um jogador saiu do 10º colocado na rodada 18, foi para o líder e ganhou o tít
 - **Só a Eterna soma em tudo (+10).** Com "tudo +11" ou "+16", o atleta 80 ia de 58% para 74% e 84% de gol. Cada chuteira cara agora tem especialidade.
 - **Companheiro que finaliza bate com força limitada.** Em time forte ele fazia até 84% dos passes virarem gol; agora fica entre 43% e 48%.
 - **O torneio do meio do ano tem aba na Tabela**, com os três jogos do grupo desde o começo, e ela abre primeiro enquanto você está nele.
+
+## Overall em destaque na Evoluir
+- **O overall aparece uma vez na tela**, em número grande. O anel em volta é o caminho até o próximo; antes ele estava no topo, na legenda do radar e em "Próximo overall".
+- **O radar não tem legenda.** Amarelo é o número grande e verde é o que chuteira e itens somam, ao lado dele.

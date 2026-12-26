@@ -465,7 +465,7 @@ tr.eu i { color: var(--papel); background: var(--tinta); }
 .extrato-jogo { display: grid; } .extrato-jogo li { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 46px; border-bottom: 1px solid #d9c89b; font-size: 21px; line-height: 1.05; animation: linha-entra 320ms ease-out both; } .extrato-jogo b { font-weight: 800; font-size: 23px; white-space: nowrap; } .extrato-jogo small { display: block; font-size: 17px; } .extrato-jogo .zero { color: #5d5646; } .extrato-jogo .sai b { color: var(--brasa-escura); } .pos .na-conta { text-align: right; }
 @keyframes linha-entra { from { opacity: 0; transform: translateY(8px); } }
 .pos-jogo .cartela h2 { font-size: 22px; font-weight: 800; }
-.selo-overall { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 8px; background: var(--noite-2); font-size: 17px; font-weight: 600; } .selo-overall b { color: var(--sol); font-size: 22px; font-weight: 800; }
+
 button.anel { background: none; border-radius: 50%; } .como-link { justify-self: center; text-decoration: underline; min-height: 44px; }
 .como-sobe { background: var(--noite-2); border-radius: 10px; padding: 12px 14px; display: grid; gap: 9px; } .como-sobe ul { display: grid; gap: 7px; } .como-sobe li b { display: block; color: var(--sol); font-weight: 800; }
 .prox-ponto { display: block; flex-basis: 100%; height: 7px; margin-top: 5px; border-radius: 4px; background: #06142a; overflow: hidden; } .prox-ponto s { display: block; height: 100%; background: var(--sol); } .tem-ponto .prox-ponto s { background: var(--tinta); } .tem-ponto .prox-ponto { background: #d9a400; }
@@ -591,7 +591,7 @@ button.anel { background: none; border-radius: 50%; } .como-link { justify-self:
 .grupo.dois { grid-template-columns: 1fr 1fr; }
 
 /* Overall com itens, ranking e performance */
-.selo-overall sup, .anel sup, .ranking sup { font-size: .55em; font-weight: 800; color: #7fe0d2; vertical-align: super; margin-left: 3px; line-height: 0; } .ranking sup.desce { color: #ff9b80; } .ranking .eu sup { color: #0b7d70; }
+.anel sup, .ranking sup { font-size: .55em; font-weight: 800; color: #7fe0d2; vertical-align: super; margin-left: 3px; line-height: 0; } .ranking sup.desce { color: #ff9b80; } .ranking .eu sup { color: #0b7d70; }
 .filtros { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .filtros span { display: block; font-size: 15px; font-weight: 700; margin-bottom: 3px; }
 .filtros select { width: 100%; min-height: 48px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--papel); color: var(--tinta); font: 700 18px/1 var(--fonte); }
 .ranking li { min-height: 52px; } .ranking i { min-width: 30px; } .ranking span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .ranking b { white-space: nowrap; font-size: 24px; }
@@ -636,7 +636,6 @@ button.anel { background: none; border-radius: 50%; } .como-link { justify-self:
 .radar { margin: 0; padding: 10px 6px 11px; border-radius: 12px; background: radial-gradient(circle at 50% 45%, #21518f, var(--noite-2) 70%); display: grid; justify-items: center; gap: 4px; } .radar svg { width: 100%; max-width: 420px; display: block; font-family: var(--fonte); }
 .radar .fundo { fill: #0b1f3a; } .radar .anel-radar { fill: none; stroke: #5b78a5; stroke-width: 1; opacity: .55; } .radar .base { fill: rgb(255 201 31 / .42); stroke: var(--sol); stroke-width: 2.5; stroke-linejoin: round; } .radar .com-itens { fill: rgb(20 184 166 / .3); stroke: var(--mar); stroke-width: 2; stroke-linejoin: round; } .radar circle { fill: var(--sol); stroke: #0b1f3a; stroke-width: 1.5; }
 .radar text { fill: #d6deea; font-size: 16px; font-weight: 600; } .radar tspan { fill: var(--papel); font-size: 20px; font-weight: 800; } .radar .forma { animation: cresce-radar 600ms cubic-bezier(.2, 1.3, .4, 1) both; } @keyframes cresce-radar { from { transform: scale(.2); opacity: 0; } }
-.radar figcaption { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 16px; font-size: 16px; } .radar figcaption span { display: flex; align-items: center; gap: 6px; white-space: pre-wrap; } .radar figcaption i { width: 12px; height: 12px; border-radius: 3px; background: var(--sol); } .radar .itens i { background: var(--mar); }
 .treinos li { grid-template-columns: 50px 1fr 84px; gap: 10px; padding: 7px 8px; background: var(--noite-2); border-radius: 10px; } .treinos .com-ponto { grid-template-columns: 50px 1fr 52px 80px; gap: 8px; } .treinos strong { text-align: center; font-size: 30px; line-height: 1; } .treinos strong small { display: block; margin: 2px 0 0; }
 @media (max-width: 375px) { .heroi { gap: 9px; } .medidores button { padding-right: 8px; } .medidores .icone { width: 23px; height: 23px; } .medidores button { grid-template-columns: 23px 1fr auto; } }
 @media (prefers-reduced-motion: reduce) { .carta .brilho, .radar .forma { animation: none; } }
@@ -665,7 +664,7 @@ button.anel { background: none; border-radius: 50%; } .como-link { justify-self:
 .estilo .semana-topo strong { font-size: 38px; line-height: 1; font-weight: 800; color: var(--sol); } .estilo .semana-topo small { font-size: 16px; font-weight: 600; color: #d6deea; margin-left: 5px; } .estilo h3 { margin: 4px 0 -6px; font-size: 19px; font-weight: 800; }
 .degraus { position: relative; } .degraus i { height: 16px; border-radius: 8px; } .degraus u { position: absolute; top: -3px; width: 4px; height: 22px; margin-left: -2px; border-radius: 2px; background: #5b78a5; } .degraus u.feito { background: var(--papel); }
 .moradas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .moradas button { display: flex; align-items: center; gap: 9px; min-height: 58px; padding: 7px 10px; text-align: left; background: var(--noite-2); border-radius: 9px; line-height: 1.1; } .moradas .icone { flex: none; width: 24px; height: 24px; color: var(--sol); } .moradas small { display: block; font-size: 15px; color: #d6deea; } .moradas b { font-size: 18px; font-weight: 800; }
-.casa .como-sobe { gap: 8px; } .como-sobe > button { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; min-height: 44px; font-size: 17px; } .como-sobe > button b { font-size: 21px; font-weight: 800; } .como-sobe em { font-style: normal; color: var(--sol); text-decoration: underline; }
+.casa .como-sobe { gap: 8px; }
 .placas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .placas li { display: grid; justify-items: center; padding: 9px 4px 10px; background: var(--noite-2); border-radius: 9px; font-size: 17px; line-height: 1.1; } .placas b { font-size: 34px; line-height: 1; font-weight: 800; color: var(--sol); }
 
 /* Volta sozinha ao jogo */
@@ -739,3 +738,14 @@ button.anel { background: none; border-radius: 50%; } .como-link { justify-self:
 .puxar[data-lado=esq] svg:first-child, .puxar[data-lado=dir] svg:last-child { color: var(--sol); }
 .janela-agora { padding: 8px 12px; border-radius: 8px; background: var(--noite-2); border-left: 5px solid var(--brasa-escura); font-size: 17px; line-height: 1.2; } .janela-agora b { display: block; font-size: 19px; } .janela-agora.aberta { border-color: var(--mar-escuro); }
 .caiu { display: grid; align-content: center; gap: 16px; padding: 24px; background: var(--noite, #0b1f3a); color: #fff; text-align: center; } .caiu h1, .caiu p { margin: 0; } .caiu p { font-size: 19px; line-height: 1.25; } .caiu .texto { color: #fff; }
+
+/* ---------- Evoluir: overall em destaque ---------- */
+.ovr { border-radius: 14px; padding: 16px 8px 12px; background: radial-gradient(circle at 24% 14%, #2b66b3, var(--noite-2) 62%); display: grid; gap: 10px; }
+.ovr-topo { display: grid; grid-template-columns: 158px 1fr; align-items: center; gap: 16px; padding: 0 8px; }
+.ovr-anel { position: relative; aspect-ratio: 1; display: grid; place-content: center; } .ovr-anel svg { position: absolute; inset: 0; transform: rotate(-90deg); } .ovr-anel circle { fill: #0b1f3a; stroke: #06142a; stroke-width: 11; } .ovr-anel .cheio { fill: none; stroke: var(--sol); animation: enche-ovr 900ms 150ms ease-out both; } @keyframes enche-ovr { from { stroke-dasharray: 0 327; } }
+.ovr-anel b { position: relative; font-size: 88px; line-height: 1; font-weight: 800; color: var(--sol); }
+.ovr-lado { display: grid; justify-items: start; gap: 4px; } .ovr-lado h2 { font-size: 38px; line-height: 1; } .ovr-lado p { margin: 0; font-size: 17px; line-height: 1.15; } .ovr-lado sup { display: block; font-size: 30px; line-height: 1; font-weight: 800; color: #7fe0d2; vertical-align: baseline; }
+.ovr-lado button { min-height: 44px; font-size: 18px; color: var(--sol); text-decoration: underline; text-underline-offset: 4px; }
+.ovr .radar { padding: 0; background: none; } .ovr .como-sobe { margin: 0 8px; background: #0b1f3a; }
+.treinar-topo { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: -8px; } .treinar-topo span { font-size: 17px; color: #d6deea; } .treinar-topo span b { color: var(--sol); font-weight: 800; }
+@media (prefers-reduced-motion: reduce) { .ovr-anel .cheio { animation: none; } }

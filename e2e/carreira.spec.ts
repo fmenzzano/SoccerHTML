@@ -666,6 +666,9 @@ test('Início mostra carta, quatro medidores e energético; Evoluir tem o radar'
   await page.getByRole('button', { name: /^Torcida/ }).click(); await expect(page.getByRole('heading', { name: 'Sua semana' })).toBeVisible();
   await page.locator('nav').getByRole('button', { name: 'Evoluir' }).click();
   await expect(page.getByRole('img', { name: /Seus atributos: Finalização/ })).toBeVisible(); await semVazar();
+  // O overall aparece uma vez só, no número grande.
+  await expect(page.locator('.ovr-anel b')).toHaveText(String(K.media(c.ficha))); await expect(page.locator('main').getByText(/overall/i)).toHaveCount(1);
+  await page.waitForTimeout(900); await page.screenshot({ path: `.shots/${info.project.name}-evoluir.png`, scale: 'css' });
   await page.locator('nav').getByRole('button', { name: 'Início' }).click(); await page.getByRole('button', { name: /^Minha vida: Vida simples/ }).click();
   await expect(page.getByText(/para “Vida confortável”/)).toBeVisible(); await semVazar();
   await page.locator('nav').getByRole('button', { name: 'Carreira' }).click(); await page.getByRole('button', { name: 'Números' }).click();
