@@ -301,3 +301,9 @@ Um jogador saiu do 10º colocado na rodada 18, foi para o líder e ganhou o tít
 - **Traço curvo na mira continua dando curva.** Dá para juntar os dois.
 - **A dificuldade ficou perto da anterior:** com a melhor arrastadinha, 46% de gol no nível 45, 53% no 60, 55% no 80 e 55% no 92.
 - **O chute comum voltou a ter a linha que segue o dedo.** É só o caminho do dedo na tela, igual para todo jogador: não diz onde a bola vai. O que o autor achava fácil demais era a projeção da falta.
+
+## Uniforme separado do escudo
+- **As cores do uniforme saíram do escudo.** A bermuda usava sempre a segunda cor do escudo, e a manga da camisa lisa também: o Real jogava de bermuda e manga douradas. `data/uniformes.ts` guarda as exceções; clube sem linha lá segue a regra antiga na bermuda.
+- **A manga é da cor da camisa em todo clube**, com punho e gola na cor de detalhe.
+- **O Real é todo branco**, com gola, punho e número verde-escuros e risca rosa no ombro. O segundo uniforme é verde.
+- **Sem marca nem patrocínio**, só cores.

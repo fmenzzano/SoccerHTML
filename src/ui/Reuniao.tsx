@@ -25,7 +25,7 @@ export function Reuniao() {
     <dialog ref={ref} className={`compra reuniao ${passo} ${!saiu ? '' : r.sim ? 'aceitou' : 'recusou'}`} aria-labelledby="reuniao-titulo" onClose={C.fimReuniao}>
       <svg viewBox="0 0 300 190" aria-hidden="true">
         <path d="M0 0H300V190H0Z" fill="#24478a" /><path d="M0 142H300V190H0Z" fill="#173163" /><path d="M96 18h66v56H96z" fill="#8fd0ee" {...T} /><path d="M129 18v56M96 46h66" fill="none" {...T} />
-        <clipPath id="reuniao-escudo"><path d="M182 20h34v26q0 14-17 21-17-7-17-21z" /></clipPath><g clipPath="url(#reuniao-escudo)"><g transform="translate(179 18) scale(.34)"><Arte c={k} /></g></g><path d="M182 20h34v26q0 14-17 21-17-7-17-21z" fill="none" {...T} />
+        <clipPath id="reuniao-escudo"><path d="M182 20h34v26q0 14-17 21-17-7-17-21z" /></clipPath><g clipPath="url(#reuniao-escudo)"><g transform="translate(179 18) scale(.34)"><Arte c={k} />{k.arte === 'liso' && <circle cx="59" cy="70" r="27" fill={k.c2} />}</g></g><path d="M182 20h34v26q0 14-17 21-17-7-17-21z" fill="none" {...T} />
         {/* presidente */}
         <g className="chefe"><path d="M200 146V104q2-18 26-20h14q24 2 26 20v42z" fill="#3a4152" {...T} /><path d="M222 84l11 26 11-26z" fill="#fff6e0" {...T} /><path d="M230 90h6l3 22-6 7-6-7z" fill="#d92b2b" {...T} strokeWidth="1.6" />
           <g className="cabeca-chefe"><path d="M213 58q0-22 20-22t20 22v8q0 19-20 20-20-1-20-20z" fill="#e8b48a" {...T} /><path d="M212 62q-4-10 1-16 3 6 2 16zM254 62q4-10-1-16-3 6-2 16z" fill="#d9dde4" {...T} strokeWidth="1.6" /><circle cx="225" cy="60" r="2.3" fill="#101a2b" /><circle cx="241" cy="60" r="2.3" fill="#101a2b" /><path d="M223 71q10-7 20 0-10 3-20 0z" fill="#d9dde4" {...T} strokeWidth="1.4" />

@@ -1,5 +1,6 @@
 import { chuteira } from '../data/chuteiras';
 import { artigo, clubeBase, type ClubeBase } from '../data/clubes';
+import { uniforme, uniformeReserva, type Kit } from '../data/uniformes';
 import type { Pais } from '../data/europa';
 import type { Aparencia } from '../data/aparencia';
 import * as K from '../core/carreira';
@@ -71,13 +72,13 @@ const com = (f: (c: K.Carreira) => K.Carreira) => { const c = atual(); if (c) gr
 
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const dist = (a: string, b: string) => { const x = rgb(a), y = rgb(b); return Math.hypot(x[0]! - y[0]!, x[1]! - y[1]!, x[2]! - y[2]!); };
-const vestir = (c: ClubeBase, reserva = false): Uniforme => (reserva ? { camisa: c.c2, calcao: c.c1, meiao: c.c2, numero: c.c1 } : { camisa: c.c1, calcao: c.c2, meiao: c.c1, numero: c.c2 });
+const vestir = ({ camisa, calcao, meiao, numero }: Kit): Uniforme => ({ camisa, calcao, meiao, numero });
 /** Cores do rival, trocadas quando confundem com as nossas. */
-export const coresRival = (nos: ClubeBase, eles: ClubeBase): [string, string] => { const e = figurino(nos, eles, 0, 'surrada').eles; return [e.camisa, e.calcao]; };
+export const coresRival = (nos: ClubeBase, eles: ClubeBase): [string, string] => { const e = figurino(nos, eles, 0, 'surrada').eles; return [e.camisa, e.numero]; };
 export function figurino(nos: ClubeBase, eles: ClubeBase, pele: number, calcada: string, clima?: Figurino['clima'], numero = 10, aparencia?: Aparencia): Figurino {
-  let e = vestir(eles);
-  if (dist(nos.c1, eles.c1) < 130) e = dist(nos.c1, eles.c2) > 130 ? vestir(eles, true) : { camisa: '#e9e9ee', calcao: '#23262f', meiao: '#e9e9ee', numero: '#23262f' };
-  return { nos: vestir(nos), eles: e, pele, numero, chuteira: chuteira(calcada).cor, ...(chuteira(calcada).sola ? { sola: chuteira(calcada).sola! } : {}), ...(clima ? { clima } : {}), ...(aparencia ? { aparencia } : {}) };
+  let e = vestir(uniforme(eles));
+  if (dist(nos.c1, eles.c1) < 130) e = dist(nos.c1, uniformeReserva(eles).camisa) > 130 ? vestir(uniformeReserva(eles)) : { camisa: '#e9e9ee', calcao: '#23262f', meiao: '#e9e9ee', numero: '#23262f' };
+  return { nos: vestir(uniforme(nos)), eles: e, pele, numero, chuteira: chuteira(calcada).cor, ...(chuteira(calcada).sola ? { sola: chuteira(calcada).sola! } : {}), ...(clima ? { clima } : {}), ...(aparencia ? { aparencia } : {}) };
 }
 
 // ---------- Criação e teste ----------
@@ -220,7 +221,7 @@ export function treinar(k: K.Atributo): void {
   };
   const lance = () => {
     mudar({ treino: { k, i, marcas: [...marcas] } });
-    L.montarPara(dono, 'treinoClube', Tr.lanceTreino(c, k, i), K.emCampo(c), figurino(eu, { ...eu, c1: '#ff8a3c', c2: '#23262f' }, c.pele, c.calcada, 'tarde', numero(c), c.aparencia));
+    L.montarPara(dono, 'treinoClube', Tr.lanceTreino(c, k, i), K.emCampo(c), figurino(eu, { ...eu, id: '', c1: '#ff8a3c', c2: '#23262f' }, c.pele, c.calcada, 'tarde', numero(c), c.aparencia));
   };
   const dono: L.Dono = {
     driblou: (ok) => { if (k === 'drible') marcar(ok); },
