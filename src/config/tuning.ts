@@ -58,14 +58,10 @@ export const PADRAO = {
     trivela: 0.6,
   },
   falta: {
-    /** Instante do voo em que começam, na mira, os dois caminhos da curva puxada. */
-    leque: 0.22,
     /** Força mínima de quem mira devagar, e altura do alvo (m) a partir da qual o chute procura passar por cima da barreira, com esta folga. */
     forcaMin: 0.6,
     miraAlta: 0.5,
     folga: 0.12,
-    /** Curva puxada no ar: aceleração para o lado (m/s², com a bola a 25 m/s) e até que distância do gol dá para puxar. */
-    puxao: [3.5, 12] as Par,
     /** Bola que cai depois da barreira (rotação para a frente, pela Força): quem bate forte passa por cima sem precisar tirar o pé. */
     mergulho: [0, 28] as Par,
     /** Erro a mais da batida, em metros a 20 m do gol, por melhor que seja o pé: falta é meio loteria. */
@@ -76,12 +72,6 @@ export const PADRAO = {
     visaoAberta: 0.02,
     /** Quanto do voo a mira mostra, pelo Efeito. */
     mira: [0.5, 0.68] as Par,
-    ateZ: 4,
-    /** Segundos entre uma leitura e outra do goleiro quando a bola é puxada; sem puxão ele relê a cada 0,1. */
-    leitura: 0.12,
-    /** Velocidade do voo enquanto dá para puxar, e quanto da tela o dedo anda para puxar tudo. */
-    lento: 0.5,
-    dedo: 0.24,
   },
   passe: {
     /** Erro angular do passe rasteiro, em graus. */

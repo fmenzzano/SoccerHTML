@@ -1,4 +1,4 @@
-/** Vento da falta: a biruta e a seta dizem o lado, poucos riscos cruzam o campo e quem bate decide quanto mirar para fora. */
+/** Vento da falta: a biruta e a seta dizem o lado; quem bate decide quanto mirar para fora. */
 import type { CSSProperties } from 'react';
 import { lerVento } from '../core/vento';
 import type { Situacao } from '../core/tipos';
@@ -19,10 +19,4 @@ export function Vento({ s }: { s: Situacao }) {
       <span className="so-leitor">Vento {FORCA[v.forca]}. Leva a bola para a {lado}</span>
     </div>
   );
-}
-/** Riscos de ar no campo, no sentido e na velocidade do vento. Seguem durante a batida. */
-export function Riscos({ s }: { s: Situacao }) {
-  const v = lerVento(s);
-  if (!v) return null;
-  return <div className={`riscos ${v.lado < 0 ? 'volta-esq' : ''}`} aria-hidden="true">{Array.from({ length: 1 + v.forca * 2 }, (_, i) => <i key={i} style={{ top: `${(i * 37) % 100}%`, width: `${46 + ((i * 29) % 50) + v.forca * 12}px`, animationDuration: `${[0, 3.4, 2.2, 1.3][v.forca]! * (0.85 + ((i * 13) % 10) / 30)}s`, animationDelay: `${-((i * 0.61) % 3.4)}s` }} />)}</div>;
 }

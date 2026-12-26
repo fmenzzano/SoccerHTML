@@ -350,7 +350,7 @@ No jogo que vale a taça (final, ou a rodada da liga em que ninguém mais alcan�
 
 **Fila de marcadores (pedido do autor, feita):** o lance de drible pode ter dois ou três marcadores em sequência, com chute no fim ou no meio.
 
-**Falta com mira e curva puxada (pedido de usuários, feita):** a mira mostra o caminho da bola e, no ar, arrastar para o lado entorta o chute.
+**Falta com mira e curva puxada (pedido de usuários, feita):** a mira mostra o caminho da bola e, no ar, arrastar para o lado entorta o chute. A curva no ar saiu depois, a pedido do autor: ficou a do traço.
 
 ## Fontes
 - Europa 2026/27: páginas de temporada da Wikipedia em inglês (Premier League, EFL Championship, La Liga, Segunda División, Serie A, Serie B, Bundesliga, 2. Bundesliga, Ligue 1, Ligue 2, Primeira Liga, Liga Portugal 2 e a fase de liga da Champions)

@@ -10,7 +10,7 @@ import { Continuar, Icone } from './Icone';
 import * as L from './loja';
 import * as C from './carreira';
 import { Janela } from './Janela';
-import { Riscos, Vento } from './Vento';
+import { Vento } from './Vento';
 import { Aposentado, Casa, Contrato, Criar, FimTemporada, DisputaDeExemplo, Partida, PosJogo } from './Telas';
 import { Conta } from './Conta';
 import { TelaTaca } from './Taca';
@@ -102,7 +102,6 @@ function Jogo() {
           {(modo === 'desafio' || modo === 'treino') && <button className="redondo" onClick={L.irParaMenu} aria-label="Voltar ao menu"><Icone nome="casa" /></button>}
         </div>
       </header>
-      {sit && sit.vento !== 0 && (mirando || fase === 'golpe' || fase === 'voo') && <Riscos s={sit} />}
       {!mirando && sit && sit.vento !== 0 && (fase === 'golpe' || fase === 'voo') && <div className="contexto parado"><Vento s={sit} /></div>}
       {mirando && sit && (
         <div className="contexto">
@@ -115,7 +114,6 @@ function Jogo() {
       {mirando && modo === 'primeiro' && !s.arrastando && <Dedo />}
       {fase === 'mira' && modo === 'tutorial' && !s.arrastando && !L.obterPalco()?.vezDoColega && <MaoGuia />}
       {fase === 'mira' && sit?.tipo === 'falta' && modo !== 'tutorial' && !s.arrastando && !palco?.vezDoColega && <div className="guia-tarde"><MaoGuia /></div>}
-      {sit?.tipo === 'falta' && (fase === 'golpe' || fase === 'voo') && <Puxar />}
       {dica && !resultado && <div key={dica.n} className={`dica ${sit?.tipo === 'drible' || fase === 'finta' ? 'no-alto' : ''}`} role="status">{dica.texto}</div>}
       {mirando && palco?.podeBater && <Bater />}
       {resultado && sit && fase !== 'replay' && <Manchete />}
@@ -135,32 +133,14 @@ function Bater() {
     onClick={() => { if (!driblou.current) L.obterPalco()?.bater(); }}><Icone nome="bola" />Chutar</button>;
 }
 
-/** Tutorial da falta: a mesma batida puxada por três jogadores. O desvio desenhado é o que o jogo calcula. */
+/** Tutorial da falta: o mesmo traço curvo feito por três jogadores. O desvio desenhado é o que o jogo calcula. */
 const CURVAS = [50, 70, 95].map((n) => ({ n, m: curvaDaFalta({ finalizacao: n, forca: 65, efeito: n, mentalidade: n }) }));
 function CurvaPorNivel() {
   const maior = CURVAS.at(-1)!.m;
-  return <ul className="curvas">{CURVAS.map(({ n, m }) => { const x = 14 + (m / maior) * 40; return <li key={n}>
-    <svg viewBox="0 0 64 52" aria-hidden="true"><path d="M4 16V4H60V16" fill="none" stroke="#fff6e0" strokeWidth="2.500" /><path d="M14 48V8" stroke="#fff6e0" strokeWidth="1.500" strokeDasharray="2 4" /><path d={`M14 48Q14 26 ${x} 9`} fill="none" stroke="#ffc91f" strokeWidth="2.500" strokeLinecap="round" /><circle cx={x} cy="9" r="4" fill="#ffc91f" /></svg>
+  return <ul className="curvas">{CURVAS.map(({ n, m }) => { const x = 32 + (m / maior) * 46; return <li key={n}>
+    <svg viewBox="0 0 64 52" aria-hidden="true"><path d="M4 16V4H60V16" fill="none" stroke="#fff6e0" strokeWidth="2.500" /><path d="M32 48V9" stroke="#fff6e0" strokeWidth="1.500" strokeDasharray="2 4" /><path d={`M32 48Q${x} 27 32 9`} fill="none" stroke="#ffc91f" strokeWidth="2.500" strokeLinecap="round" /><circle cx="32" cy="9" r="4" fill="#ffc91f" /></svg>
     <span>Efeito <b>{n}</b></span></li>; })}</ul>;
 }
-
-/** Falta no ar: mostra que dá para puxar e quanto o dedo está puxando. Some quando a curva trava. */
-function Puxar() {
-  const caixa = useRef<HTMLDivElement>(null), bola = useRef<HTMLElement>(null);
-  useEffect(() => {
-    let q = 0;
-    const ver = () => {
-      const p = L.obterPalco(), u = p?.forcaPuxada ?? 0;
-      if (caixa.current) { caixa.current.style.opacity = p?.podePuxar ? '1' : '0'; caixa.current.dataset.lado = u < 0 ? 'esq' : u > 0 ? 'dir' : ''; }
-      if (bola.current) bola.current.style.transform = `translateX(${u * 78}px)`;
-      q = requestAnimationFrame(ver);
-    };
-    ver();
-    return () => cancelAnimationFrame(q);
-  }, []);
-  return <div className="puxar" ref={caixa}><b>Arraste para o lado</b><div aria-hidden="true"><Seta /><i ref={bola} /><Seta /></div></div>;
-}
-const Seta = () => <svg viewBox="0 0 24 24"><path d="M5 4l7 8-7 8M13 4l7 8-7 8" fill="none" stroke="currentColor" strokeWidth="3.500" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
 function PlacarLance() {
   const p = C.useCarreira((s) => s.antes), c = L.useLoja((s) => s.salvo.carreira);

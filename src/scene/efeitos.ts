@@ -139,25 +139,54 @@ const BOLINHAS = 18;
 export class Previa {
   readonly malha: THREE.InstancedMesh;
   private m = new THREE.Matrix4();
-  private cor = new THREE.Color();
-  constructor(private quantas = BOLINHAS, private clara = '#fff6e0', opacidade = 0.9) {
-    this.malha = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshBasicMaterial({ transparent: true, opacity: opacidade, depthTest: false }), quantas);
+  constructor(private quantas = BOLINHAS) {
+    this.malha = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshBasicMaterial({ transparent: true, color: '#fff6e0', opacity: 0.9, depthTest: false }), quantas);
     this.malha.frustumCulled = false; this.malha.visible = false; this.malha.renderOrder = 8;
   }
-  /** `pts` traz n pontos xyz igualmente espaçados. Desenha de `de` em diante; de `bate` em diante, em vermelho.
-   * Com `olho`, os pontos têm o mesmo tamanho na tela de perto e de longe, e somem aos poucos. */
-  mostrar(pts: Float32Array, n: number, de = 0, bate = -1, escala = 1, olho?: THREE.Vector3): void {
-    this.malha.visible = n - de > 1;
+  /** `pts` traz n pontos xyz igualmente espaçados. */
+  mostrar(pts: Float32Array, n: number): void {
+    this.malha.visible = n > 1;
     if (!this.malha.visible) return;
     for (let i = 0; i < this.quantas; i++) {
-      const k = i / (this.quantas - 1), j = Math.min(n - 1, de + Math.floor(k * (n - 1 - de)));
-      const longe = olho ? Math.hypot(pts[j * 3]! - olho.x, pts[j * 3 + 1]! - olho.y, pts[j * 3 + 2]! - olho.z) * 0.06 * (1 - k * 0.45) : 1 - k * 0.55;
-      const e = i === 0 ? 0 : longe * escala;
-      this.malha.setColorAt(i, this.cor.set(bate >= 0 && j >= bate ? '#ff3b1f' : this.clara));
+      const k = i / (this.quantas - 1), j = Math.min(n - 1, Math.floor(k * (n - 1)));
+      const e = i === 0 ? 0 : 1 - k * 0.55;
       this.m.makeScale(e, e, e).setPosition(pts[j * 3]!, pts[j * 3 + 1]!, pts[j * 3 + 2]!);
       this.malha.setMatrixAt(i, this.m);
     }
-    this.malha.instanceMatrix.needsUpdate = true; this.malha.instanceColor!.needsUpdate = true;
+    this.malha.instanceMatrix.needsUpdate = true;
+  }
+}
+
+/** Linha contínua e fina, com a mesma grossura na tela de perto e de longe, que some no fim. */
+export class LinhaFina {
+  readonly malha: THREE.Mesh;
+  private pos: Float32Array;
+  private at: THREE.BufferAttribute;
+  private u = { cor: { value: new THREE.Color() } };
+  constructor(private cor: string, private quantos = 48) {
+    const g = new THREE.BufferGeometry(), alfa = new Float32Array(quantos * 2), idx: number[] = [];
+    this.pos = new Float32Array(quantos * 6); this.at = new THREE.BufferAttribute(this.pos, 3); this.at.setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', this.at);
+    for (let i = 0; i < quantos; i++) { alfa[i * 2] = alfa[i * 2 + 1] = Math.min(1, (1 - i / (quantos - 1)) * 2.5); if (i < quantos - 1) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
+    g.setAttribute('alfa', new THREE.BufferAttribute(alfa, 1)); g.setIndex(idx);
+    this.malha = new THREE.Mesh(g, new THREE.ShaderMaterial({
+      transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, uniforms: this.u,
+      vertexShader: 'attribute float alfa; varying float a; void main(){ a = alfa; gl_Position = projectionMatrix * viewMatrix * vec4(position,1.0); }',
+      fragmentShader: 'uniform vec3 cor; varying float a; void main(){ gl_FragColor = vec4(cor, a*0.9); }',
+    }));
+    this.malha.frustumCulled = false; this.malha.visible = false; this.malha.renderOrder = 8;
+  }
+  /** `pts` traz n pontos xyz. Se o caminho `bate` em alguém, fica vermelha. */
+  mostrar(pts: Float32Array, n: number, bate: boolean, olho: THREE.Vector3): void {
+    this.malha.visible = n > 2;
+    if (!this.malha.visible) return;
+    this.u.cor.value.set(bate ? '#ff3b1f' : this.cor);
+    for (let i = 0; i < this.quantos; i++) {
+      const j = Math.round((i / (this.quantos - 1)) * (n - 1)), a = j * 3, b = Math.min(n - 1, j + 1) * 3, c = Math.max(0, j - 1) * 3;
+      const tx = pts[b]! - pts[c]!, ty = pts[b + 1]! - pts[c + 1]!, tz = pts[b + 2]! - pts[c + 2]!, vx = olho.x - pts[a]!, vy = olho.y - pts[a + 1]!, vz = olho.z - pts[a + 2]!;
+      const nx = ty * vz - tz * vy, ny = tz * vx - tx * vz, nz = tx * vy - ty * vx, w = (Math.hypot(vx, vy, vz) * 0.0013) / (Math.hypot(nx, ny, nz) || 1);
+      for (const [k, l] of [[0, w], [3, -w]] as const) { const o = i * 6 + k; this.pos[o] = pts[a]! + nx * l; this.pos[o + 1] = pts[a + 1]! + ny * l; this.pos[o + 2] = pts[a + 2]! + nz * l; }
+    }
+    this.at.needsUpdate = true;
   }
 }
 

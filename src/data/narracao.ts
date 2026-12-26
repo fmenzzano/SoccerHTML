@@ -39,7 +39,7 @@ export const cenario = (s: Situacao) => (s.meio ? (s.tipo === 'drible' ? { nome:
 export const CENARIOS = {
   parada: { nome: 'Bola parada', como: 'Com calma: escolha o canto e solte o dedo' },
   rolando: { nome: 'Bola rolando', como: 'Arraste quando o anel encostar na bola' },
-  falta: { nome: 'Falta', como: 'Mire, solte e puxe para o lado' },
+  falta: { nome: 'Falta', como: 'Traço curvo, bola com curva' },
   rebote: { nome: 'Rebote', como: 'Bate rápido!' },
   penalti: { nome: 'Pênalti', como: 'Escolha o canto. O goleiro já escolheu o dele' },
   passe: { nome: 'Passe', como: 'Arraste até um companheiro. Anel vermelho: impedido' },

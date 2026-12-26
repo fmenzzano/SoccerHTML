@@ -3,7 +3,7 @@ import { T, porAtributo } from '../config/tuning';
 import { CAMPO } from '../core/campo';
 import { DT, RAIO_BOLA } from '../core/campo';
 import { criarRebote } from '../core/cenarios';
-import { ajudarFalta, caminhoDaFalta, type Puxao } from '../core/falta';
+import { ajudarFalta, caminhoDaFalta } from '../core/falta';
 import { chao, forcas, novaBola } from '../core/fisica';
 import { lerGesto, type Gesto, type Ponto } from '../core/gesto';
 import { MAX_QUADROS, PASSO_QUADRO, avaliarContato, bolaEm, defensorEm, novaGravacao, simular } from '../core/lance';
@@ -16,7 +16,7 @@ import { PELES, CORES_CABELO, type Aparencia } from '../data/aparencia';
 import { Elenco, novaPose, poseChute, poseComemora, poseCorrida, poseGoleiro, poseLamento, poseMarcador, poseParado, misturar, type Visual } from './bonecos';
 import { ElencoNovo, type Pacote } from './atleta';
 import { corpoNaCarretilha, eCarretilha } from './carretilha';
-import { Anel, Confete, Setas, Previa, Rastro, criarBola } from './efeitos';
+import { Anel, Confete, LinhaFina, Setas, Previa, Rastro, criarBola } from './efeitos';
 import { enquadrar, enquadrarPasse, type Quadro } from './enquadrar';
 import { Estadio, type Clima } from './estadio';
 import { Festa, GENTE, type CenaFesta, type Titulo } from './festa';
@@ -30,8 +30,7 @@ export type Fase = 'vazio' | 'entrada' | 'mira' | 'finta' | 'golpe' | 'voo' | 'f
 
 export interface Escuta {
   /** O resultado já existe, antes de a bola sair do pé. Hora de salvar. */
-  /** `parcial`: falta que acabou de sair do pé e ainda pode ser puxada; vem de novo quando a curva trava. */
-  decidiu(r: Resultado, parcial: boolean): void;
+  decidiu(r: Resultado): void;
   /** O resultado apareceu na tela. */
   mostrou(r: Resultado): void;
   /** Drible decidido. Se deu certo, a cena emenda no chute. */
@@ -81,10 +80,8 @@ export class Palco {
   private confete = new Confete();
   private anel = new Anel();
   private previa = new Previa(26);
-  private miraFina = new Previa(24, '#fff6e0', 0.95);
-  /** Falta: até onde a curva puxada leva a bola, para cada lado. */
-  private leque = [new Previa(12, '#9af6ff', 0.8), new Previa(12, '#9af6ff', 0.8)];
-  private puxao: { dedo: number | null; x0: number; u: number; lista: Puxao[] } | null = null;
+  /** Falta: uma linha só, fina, com o começo do voo. */
+  private miraFina = new LinhaFina('#9af6ff');
   private linhaDebug: THREE.Line;
   private grav = novaGravacao();
   private pose = novaPose();
@@ -179,7 +176,7 @@ export class Palco {
     if (leve) this.estadio.esvaziar();
     this.linhaDebug = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#ff2bd6', depthTest: false }));
     this.linhaDebug.frustumCulled = false; this.linhaDebug.visible = false; this.linhaDebug.renderOrder = 10;
-    this.cena.add(this.elenco.grupo, this.bola, this.rastro.malha, this.confete.pontos, this.anel.grupo, this.setas.grupo, this.previa.malha, this.miraFina.malha, ...this.leque.map((l) => l.malha), this.linhaDebug);
+    this.cena.add(this.elenco.grupo, this.bola, this.rastro.malha, this.confete.pontos, this.anel.grupo, this.setas.grupo, this.previa.malha, this.miraFina.malha, this.linhaDebug);
     for (let i = 0; i < 3; i++) {
       const m = new THREE.Mesh(new THREE.RingGeometry(i < 2 ? 0.62 : 0.3, i < 2 ? 0.8 : 0.5, 28), new THREE.MeshBasicMaterial({ color: i < 2 ? '#ffc91f' : '#ffffff', transparent: true, opacity: 0.9, depthWrite: false }));
       m.rotation.x = -Math.PI / 2; m.visible = false; m.renderOrder = 2;
@@ -258,7 +255,7 @@ export class Palco {
     if (!this.festa) { this.festa = new Festa(); this.cena.add(this.festa.grupo); }
     const rng = new Rng(seed ^ 0x7aca), n = fig.nos;
     this.sit = null; this.res = null; this.fase = 'vazio'; this.dedo = null; this.congelar = 0; this.tremor = 0;
-    for (const o of [this.bola, this.rastro.malha, this.anel.grupo, this.setas.grupo, this.previa.malha, this.miraFina.malha, ...this.leque.map((l) => l.malha), this.linhaDebug, this.linha, ...this.marcos]) o.visible = false;
+    for (const o of [this.bola, this.rastro.malha, this.anel.grupo, this.setas.grupo, this.previa.malha, this.miraFina.malha, this.linhaDebug, this.linha, ...this.marcos]) o.visible = false;
     if (this.novo) this.novo.feliz = true;
     this.estadio.clima('noite'); this.estadio.cores(n.camisa, n.camisa, seed); this.estadio.animo = 0.45;
     this.elenco.vestir(0, { ...ATLETA, ...n, pele: PELES[fig.pele] ?? ATLETA.pele, chuteira: fig.chuteira, ...(fig.sola ? { sola: fig.sola } : {}), ...doVisual(fig.aparencia) }, fig.numero, n.numero, fig.aparencia ?? null);
@@ -301,7 +298,7 @@ export class Palco {
     this.squash = 0;
     this.pontos.length = 0; this.dedo = null;
     this.rastro.limpar();
-    this.esconderMira(); this.puxao = null;
+    this.esconderMira();
     this.anel.grupo.visible = false;
     this.linhaDebug.visible = false;
     this.estadio.animo = 0.22;
@@ -350,9 +347,6 @@ export class Palco {
   private aoTocar = (e: PointerEvent): void => {
     e.preventDefault();
     som.liberar();
-    if (this.podePuxar) { if (this.puxao!.dedo === null) { this.puxao!.dedo = e.pointerId; this.puxao!.x0 = this.local(e).x; this.canvas.setPointerCapture(e.pointerId); } return; }
-    // Quem ainda procurava a bola para puxar não pula a comemoração sem querer.
-    if (this.fase === 'festa' && this.sit!.tipo === 'falta' && this.tFase < 0.5) return;
     if (this.fase === 'festa' || this.fase === 'replay') { this.encerrar(); return; }
     if ((this.fase !== 'mira' && this.fase !== 'entrada') || (this.dedo !== null && this.sit!.tipo !== 'drible')) return;
     const p = this.local(e), b = this.bolaNaTela();
@@ -391,7 +385,6 @@ export class Palco {
   }
 
   private aoMover = (e: PointerEvent): void => {
-    if (this.puxao && e.pointerId === this.puxao.dedo) { this.puxarNoAr((this.local(e).x - this.puxao.x0) / (this.canvas.clientWidth * T.falta.dedo)); return; }
     if (e.pointerId !== this.dedo) return;
     if (this.sit!.tipo === 'drible') {
       const q = this.local(e), u = this.pontos[this.pontos.length - 1]!;
@@ -414,7 +407,6 @@ export class Palco {
   };
 
   private aoSoltar = (e: PointerEvent): void => {
-    if (this.puxao && e.pointerId === this.puxao.dedo) { this.puxao.dedo = null; this.puxarNoAr(0); return; }
     if (e.pointerId !== this.dedo) return;
     if (this.sit!.tipo === 'drible') {
       this.dedo = null;
@@ -436,7 +428,6 @@ export class Palco {
   };
 
   private aoCancelar = (e: PointerEvent): void => {
-    if (this.puxao && e.pointerId === this.puxao.dedo) { this.puxao.dedo = null; this.puxarNoAr(0); return; }
     if (e.pointerId !== this.dedo) return;
     // O sistema tirou o dedo no meio do gesto: vale o que ele já desenhou.
     if (this.sit?.tipo === 'drible' && !this.finta) this.lerDedo(true);
@@ -582,54 +573,14 @@ export class Palco {
     this.previa.malha.visible = false;
   }
 
-  private esconderMira(): void { this.previa.malha.visible = this.miraFina.malha.visible = false; for (const l of this.leque) l.malha.visible = false; }
+  private esconderMira(): void { this.previa.malha.visible = this.miraFina.malha.visible = false; }
 
-  /** Mira da falta: só o começo do voo, sem o vento, e os dois lados até onde a curva deste jogador chega. */
+  /** Mira da falta: só o começo do voo, sem o vento. Traço curvo entorta a linha. */
   private mirarFalta(c: Comando): void {
     const s = { ...this.sit!, vento: 0 }, m = caminhoDaFalta(s, this.atr, c, this.ptsPrevia), olho = this.cam.position;
     const ate = Math.floor(m.n * porAtributo(T.falta.mira, this.atr.efeito));
     this.previa.malha.visible = false;
-    this.miraFina.mostrar(this.ptsPrevia, ate, 0, m.bate < ate ? m.bate : -1, 1, olho);
-    if (c.cavadinha) { for (const l of this.leque) l.malha.visible = false; return; }
-    const de = Math.ceil(T.falta.leque / DT);
-    this.leque.forEach((l, i) => { const q = caminhoDaFalta(s, this.atr, c, this.ptsPrevia, [{ t: T.falta.leque, u: i ? 1 : -1 }]); l.mostrar(this.ptsPrevia, Math.floor(q.n * 0.9), de, -1, 0.8, olho); });
-  }
-
-  /** Falta no ar: ainda dá para puxar a curva. */
-  get podePuxar(): boolean { return this.puxao !== null && (this.fase === 'golpe' || this.fase === 'voo'); }
-  /** De -1 a 1: para onde o dedo está puxando. */
-  get forcaPuxada(): number { return this.puxao?.u ?? 0; }
-
-  /** Refaz o voo a partir daqui com a curva nova. O trecho já voado sai igual: mesma seed, mesmo comando. */
-  puxarNoAr(bruto: number): void {
-    const p = this.puxao; if (!p || !this.podePuxar) return;
-    const u = Math.abs(bruto) < 0.06 ? 0 : Math.max(-1, Math.min(1, bruto));
-    if (u === p.u || (Math.abs(u - p.u) < 0.04 && u !== 0 && Math.abs(u) !== 1)) return;
-    if (!p.u && u) { vibrar(10); }
-    p.u = u;
-    const t = this.fase === 'golpe' ? 0 : (Math.ceil(this.tVoo / DT) + 1) * DT, fim = p.lista[p.lista.length - 1];
-    if (fim && fim.t >= t - 1e-9) fim.u = u; else p.lista.push({ t, u });
-    this.res = simular(this.sit!, this.atr, { ...this.res!.comando, puxoes: p.lista.map((x) => ({ ...x })) }, this.grav);
-    this.marcarTempos();
-    if (this.fase === 'voo') this.medirRecuo();
-    if (this.debug) this.desenharTrajetoria();
-  }
-  /** Perto do gol, ou quando a bola bate em alguém, a curva acabou: só aí o resultado vale. */
-  private seguirPuxao(): void {
-    const g = this.grav, bate = g.eventos.find((e) => e.tipo !== 'quique')?.t ?? Infinity, i = Math.min(g.n - 1, Math.ceil(this.tVoo / DT));
-    if (this.tVoo < bate - 0.03 && g.quadros[i * PASSO_QUADRO + 2]! > T.falta.ateZ && this.tVoo < this.tMarco) {
-      // Os próximos instantes do voo, para sentir a curva mudando debaixo do dedo.
-      let n = 0;
-      for (let j = i; j < g.n && n < 600 && j * DT < Math.min(bate - 0.03, this.tVoo + 0.3); j++, n++) this.ptsPrevia.set(g.quadros.subarray(j * PASSO_QUADRO, j * PASSO_QUADRO + 3), n * 3);
-      this.miraFina.mostrar(this.ptsPrevia, n, 0, -1, 0.8, this.cam.position);
-      return;
-    }
-    this.travarPuxao();
-  }
-  private travarPuxao(): void {
-    if (!this.puxao) return;
-    this.puxao = null; this.esconderMira();
-    this.escuta.decidiu(this.res!, false);
+    this.miraFina.mostrar(this.ptsPrevia, ate, m.bate >= 0 && m.bate < ate, olho);
   }
 
   // ---------- Lance ----------
@@ -638,10 +589,7 @@ export class Palco {
   chutar(c: Comando): void {
     const s = this.sit!;
     this.res = s.companheiros ? simularPasse(s, this.atr, c, this.grav) : simular(s, this.atr, c, this.grav);
-    // Na falta a curva ainda pode mudar: isto já fica salvo e é trocado quando ela trava.
-    const puxa = s.tipo === 'falta' && !this.vezDoColega && !c.cavadinha;
-    this.puxao = puxa ? { dedo: null, x0: 0, u: 0, lista: [] } : null;
-    if (!this.vezDoColega) this.escuta.decidiu(this.res, puxa);
+    if (!this.vezDoColega) this.escuta.decidiu(this.res);
     this.marcos.forEach((m) => { m.visible = false; });
     this.anel.grupo.visible = false;
     this.esconderMira();
@@ -675,7 +623,7 @@ export class Palco {
     const c: Comando = { alvoX: 0, alvoY: 0, forca: 0, efeito: 0, contato: 'ruim', atrasoContato: 9, cavadinha: false, tempoJogo: this.tempoJogo };
     this.dedo = null; this.esconderMira(); this.anel.grupo.visible = false;
     this.res = { desfecho: 'desarme', gol: false, destaques: [], causa, chegada: null, velocidadeKmh: 0, comando: c, rebote: null, duracao: 0 };
-    if (this.sit!.tipo !== 'drible') this.escuta.decidiu(this.res, false); else if (!this.finta) this.escuta.driblou(false);
+    if (this.sit!.tipo !== 'drible') this.escuta.decidiu(this.res); else if (!this.finta) this.escuta.driblou(false);
     this.marcos.forEach((m) => { m.visible = false; });
     som.corpo(); som.uuh();
     this.grav.n = 0;
@@ -695,7 +643,6 @@ export class Palco {
   /** Pula comemoração e replay. */
   encerrar(): void {
     if (this.fase === 'fim' || !this.res) return;
-    this.travarPuxao();
     this.mostrar();
     this.mudar('fim');
     this.escuta.acabou(this.res);
@@ -809,10 +756,7 @@ export class Palco {
         }
         break;
       case 'voo': {
-        // Enquanto dá para puxar, o tempo corre mais devagar; a pancada sai na velocidade cheia.
-        if (this.puxao) dtMundo = dt * (1 - (1 - T.falta.lento) * Math.min(1, this.tVoo / 0.1));
         this.tVoo += dtMundo;
-        if (this.puxao) this.seguirPuxao();
         this.dispararEventos(false);
         if (this.tVoo >= this.tMarco) this.mostrarSeFinal();
         if (this.tVoo >= this.tFim) this.depoisDoVoo();
@@ -1209,7 +1153,7 @@ export class Palco {
 
   pausar(p: boolean): void {
     this.pausado = p;
-    this.dedo = null; this.puxao = null; this.esconderMira();
+    this.dedo = null; this.esconderMira();
     this.antes = performance.now();
     if (p) som.pausar(); else som.retomar();
   }
