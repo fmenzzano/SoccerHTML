@@ -1,5 +1,5 @@
 /** O dinheiro fora do campo: veraneio, negócios, aplicações, equipe, estilo de vida e namoro. */
-import { ACESSORIOS, LUXOS } from '../data/aparencia';
+import { LUXOS } from '../data/aparencia';
 import { APLICACOES, CARROS, CASAS, EQUIPE, NEGOCIOS, NOMES_PAR, VERANEIOS, type Aplicacao, type Funcao } from '../data/vida';
 import type { Carreira } from './carreira';
 import { conferir, somar } from './conquistas';
@@ -88,10 +88,10 @@ export const fortuna = (c: Carreira) => c.dinheiro + (c.patrimonio.trader.aberta
 
 // ---------- Estilo de vida ----------
 
-/** De 0 a 100, pelo que está em uso. O primeiro degrau vale mais do que o último. */
+/** De 0 a 100, pela casa, o carro e o luxo em uso, o melhor veraneio e até três acessórios comprados, vestidos ou não. O primeiro degrau vale mais do que o último. */
 export function estiloDeVida(c: Carreira): number {
   const pts = (preco: number, teto: number, max: number) => (max * Math.log1p(preco / 4000)) / Math.log1p(teto / 4000);
-  const praia = Math.max(0, ...c.patrimonio.veraneios.map((n) => VERANEIOS[n]!.preco)), veste = [c.aparencia.cabeca, c.aparencia.brinco, c.aparencia.pulso].filter((k) => k in ACESSORIOS).length;
+  const praia = Math.max(0, ...c.patrimonio.veraneios.map((n) => VERANEIOS[n]!.preco)), veste = Math.min(3, c.acessorios.length);
   return Math.min(100, Math.round(pts(CASAS[c.casa]!.preco, 1500000, 32) + pts(CARROS[c.carro]!.preco, 1200000, 26) + pts(praia, 900000, 14) + c.usa.length * 4 + veste * 2));
 }
 export const NIVEIS_VIDA = [[0, 'Vida simples'], [20, 'Vida confortável'], [45, 'Boa vida'], [70, 'Vida de luxo'], [90, 'Vida de lenda']] as const;
@@ -128,6 +128,8 @@ export function casar(c: Carreira): Carreira {
   somar(d, 'casamentos');
   return conferir(d);
 }
+/** O nome é de quem joga. Vazio não vale. */
+export const nomePar = (c: Carreira, nome: string): Carreira => { const n = nome.replace(/\s+/g, ' ').trim().slice(0, 16); return c.namoro && n.length >= 2 && n !== c.namoro.nome ? { ...c, namoro: { ...c.namoro, nome: n } } : c; };
 export const terminar = (c: Carreira): Carreira => ({ ...c, namoro: null, aparencia: { ...c.aparencia, companhia: 'ninguem' } });
 export const energiaDoAmor = (c: Carreira) => (!c.namoro || c.namoro.afeto < NAMORO.bem ? 0 : c.namoro.casados ? NAMORO.energiaCasado : NAMORO.energia);
 /** Sem encontro a relação esfria; no zero, acaba. Devolve o nome de quem foi embora. */

@@ -5,7 +5,7 @@ import type { Aparencia } from '../data/aparencia';
 const T = { stroke: '#101a2b', strokeWidth: 2.2, strokeLinejoin: 'round', strokeLinecap: 'round' } as const;
 const Dois = ({ children }: { children: ReactNode }) => <>{children}<g transform="translate(100 0) scale(-1 1)">{children}</g></>;
 const tom = (h: string, k: number) => `#${[1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16); return Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)).toString(16).padStart(2, '0'); }).join('')}`;
-interface Q { a: Aparencia; cor: string; id: string; /** Cabelo da namorada: comprido e solto. */ ela?: boolean }
+interface Q { a: Aparencia; cor: string; id: string }
 const Fios = ({ d, cor, l = 1.3 }: { d: string; cor: string; l?: number }) => <path d={d} fill="none" stroke={tom(cor, 0.28)} strokeWidth={l} strokeLinecap="round" />;
 /** Laterais raspadas: o cabelo some até a orelha. */
 const Lados = ({ cor, id }: { cor: string; id: string }) => <><linearGradient id={`${id}l`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={cor} stopOpacity=".95" /><stop offset="1" stopColor={cor} stopOpacity=".12" /></linearGradient><Dois><path d="M31.2 35Q30 20 40 14.5L45 22Q37 24 34.8 28.5L34.2 35Z" fill={`url(#${id}l)`} /></Dois></>;
@@ -20,11 +20,10 @@ const Bolhas = ({ q, cor }: { q: readonly (readonly [number, number, number])[];
 const Mecha = ({ d, cor, fio }: { d: string; cor: string; fio?: string }) => <><path d={d} fill={cor} {...T} />{fio && <Fios cor={cor} d={fio} />}</>;
 const LADEIRA = [[29.5, 24, 5.4], [26.5, 32, 5.8], [25, 41, 6], [25, 50, 6], [27, 59, 5.8], [32, 66, 5]] as const;
 
-export function CabeloAtras({ a, cor, id, ela }: Q) {
+export function CabeloAtras({ a, cor, id }: Q) {
   const esc = tom(cor, -0.28);
-  switch (ela ? 'ela' : a.corte) {
+  switch (a.corte) {
     case 'black': return <><Bolhas q={BLACK} cor={cor} /><circle cx="50" cy="24" r="22" fill={cor} /></>;
-    case 'ela': return <><path d="M29 28Q28 7 50 7T71 28Q71 46 76 62 79 71 72 73 61 70 50 70T28 73Q21 71 24 62 29 46 29 28Z" fill={esc} {...T} /><Fios cor={esc} d="M30 40Q30 56 27 67M70 40Q70 56 73 67" /></>;
     case 'longo': return <><path d="M30 26Q26 44 23 62L28.5 60.5 28 69 34.5 64.5 37.5 71 41 61H59L62.5 71 65.5 64.5 72 69 71.5 60.5 77 62Q74 44 70 26Z" fill={esc} {...T} /><Fios cor={esc} d="M29.5 42Q29 52 30 59M70.5 42Q71 52 70 59" /></>;
     case 'surfista': return <path d="M31 24Q27 40 26 50L30.5 48.5 30 56 35.5 52 38 57 41 50H59L62 57 64.5 52 70 56 69.5 48.5 74 50Q73 40 69 24Z" fill={esc} {...T} />;
     case 'tras': return <path d="M31 28Q29 44 33 51H67Q71 44 69 28Z" fill={esc} {...T} />;
@@ -47,8 +46,8 @@ export function CabeloAtras({ a, cor, id, ela }: Q) {
   }
 }
 
-export function CabeloFrente({ a, cor, id, ela }: Q) {
-  switch (ela ? 'ela' : a.corte) {
+export function CabeloFrente({ a, cor, id }: Q) {
+  switch (a.corte) {
     case 'baixo': return <><path d={CAPA} fill={cor} {...T} /><path d="M38 17Q50 11 62 17" fill="none" stroke={tom(cor, 0.2)} strokeWidth="2.4" strokeLinecap="round" strokeDasharray=".1 4" /></>;
     case 'degrade': return <><Lados cor={cor} id={id} /><path d="M35.5 22.5Q32 7 50 6.5T64.5 22.5Q57 20.5 50 20.5T35.5 22.5Z" fill={cor} {...T} /><Fios cor={cor} l={2} d="M41 12.5h.1M46 10h.1M52 10.5h.1M58 12h.1M44 16h.1M50 15h.1M56 16h.1" /></>;
     case 'raio': return <><CabeloFrente a={{ ...a, corte: 'degrade' }} cor={cor} id={id} /><path d="M66.5 15.5l-3.200 5.200 4.300.400-3.200 5.800" fill="none" stroke="#fff6e0" strokeWidth="1.900" strokeLinejoin="round" strokeLinecap="round" /></>;
@@ -74,7 +73,6 @@ export function CabeloFrente({ a, cor, id, ela }: Q) {
     case 'coque': return <><Lados cor={cor} id={id} /><path d="M34.5 24Q31 10 50 9.5T65.5 24Q50 19 34.5 24Z" fill={cor} {...T} /><Fios cor={cor} d="M39 20Q41 14 47 12M50 18.5V12M61 20Q59 14 53 12" /></>;
     case 'rabo': return <><path d={CAPA} fill={cor} {...T} /><Fios cor={cor} d="M37 20Q44 13 57 13M42 21Q50 16 61 16" /></>;
     case 'mullet': return <><path d="M30.5 36Q27 9 50 8.5T69.5 36L66 34Q66 28 61 24L57 27 53 22.5 48 27 43 23 38 27Q34 29 34 34Z" fill={cor} {...T} /><Fios cor={cor} d="M41 19Q43 13 49 12M55 19Q58 15 57 12" /></>;
-    case 'ela': return <><path d="M50 12Q41 14 37 24 33 34 33 48 29 47 28 40 26 9 50 8T72 40Q71 47 67 48 67 34 63 24 59 14 50 12Z" fill={cor} {...T} /><Fios cor={cor} d="M46 11Q34 17 31 40M54 11Q66 17 69 40" /></>;
     case 'longo': return <><path d="M44 10.5Q36 14 34 23 33.5 32 31.5 41 29.5 45 27 42 25 7 50 6.5 75 7 73 42 70.5 45 68.5 41 67 30 65 23.5 57 20 51 14.5 48 20 41 22 43 16 44 10.5Z" fill={cor} {...T} /><Fios cor={cor} d="M42 11Q31 17 29.5 38M53 11Q67 15 70.5 38M58 10.5Q68 14 71 28" /></>;
     case 'surfista': return <><path d="M31 41Q24 7 50 5.5T69 41Q67 36 67.5 30 66 25 61 23 56 27 50 21.5 44 25.5 39 22 34 26 33 32 33.5 37 31 41Z" fill={cor} {...T} /><Fios cor={cor} d="M37 19Q41 11 50 10M47 18Q53 12 61 13M57 19Q62 17 65 21" /></>;
     case 'tras': return <><path d="M32 31Q28 4 50 3.5T68 31Q65 17 50 16T32 31Z" fill={cor} {...T} /><Fios cor={cor} d="M38 18Q38 10 44 6.5M44.5 15.5Q44 9 48 5.5M55.5 15.5Q56 9 52 5.5M62 18Q62 10 56 6.5M50 15V5" /></>;

@@ -611,6 +611,8 @@ test('patrimônio: compra negócio, vende, aplica, contrata, e o namoro ocupa um
   await expect(page.getByText('Noite boa com Bia.')).toBeVisible();
   expect(await J(page, '[c.namoro.afeto, c.semana.feitas.join()]')).toEqual([66, 'sair']);
   await expect(page.getByRole('button', { name: /Sair com Bia/ })).toBeDisabled();
+  await page.getByRole('button', { name: 'Mudar o nome' }).click(); await page.getByLabel('Nome do par').fill('Ana Clara'); await semVazar();
+  await page.getByRole('button', { name: 'Salvar' }).click(); await expect(page.getByRole('heading', { name: 'Com Ana Clara' })).toBeVisible();
   expect(erros).toEqual([]);
 });
 

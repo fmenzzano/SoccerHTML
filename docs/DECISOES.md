@@ -307,3 +307,9 @@ Um jogador saiu do 10º colocado na rodada 18, foi para o líder e ganhou o tít
 - **A manga é da cor da camisa em todo clube**, com punho e gola na cor de detalhe.
 - **O Real é todo branco**, com gola, punho e número verde-escuros e risca rosa no ombro. O segundo uniforme é verde.
 - **Sem marca nem patrocínio**, só cores.
+
+## Namorada nova, nome à escolha e nota de vida até 100
+- **A namorada tem desenho próprio** (`ui/Namorada.tsx`): loira, vestido preto e salto, a pedido do autor. Antes era o corpo do jogador com outro cabelo.
+- **O nome começa sorteado e dá para mudar** em Minha vida, com até 16 letras.
+- **Acessório comprado conta na nota de vida, vestido ou não**, até três. Antes só contava o que estava na cabeça, na orelha e no pulso, e a tela não dizia: quem comprou tudo parava em 98.
+- **De 90 a 99 a tela diz quanto falta para 100** e o que conta. Antes dizia que não dava para melhorar.
