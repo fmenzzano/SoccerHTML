@@ -178,7 +178,10 @@ test('treino com três tentativas, quiz da torcida, overall explicado e extrato 
   await page.locator('.linha-clube').first().click();
   await page.getByRole('button', { name: 'Assinar contrato' }).click();
   await page.getByRole('button', { name: /^Overall/ }).click();
-  await expect(page.getByText('média dos seus sete atributos')).toBeVisible(); await semVazar();
+  // Vindo da carta, a explicação começa fechada; o botão abre e fecha.
+  const explica = page.getByText('média dos seus sete atributos'), entenda = page.getByRole('button', { name: 'Entenda como funciona' });
+  await expect(entenda).toBeVisible(); await expect(explica).toHaveCount(0);
+  await entenda.click(); await expect(explica).toBeVisible(); await semVazar(); await entenda.click(); await expect(explica).toHaveCount(0);
   await expect(page.locator('.treinos li')).toHaveCount(7); await semVazar();
   const antes = await J(page, 'c.progresso.mentalidade + 100 * c.ficha.mentalidade');
   await page.getByRole('button', { name: 'Treinar Frieza' }).click();
@@ -190,6 +193,9 @@ test('treino com três tentativas, quiz da torcida, overall explicado e extrato 
     await page.getByRole('button', { name: i < 2 ? 'Próxima tentativa' : 'Ver o que rendeu' }).click();
   }
   const certos = await page.locator('.marcas-treino .gol').count();
+  // O fim do treino mostra também o efeito no overall.
+  await expect(page.locator('.ovr-treino .gomos i')).toHaveCount(7); await expect(page.locator('nav [aria-current]')).toContainText('Evoluir');
+  await expect(page.locator('.ovr-treino .ovr-num b')).toHaveText(String(await page.evaluate('Math.round(Object.values(window.__jogo.loja.useLoja.getState().salvo.carreira.ficha).reduce((s, v) => s + v, 0) / 7)')));
   await expect(page.locator('.marcas-treino li')).toHaveCount(3);
   expect(await J(page, 'c.progresso.mentalidade + 100 * c.ficha.mentalidade') - antes).toBe([0, 25, 55, 100][certos]);
   await semVazar(); await page.getByRole('button', { name: 'Continuar' }).click();
@@ -667,7 +673,7 @@ test('Início mostra carta, quatro medidores e energético; Evoluir tem o radar'
   await page.locator('nav').getByRole('button', { name: 'Evoluir' }).click();
   await expect(page.getByRole('img', { name: /Seus atributos: Finalização/ })).toBeVisible(); await semVazar();
   // O overall aparece uma vez só, no número grande.
-  await expect(page.locator('.ovr-anel b')).toHaveText(String(K.media(c.ficha))); await expect(page.locator('main').getByText(/overall/i)).toHaveCount(1);
+  await expect(page.locator('.ovr-num b')).toHaveText(String(K.media(c.ficha))); await expect(page.locator('main').getByText(/overall/i)).toHaveCount(1);
   await page.waitForTimeout(900); await page.screenshot({ path: `.shots/${info.project.name}-evoluir.png`, scale: 'css' });
   await page.locator('nav').getByRole('button', { name: 'Início' }).click(); await page.getByRole('button', { name: /^Minha vida: Vida simples/ }).click();
   await expect(page.getByText(/para “Vida confortável”/)).toBeVisible(); await semVazar();

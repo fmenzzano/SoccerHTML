@@ -122,7 +122,8 @@ export function Contrato() {
 const ABAS: [C.Aba, string, string][] = [['inicio', 'Início', 'casa'], ['treinos', 'Evoluir', 'subir'], ['tabela', 'Tabela', 'tabela'], ['jornada', 'Carreira', 'taca'], ['mais', 'Mais', 'mais']];
 export function Casa() {
   const c = useMinha()!, aba = C.useCarreira((s) => s.aba);
-  const b = clubeBase(c.clube), novos = avisos(c), mora = MORA[aba] ?? aba;
+  const treinou = C.useCarreira((s) => s.atividade?.tipo === 'treino');
+  const b = clubeBase(c.clube), novos = avisos(c), mora = aba === 'atividade' && treinou ? 'treinos' : MORA[aba] ?? aba;
   return (
     <div className="casa">
       <header className="cabeca">

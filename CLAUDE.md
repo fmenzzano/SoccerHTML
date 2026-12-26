@@ -34,13 +34,13 @@ Navegação: cinco abas (`inicio`, `treinos`, `tabela`, `jornada`, `mais`); o re
 
 `data/chuteiras.ts` lista as chuteiras por série e `ui/Bota.tsx` desenha cada uma pelo `id`: chuteira nova precisa dos dois. `JANELAS` (`core/carreira.ts`) diz em que rodadas dá para trocar de clube.
 
-`ui/Carta.tsx` tem a carta do jogador, os medidores do Início e o radar de Evoluir; `ui/Vento.tsx` mostra o vento da falta com o que `core/vento.ts` calcula.
+`ui/Carta.tsx` tem a carta do jogador, os medidores do Início e o radar; `ui/Overall.tsx` tem o número e a barra do overall, em Evoluir e no fim do treino; `ui/Vento.tsx` mostra o vento da falta com o que `core/vento.ts` calcula.
 
 `core/liga.ts` (tabela), `core/copa.ts` (mata-mata), `core/liberta.ts` (grupos, Libertadores e Mundial), `core/champions.ts`, `core/torneio.ts` (os três torneios do meio do ano), `core/selecao.ts` (convocação), `core/partida.ts` (relógio e lances) e `core/carreira.ts` (dinheiro, evolução, propostas) são funções puras: recebem estado e devolvem estado. `core/vida.ts` (semana, energia, contas, patrocínio) muda a carreira entre dois jogos, `core/treino.ts` cuida das barras de atributo e dos sete treinos, `core/jornada.ts` diz os próximos passos e o que cada clube exige, `core/aparencia.ts` guarda visual e itens de luxo (desenho em `ui/Avatar.tsx`, `ui/Bem.tsx` e `scene/enfeites.ts`), `core/premios.ts` monta artilharia e prêmios, `core/janela.ts` a janela do fim do ano, `core/avisos.ts` diz onde aparece bolinha, `core/dilemas.ts` sorteia as situações de `data/dilemas.ts` e o desfalque, e `core/conquistas.ts` só lê contadores (`marcas`). `data/situacoes.ts` tem os lances da aba Lances e do tutorial. `ui/carreira.ts` grava a cada passo e `ui/Telas.tsx`, `ui/Jornada.tsx` e `ui/Atleta.tsx` desenham. O campinho da narração é só encenação (`ui/jogada.ts` move, `ui/Campinho.tsx` pinta): nada ali decide o jogo. Cuidado: o Windows não separa maiúsculas em nome de arquivo.
 
 Corpo dos jogadores: `scripts/atleta.ts` modela e converte os movimentos, `src/assets/atleta.bin` é o resultado, `scene/ossos.ts` tem o esqueleto e `scene/atleta.ts` desenha com as mesmas chamadas do `Elenco` simples (`scene/bonecos.ts`), que só entra se o arquivo não baixar. As poses continuam em `scene/bonecos.ts`.
 
-Falta: `core/falta.ts` calcula o caminho que a mira mostra, faz a bola de qualquer nível passar da barreira e entorta a bola puxada no ar. É a única exceção à gravação pronta: em `puxarNoAr` (`scene/palco.ts`) o lance é refeito com a mesma seed, e `decidiu` vem duas vezes (`parcial` ao sair do pé, definitivo quando a curva trava).
+Falta: `core/falta.ts` calcula o caminho que a mira mostra e faz a bola de qualquer nível passar da barreira. A curva vem do traço, como em todo chute.
 
 Drible: `core/drible.ts` monta a fila de marcadores (`criarFila`, `proximoMarcador`, `baterDaFila`); a cena emenda um no outro em `seguirDrible` (`scene/palco.ts`) e cada drible vira uma etapa do mesmo lance. `scene/carretilha.ts` diz por onde o corpo passa nas carretilhas; os pés ficam em `carretilhar` (`scene/atleta.ts`).
 

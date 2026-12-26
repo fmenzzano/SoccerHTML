@@ -83,7 +83,7 @@ function passo(): void {
 }
 const donoTutorial: L.Dono = {
   driblou: (ok) => { if (ok) mudar({ acertou: true }); },
-  decidiu: (r, parcial) => { if (!parcial && (r.gol || r.desfecho === 'recebido')) mudar({ acertou: true }); },
+  decidiu: (r) => { if (r.gol || r.desfecho === 'recebido') mudar({ acertou: true }); },
   mostrou: () => undefined,
   proximo: () => {
     const { passo: i, tentativa, acertou } = ver();

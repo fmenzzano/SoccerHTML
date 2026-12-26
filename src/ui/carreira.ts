@@ -28,7 +28,9 @@ export type Aba = 'inicio' | 'mais' | 'proximo' | 'semana' | 'treinos' | 'vida' 
 export const TESTES = 4;
 
 export interface Medidas { energia: number; moral: number; elenco: number; torcida: number }
-export interface Atividade { tipo: V.Acao | 'treino' | 'fica'; questao?: V.Questao; /** Quiz da torcida: três perguntas e o que já respondeu. */ quiz?: V.Questao[]; vez?: number; acertos?: number; treino?: { k: K.Atributo; marcas: boolean[]; de: number; para: number; subiu: number }; escolha: number | null; antes?: Medidas; titulo?: string; texto?: string; conquista?: string }
+/** O que um treino rendeu: de quanto a quanto a barra foi e quantos pontos o atributo ganhou. */
+export interface Rendimento { k: K.Atributo; marcas: boolean[]; de: number; para: number; subiu: number }
+export interface Atividade { tipo: V.Acao | 'treino' | 'fica'; questao?: V.Questao; /** Quiz da torcida: três perguntas e o que já respondeu. */ quiz?: V.Questao[]; vez?: number; acertos?: number; treino?: Rendimento; escolha: number | null; antes?: Medidas; titulo?: string; texto?: string; conquista?: string }
 export const medir = (c: K.Carreira): Medidas => { const { moral, elenco, torcida } = c; return ({ energia: K.energiaHoje(c), moral, elenco, torcida }); };
 
 interface Estado {
@@ -222,7 +224,7 @@ export function treinar(k: K.Atributo): void {
   };
   const dono: L.Dono = {
     driblou: (ok) => { if (k === 'drible') marcar(ok); },
-    decidiu: (r, parcial) => { if (k !== 'drible' && !parcial) marcar(Tr.acertou(k, r)); },
+    decidiu: (r) => { if (k !== 'drible') marcar(Tr.acertou(k, r)); },
     mostrou: () => mudar({ treino: { k, i, marcas: [...marcas] } }),
     proximo: () => {
       if (++i < Tr.TREINO.tentativas) { lance(); return; }

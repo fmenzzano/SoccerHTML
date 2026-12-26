@@ -22,7 +22,7 @@ const FORMA = 'M82 3Q100 13 126 11L136 20Q146 25 159 25V190Q159 206 143 212L98 2
 export function Carta({ c }: { c: K.Carreira }) {
   const k = useId(), o = K.media(c.ficha), mais = K.maisOverall(c), m = METAIS.find((x) => o < x.ate)!, letra = m.letra;
   return (
-    <button className="carta" onClick={() => C.explicarOverall()} aria-label={`Overall ${o}${mais > 0 ? `, mais ${mais} dos itens` : ''}. Carta ${m.nome} de ${c.nome}`}>
+    <button className="carta" onClick={() => C.irAba('treinos')} aria-label={`Overall ${o}${mais > 0 ? `, mais ${mais} dos itens` : ''}. Carta ${m.nome} de ${c.nome}`}>
       <svg viewBox="0 0 164 238" aria-hidden="true">
         <defs>
           <linearGradient id={`${k}g`} x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stopColor={m.luz} /><stop offset=".45" stopColor={m.cor} /><stop offset="1" stopColor={m.fundo} /></linearGradient>

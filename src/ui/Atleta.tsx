@@ -17,7 +17,7 @@ import { luxo } from '../core/aparencia';
 import { LUXOS, type Luxo } from '../data/aparencia';
 import { Compra } from './Compra';
 import { Escudo } from './Escudo';
-import { Radar } from './Carta';
+import { Overall, Rendeu } from './Overall';
 import { Remedios } from './Desempenho';
 import { Icone } from './Icone';
 import { Repertorio } from './Repertorio';
@@ -59,25 +59,6 @@ export const MOTIVO: Record<Exclude<V.Banco, null>, string> = {
   reserva: 'Você ainda é reserva: banco e meio salário. Convença o técnico para virar titular.',
 };
 
-/** O overall aparece só aqui: número grande, anel com o caminho até o próximo e o mapa dos atributos embaixo. */
-function Overall({ c }: { c: K.Carreira }) {
-  const aberto = C.useCarreira((x) => x.explica), o = Tr.caminhoOverall(c.ficha), mais = K.maisOverall(c), volta = 2 * Math.PI * 52;
-  return (
-    <section className="ovr">
-      <div className="ovr-topo">
-        <div className="ovr-anel" role="img" aria-label={`${o.hoje}, ${Math.round(o.quanto * 100)}% do caminho até ${o.hoje + 1}`}>
-          <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" /><circle className="cheio" cx="60" cy="60" r="52" strokeDasharray={`${o.quanto * volta} ${volta}`} /></svg><b>{o.hoje}</b></div>
-        <div className="ovr-lado"><h2>Overall</h2>
-          {mais > 0 && <p><sup>+{mais}</sup> com chuteira e itens</p>}
-          <button aria-expanded={aberto} onClick={() => C.explicarOverall(!aberto)}>{aberto ? 'Fechar' : 'Como sobe?'}</button></div>
-      </div>
-      {aberto && <div className="como-sobe"><p>É a média dos seus sete atributos. {o.faltam === 1 ? 'Falta 1 ponto' : `Faltam ${o.faltam} pontos`} de atributo para fechar o anel e subir.</p>
-        <ul><li><b>Treinando</b>Cada atributo tem o seu treino, logo abaixo.</li><li><b>Jogando</b>Gol melhora finalização e força. Falta, a curva. Passe, drible e pênalti, o atributo deles.</li><li><b>Com pontos livres</b>Boas notas dão pontos para pôr onde quiser.</li><li><b>Com itens</b>Chuteira e itens de performance somam por cima, no número verde. Os clubes olham só o número grande.</li></ul></div>}
-      <Radar c={c} />
-    </section>
-  );
-}
-
 /** Um treino por atributo. O limite é a perna e o bolso. */
 export function Treinos() {
   const c = useMinha(), e = K.emCampo(c, 100), preco = Tr.precoTreino(c), hoje = K.energiaHoje(c), depois = K.energiaHoje({ ...c, energia: c.energia - Tr.TREINO.energia }), min = V.VIDA.bancoEnergia, podre = c.energia < Tr.TREINO.energia + 10, custoMin = Math.min(...K.ATRIBUTOS.filter((k) => c.ficha[k] < 95).map((k) => K.custoPonto(c.ficha[k]))), gasta = c.pontos >= custoMin;
@@ -109,12 +90,11 @@ export function Atividade() {
   const a = C.useCarreira((s) => s.atividade), c = useMinha();
   if (!a) return null;
   const { tipo, escolha, antes } = a;
-  if (tipo === 'treino' && a.treino) { const { k, marcas, de, para, subiu } = a.treino; return (
-    <div className="atividade"><h2>{a.titulo}</h2><Marcas l={marcas} /><p>{a.texto}</p>
-      <div className="evolucao"><Cresce rotulo={NOME_ATRIBUTO[k]} de={de * 100} para={subiu ? 100 : para * 100} sufixo="%" /></div>
-      {subiu > 0 && <div className="ganhou-ponto"><b>{NOME_ATRIBUTO[k]} +{subiu}</b>Agora é {c.ficha[k]}. Seu overall está em {K.media(c.ficha)}.</div>}
+  if (tipo === 'treino' && a.treino) return (
+    <div className="atividade fim-treino"><h2>{a.titulo}</h2><Marcas l={a.treino.marcas} /><p>{a.texto}</p>
+      <Rendeu c={c} t={a.treino} />
       <Mudou antes={antes!} chaves={['energia']} />
-      <button className="principal preso" onClick={() => C.irAba('treinos')}>Continuar</button></div>); }
+      <button className="principal preso" onClick={() => C.irAba('treinos')}>Continuar</button></div>);
   if (tipo === 'fica') return (
     <div className="atividade"><h2>{a.titulo}</h2><p>{a.texto}</p><Mudou antes={antes!} chaves={['moral', 'torcida']} />
       <button className="principal preso" onClick={() => C.irAba('inicio')}>Continuar</button></div>

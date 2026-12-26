@@ -287,3 +287,11 @@ Um jogador saiu do 10º colocado na rodada 18, foi para o líder e ganhou o tít
 ## Overall em destaque na Evoluir
 - **O overall aparece uma vez na tela**, em número grande. O anel em volta é o caminho até o próximo; antes ele estava no topo, na legenda do radar e em "Próximo overall".
 - **O radar não tem legenda.** Amarelo é o número grande e verde é o que chuteira e itens somam, ao lado dele.
+
+## Falta limpa, overall em barra e treino que mostra o overall
+- **A curva puxada com a bola no ar saiu**, a pedido do autor: a tela pedia um segundo gesto e enchia de linhas. A curva agora vem só do traço curvo, como nos outros chutes, e a linha da mira já entorta com ele. Substitui o que as seções de falta acima dizem sobre puxar.
+- **Uma linha azul só, fina e contínua**, com o começo do voo. Saíram os dois caminhos laterais e os riscos de vento no campo; o vento fica na etiqueta.
+- **A dificuldade ficou igual.** Repetindo a melhor jogada: 46% de gol no nível 45, 51% no 60, 57% no 80 e 64% no 92 (antes 42%, 47%, 58% e 66%).
+- **O overall fica no meio, embaixo do radar, com uma barra de sete gomos.** Cada gomo é um ponto de atributo, então dá para contar quanto falta. Troca o anel.
+- **A explicação do overall começa sempre fechada**, também vindo da carta do Início.
+- **O fim do treino mostra o overall junto do atributo.** O gomo claro é a parte que aquele treino encheu; se o overall virou, o número sobe na hora.
