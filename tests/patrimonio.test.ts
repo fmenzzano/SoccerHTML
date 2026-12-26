@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as K from '../src/core/carreira';
 import * as P from '../src/core/patrimonio';
 import * as V from '../src/core/vida';
+import { LUXOS, type Luxo } from '../src/data/aparencia';
 import { CARROS, CASAS, NEGOCIOS } from '../src/data/vida';
 
 const base = (): K.Carreira => ({ ...K.novaCarreira({ nome: 'Tião', pe: 'direito', estilo: 'matador', seed: 11, acertos: 2 }), idade: 20, dinheiro: 3_000_000, energia: 80 });
@@ -47,6 +48,15 @@ describe('patrimônio', () => {
   it('estilo de vida cresce com o que se usa e ajuda a conhecer alguém', () => {
     const a = base(), b = V.comprarBem(V.comprarBem({ ...a, dinheiro: 9e6 }, 'casa', 7), 'carro', 9);
     expect(P.estiloDeVida(a)).toBe(0); expect(P.estiloDeVida(b)).toBeGreaterThan(50); expect(P.chanceDeConhecer(b)).toBeGreaterThan(P.chanceDeConhecer(a) + 0.2);
+  });
+  it('quem comprou tudo chega a 100 sem vestir os acessórios', () => {
+    const tudo = { ...base(), casa: 7, casas: [0, 7], carro: 9, carros: [0, 9], usa: Object.keys(LUXOS) as Luxo[], luxos: Object.keys(LUXOS) as Luxo[], patrimonio: { ...P.patrimonioNovo(), veraneios: [0, 1, 2] } };
+    expect(P.estiloDeVida(tudo)).toBeLessThan(100);
+    expect(P.estiloDeVida({ ...tudo, acessorios: ['faixa', 'brilhante', 'munhequeira'] })).toBe(100);
+  });
+  it('dá para mudar o nome do par, menos para vazio', () => {
+    const c = { ...base(), namoro: { quem: 'namorada' as const, nome: 'Bia', afeto: 50, jogos: 3 } };
+    expect(P.nomePar(c, '  Ana   Clara ').namoro!.nome).toBe('Ana Clara'); expect(P.nomePar(c, ' ')).toBe(c); expect(P.nomePar(base(), 'Ana').namoro).toBeNull();
   });
   it('namoro: só adulto, esfria sem encontro, casa quando dá certo e pode acabar', () => {
     expect(P.sair({ ...base(), idade: 17 }, 'namorada').namoro).toBeNull();

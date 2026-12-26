@@ -94,7 +94,7 @@ export function CartaoVida({ c }: { c: Carreira }) {
 }
 /** Minha vida: a foto, o estilo de vida e o namoro. */
 export function VidaPessoal() {
-  const c = useMinha(), recado = C.useCarreira((s) => s.recado), e = P.estiloDeVida(c), prox = P.NIVEIS_VIDA.find(([n]) => n > e), n = c.namoro, [fim, setFim] = useState(false), pode = P.podeSair(c), custo = P.custoSair(c);
+  const c = useMinha(), recado = C.useCarreira((s) => s.recado), e = P.estiloDeVida(c), prox = P.NIVEIS_VIDA.find(([n]) => n > e), n = c.namoro, [fim, setFim] = useState(false), [nome, setNome] = useState<string | null>(null), pode = P.podeSair(c), custo = P.custoSair(c);
   const trava = c.semana.feitas.includes('sair') ? 'Vocês já saíram nesta semana.' : c.dinheiro < custo ? `Sair custa ${dinheiro(custo)}.` : pode ? '' : c.energia < P.NAMORO.cansa + 10 ? 'Sem energia para sair.' : 'A semana está cheia. Fica para depois do jogo.';
   const conhecer = (quem: P.Namoro['quem']) => { const antes = C.atual()!; C.viver((x) => P.sair(x, quem), ''); const d = C.atual()!; if (d !== antes) C.avisar_(d.namoro ? `Você conheceu ${d.namoro.nome}. Já têm outro encontro marcado!` : 'Boa conversa, mas não rolou. Tente de novo na outra semana.'); };
   return (
@@ -102,7 +102,7 @@ export function VidaPessoal() {
       <button className="abre-visual" onClick={() => C.irAba('visual')} aria-label="Mudar visual"><Foto c={c} /><b>Mudar visual</b></button>
       <section className="estilo"><div className="semana-topo"><h2>{P.nivelDeVida(e)}</h2><strong>{e}<small>de 100</small></strong></div>
         <div className="degraus" role="img" aria-label={`Estilo de vida: ${e} de 100`}><i><s style={{ width: `${e}%`, background: corDe(e) }} /></i>{P.NIVEIS_VIDA.slice(1).map(([n]) => <u key={n} style={{ left: `${n}%` }} className={e >= n ? 'feito' : ''} />)}</div>
-        <p>{prox ? <>Faltam <b>{prox[0] - e}</b> para “{prox[1]}”. Melhore um destes:</> : 'Não dá para viver melhor do que isso.'}</p>
+        <p>{prox ? <>Faltam <b>{prox[0] - e}</b> para “{prox[1]}”. Melhore um destes:</> : e < 100 ? <>Faltam <b>{100 - e}</b> para a nota máxima. Casa, carro, luxo, folga e acessórios contam.</> : 'Não dá para viver melhor do que isso.'}</p>
         <div className="moradas">{([['casa', 'casa', 'Moradia', CASAS[c.casa]!.nome], ['carro', 'carro', 'Carro', CARROS[c.carro]!.nome], ['luxo', 'estrela', 'Luxo', c.usa.length ? `${c.usa.length} em uso` : 'Nada em uso'], ['praia', 'parada', 'Folga', c.patrimonio.veraneios.length ? VERANEIOS[Math.max(...c.patrimonio.veraneios)]!.nome : 'Nenhum lugar']] as const).map(([k, icone, nome, tem]) => { const f = faltaAbrir(c, k); return (
           <button key={k} disabled={f > 0} onClick={() => C.irAba('loja', k)}><Icone nome={icone} /><span><small>{nome}</small><b>{f ? `Abre em ${f} ${f === 1 ? 'jogo' : 'jogos'}` : tem}</b></span></button>); })}</div>
         <h3>O que isso rende</h3>
@@ -112,6 +112,8 @@ export function VidaPessoal() {
         {recado && <p className="recado" role="status">{recado}</p>}
         {c.idade < 18 ? <p>Namoro só a partir dos 18 anos. Você tem {c.idade}.</p> : n ? <>
           <div className="casal"><svg viewBox="8 -8 84 88" aria-hidden="true"><Par quem={n.quem} /></svg><div><Barra rotulo="Afeto" v={n.afeto} baixo={P.NAMORO.bem / 2} /><p>{n.afeto >= P.NAMORO.bem ? `Vocês estão bem: +${n.casados ? P.NAMORO.energiaCasado : P.NAMORO.energia} de energia depois de cada jogo, e cabeça fria: o time sente menos os seus erros.` : `Com ${P.NAMORO.bem}% de afeto, você descansa melhor.`} Semana sem encontro esfria.</p></div></div>
+          {nome === null ? <button className="texto" onClick={() => setNome(n.nome)}>Mudar o nome</button>
+            : <form className="muda-nome" onSubmit={(ev) => { ev.preventDefault(); if (nome.trim().length < 2) return; C.viver((x) => P.nomePar(x, nome), ''); setNome(null); }}><input aria-label="Nome do par" value={nome} maxLength={16} autoFocus autoComplete="off" onChange={(ev) => setNome(ev.target.value)} /><button className="secundario" disabled={nome.trim().length < 2}>Salvar</button></form>}
           <button className="principal" disabled={!pode} onClick={() => C.viver((x) => P.sair(x, n.quem), `Noite boa com ${n.nome}.`)}>Sair com {n.nome}, {dinheiro(custo)}</button>
           {trava && <p>{trava}</p>}
           {!n.casados && (P.podeCasar(c) ? <button className="secundario" disabled={c.dinheiro < P.custoCasamento(c)} onClick={() => C.viver(P.casar, `${n.nome} disse sim! O elenco inteiro foi à festa.`)}>Pedir em casamento, {dinheiro(P.custoCasamento(c))}</button> : <p>Casamento: {P.NAMORO.casar}% de afeto e {P.NAMORO.jogosCasar} jogos juntos. Já são {n.jogos}.</p>)}
