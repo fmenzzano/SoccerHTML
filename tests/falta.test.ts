@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { criarSituacao } from '../src/core/cenarios';
-import { ajudarFalta, caminhoDaFalta } from '../src/core/falta';
+import { ajudarFalta, caminhoDaFalta, curvaDaFalta } from '../src/core/falta';
 import { PASSO_QUADRO, novaGravacao, simular } from '../src/core/lance';
 import { DT } from '../src/core/campo';
 import type { Comando } from '../src/core/tipos';
@@ -13,10 +13,21 @@ describe('falta', () => {
   it('a mira chega onde o dedo apontou, sem vento', () => {
     for (const s of faltas) { const m = caminhoDaFalta({ ...s, vento: 0 }, a, { ...base, alvoX: 2 }); expect(Math.abs(m.x - 2)).toBeLessThan(0.2); expect(Math.abs(m.y - 1.7)).toBeLessThan(0.2); }
   });
-  it('mirando no alto, a força se ajusta e a bola passa da barreira', () => {
-    let antes = 0, depois = 0;
-    for (const s of faltas) { const c = { ...base, alvoX: 2.6 * (Math.sign(s.bola.x) || 1), forca: 1 }; if (caminhoDaFalta(s, a, c).bate >= 0) antes++; if (caminhoDaFalta(s, a, ajudarFalta(s, a, c)).bate >= 0) depois++; }
-    expect(antes).toBeGreaterThan(20); expect(depois).toBeLessThan(4);
+  it('em qualquer nível e mirando em qualquer altura, a mira passa da barreira', () => {
+    for (const n of [30, 45, 60, 80, 95]) for (const alvoY of [0.2, 0.6, 1.2, 1.9]) for (const s of faltas) {
+      const at = { finalizacao: n, forca: n, efeito: n, mentalidade: n }, c = ajudarFalta(s, at, { ...base, alvoY, forca: 1, alvoX: 2.6 * (Math.sign(s.bola.x) || 1) });
+      expect(caminhoDaFalta({ ...s, vento: 0 }, at, c).bate).toBe(-1);
+    }
+  });
+  it('mesmo com o erro do pé, jogador fraco quase nunca para na barreira', () => {
+    const at = { finalizacao: 45, forca: 45, efeito: 45, mentalidade: 45 }; let bate = 0;
+    for (let i = 0; i < 200; i++) { const s = criarSituacao('falta', i, 45); if (simular(s, at, ajudarFalta(s, at, { ...base, alvoX: 2.2 * (Math.sign(s.bola.x) || 1) })).desfecho === 'bloqueio') bate++; }
+    expect(bate).toBeLessThan(40);
+  });
+  it('curva e força crescem com o nível', () => {
+    const c = (efeito: number) => curvaDaFalta({ ...a, efeito }); expect(c(70)).toBeGreaterThan(c(50) * 1.2); expect(c(95)).toBeGreaterThan(c(50) * 1.5);
+    const vel = (forca: number) => { let v = 0; for (const s of faltas) { const at = { ...a, forca }; v += simular(s, at, ajudarFalta(s, at, { ...base, forca: 1 })).velocidadeKmh; } return v / faltas.length; };
+    expect(vel(90)).toBeGreaterThan(vel(50) + 4);
   });
   it('só mexe na falta', () => { const s = criarSituacao('parada', 3, 50), c = { ...base, forca: 0.1 }; expect(ajudarFalta(s, a, c)).toBe(c); });
   it('puxar entorta para o lado do dedo, e mais com Efeito alto', () => {

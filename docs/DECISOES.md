@@ -273,3 +273,13 @@ Um jogador saiu do 10º colocado na rodada 18, foi para o líder e ganhou o tít
 - **Trocar de clube só nas rodadas 1 a 3 e 9 a 11**, além da janela entre temporadas. Vale para pedido, proposta e mudança de país.
 - **Na reta final a janela fica fechada**: ninguém pula para o campeão nem foge de quem vai cair.
 - **Dentro da janela dá para tentar um clube por jogo**, até três; antes era um pedido a cada três jogos. A resposta vem depois do jogo, e quem pediu na última rodada ainda assina antes da seguinte.
+
+## Falta menos certeira, mira curta e chuteiras com especialidade
+
+- **Falta é meio loteria.** Repetindo sempre a melhor jogada do nível, com pouco erro do dedo: perto de 42% de gol no nível 45, 47% no 60, 58% no 80 e 66% no 92 (antes, 56% a 99%). Quem bate sem escolher bem fica bem abaixo. O que segura: erro mínimo da batida (`loteria`), goleiro que só perde a visão quando a bola passa por cima da barreira, e que relê a bola puxada mais depressa.
+- **Todo nível passa da barreira.** Se o caminho bate nela, o alvo sobe e a força desce; se o erro do pé jogaria na barreira uma bola que ia passar, sobra só parte dele. O que o nível muda é a Força (a bola gira para a frente, cai depois da barreira e pode ir mais rápida), a curva puxada e o erro.
+- **A mira mostra só o começo do voo e não conta o vento.** O aviso diz lado e força, sem centímetros: compensar é de quem bate.
+- **Chute com bola parada ou rolando não tem projeção.** O traço ficava mais longo com Efeito alto, e as chuteiras de "tudo" esticavam ele até a metade do voo.
+- **Só a Eterna soma em tudo (+10).** Com "tudo +11" ou "+16", o atleta 80 ia de 58% para 74% e 84% de gol. Cada chuteira cara agora tem especialidade.
+- **Companheiro que finaliza bate com força limitada.** Em time forte ele fazia até 84% dos passes virarem gol; agora fica entre 43% e 48%.
+- **O torneio do meio do ano tem aba na Tabela**, com os três jogos do grupo desde o começo, e ela abre primeiro enquanto você está nele.

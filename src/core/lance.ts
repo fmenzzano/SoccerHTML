@@ -1,6 +1,6 @@
 import { T, elite, porAtributo, velocidadeForte } from '../config/tuning';
 import { CAMPO, DT, RAIO_BOLA } from './campo';
-import { forcaDoPuxao, puxaoEm, puxarBola } from './falta';
+import { erroDaFalta, forcaDoPuxao, passaPorCima, puxaoEm, puxarBola } from './falta';
 import { criarRebote } from './cenarios';
 import { capsula, chao, forcas, novaBola, rede, resolverCavadinha, resolverChute, traves, velocidade, type Bola } from './fisica';
 import { novoGoleiro, passoGoleiro, tocarGoleiro } from './goleiro';
@@ -86,7 +86,7 @@ export function lancar(b: Bola, a: Atributos, c: Comando, alvoX: number, alvoY: 
     resolverCavadinha(b, alvoX, alvoY, T.chute.elevacaoCavadinhaGraus);
     return;
   }
-  b.wx = 0; b.wz = 0;
+  b.wx = -(c.mergulho ?? 0); b.wz = 0;
   // Traço aberto para a direita: rotação que faz a bola voltar para a esquerda.
   const trivela = (a.pe === 'direito' && c.efeito < 0) || (a.pe === 'esquerdo' && c.efeito > 0);
   b.wy = c.efeito * (porAtributo(T.chute.rotacaoMax, a.efeito) + T.chute.eliteCurva * elite(a.efeito)) * (trivela ? T.chute.trivela : 1);
@@ -104,13 +104,17 @@ export function simular(s: Situacao, a: Atributos, c: Comando, grav?: Gravacao):
   const b = novaBola(p0.x, RAIO_BOLA, p0.z);
   const gol = novoGoleiro(s.goleiro.nivel, s.goleiro.x, s.goleiro.z, rng);
   gol.palpite = s.palpite ?? null;
-  if (s.tipo === 'falta') gol.reage += T.goleiro.visaoBarreira;
 
-  const sigma = sigmaChute(s, a, c);
+  const naFalta = s.tipo === 'falta' && !c.cavadinha;
+  const sigma = Math.hypot(sigmaChute(s, a, c), naFalta ? T.falta.loteria * Math.hypot(p0.x, p0.z) / 20 : 0);
   const corte = T.chute.erroCorte;
   const g1 = Math.max(-corte, Math.min(corte, rng.gauss()));
   const g2 = Math.max(-corte, Math.min(corte, rng.gauss()));
-  lancar(b, a, c, c.alvoX + g1 * sigma, c.alvoY + g2 * sigma * 0.75);
+  let ex = g1 * sigma, ey = g2 * sigma * 0.75;
+  if (naFalta) [ex, ey] = erroDaFalta(s, a, c, ex, ey);
+  // A barreira só tapa a visão da bola que passa por cima dela.
+  if (s.tipo === 'falta') gol.reage += passaPorCima(s, c.alvoX + ex) ? T.goleiro.visaoBarreira : T.falta.visaoAberta;
+  lancar(b, a, c, c.alvoX + ex, c.alvoY + ey);
   const v0 = velocidade(b);
 
   const defs = s.defensores.map((d) => ({ d, ...defensorEm(s, d, c.tempoJogo), y: 0 }));
@@ -226,13 +230,16 @@ export function simular(s: Situacao, a: Atributos, c: Comando, grav?: Gravacao):
   };
 }
 
+/** O companheiro que finaliza: quem decide com chute no ângulo é você. */
+export const colega = (n: number): Atributos => ({ finalizacao: n - porAtributo(T.sobra.colegaPontaria, n), forca: Math.min(T.sobra.colegaForca, n), efeito: n, mentalidade: n });
+
 /** Às vezes há um companheiro na área; senão a zaga afasta. */
 function sobraDoColega(s: Situacao, pos: { x: number; z: number; goleiroX: number; goleiroZ: number }): Resultado['continua'] {
   const rng = new Rng(derivar(s.seed, 601)), n = s.nivelTime!;
   if (rng.next() > T.sobra.colega) return null;
   const sit = criarRebote(s, pos), lado = rng.next() < 0.45 ? -(Math.sign(pos.goleiroX) || 1) : Math.sign(pos.goleiroX) || 1;
   return {
-    sit, atr: { finalizacao: n - 25, forca: n, efeito: n, mentalidade: n },
+    sit, atr: colega(n - 8),
     comando: { alvoX: lado * rng.entre(0.6, 2.8), alvoY: rng.entre(0.3, 1.7), forca: rng.entre(0.4, 0.8), efeito: 0, contato: 'bom', atrasoContato: 0, cavadinha: false, tempoJogo: 0.35 },
   };
 }

@@ -145,13 +145,13 @@ export class Previa {
     this.malha.frustumCulled = false; this.malha.visible = false; this.malha.renderOrder = 8;
   }
   /** `pts` traz n pontos xyz igualmente espaçados. Desenha de `de` em diante; de `bate` em diante, em vermelho.
-   * Com `olho`, os pontos têm o mesmo tamanho na tela de perto e de longe, e o último, maior, marca onde a bola chega. */
+   * Com `olho`, os pontos têm o mesmo tamanho na tela de perto e de longe, e somem aos poucos. */
   mostrar(pts: Float32Array, n: number, de = 0, bate = -1, escala = 1, olho?: THREE.Vector3): void {
     this.malha.visible = n - de > 1;
     if (!this.malha.visible) return;
     for (let i = 0; i < this.quantas; i++) {
       const k = i / (this.quantas - 1), j = Math.min(n - 1, de + Math.floor(k * (n - 1 - de)));
-      const longe = olho ? Math.hypot(pts[j * 3]! - olho.x, pts[j * 3 + 1]! - olho.y, pts[j * 3 + 2]! - olho.z) * 0.085 * (i === this.quantas - 1 ? 2.3 : 1) : 1 - k * 0.55;
+      const longe = olho ? Math.hypot(pts[j * 3]! - olho.x, pts[j * 3 + 1]! - olho.y, pts[j * 3 + 2]! - olho.z) * 0.06 * (1 - k * 0.45) : 1 - k * 0.55;
       const e = i === 0 ? 0 : longe * escala;
       this.malha.setColorAt(i, this.cor.set(bate >= 0 && j >= bate ? '#ff3b1f' : this.clara));
       this.m.makeScale(e, e, e).setPosition(pts[j * 3]!, pts[j * 3 + 1]!, pts[j * 3 + 2]!);

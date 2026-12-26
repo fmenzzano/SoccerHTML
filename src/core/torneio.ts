@@ -109,6 +109,13 @@ export const timeDe = (t: Torneio, id: string) => t.times.find((x) => x.id === i
 export const tabelaT = (t: Torneio, g: readonly string[]): LinhaGrupo[] => pontuar(g, t.resultados.slice(0, GRUPOS_T).flat());
 export const grupoT = (t: Torneio, id: string) => t.grupos.find((g) => g.includes(id));
 export const hojeT = (t: Torneio, id: string | null) => (id ? t.chaves.find((x) => x.includes(id)) : undefined);
+/** Os três jogos de um time no grupo: os que já saíram, com o placar, e os que faltam. */
+export function jogosNoGrupo(t: Torneio, id: string): { a: string; b: string; feito?: Confronto }[] {
+  return Array.from({ length: GRUPOS_T }, (_, r) => {
+    const [a, b] = daRodada(t.grupos, r).find((x) => x.includes(id)) ?? [], feito = t.resultados[r]?.find((x) => x.a === a && x.b === b);
+    return a && b ? [{ a, b, ...(feito ? { feito } : {}) }] : [];
+  }).flat();
+}
 export const campeaoT = (t: Torneio) => (t.fase >= FASES_T[t.tipo].length ? t.resultados.at(-1)![0]!.passa : null);
 export const vivoT = (t: Torneio, id: string) => campeaoT(t) === id || !!hojeT(t, id);
 /** Terceiros que também passam: só na Copa do Mundo, os oito melhores. */

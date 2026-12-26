@@ -256,7 +256,7 @@ test('vento da falta fica na tela da mira até a batida', async ({ page }) => {
   const vento = page.locator('.vento');
   await expect(async () => { await page.evaluate("window.__jogo.pratica.praticar('falta')"); await expect(vento).toBeVisible({ timeout: 800 }); }).toPass();
   await fase(page, 'mira'); await page.waitForTimeout(2500);
-  await expect(vento).toContainText(/Vento (fraco|médio|forte)/); await expect(vento).toContainText(/Leva a bola \d+ cm para a (direita|esquerda)/);
+  await expect(vento).toContainText(/Vento (fraco|médio|forte)/); await expect(vento).toContainText(/Leva a bola para a (direita|esquerda)/);
   const { width: w, height: h } = page.viewportSize()!;
   await page.mouse.move(w / 2, h * 0.8); await page.mouse.down();
   for (let i = 1; i < 8; i++) await page.mouse.move(w / 2 + i * 3, h * 0.8 - i * 42);
@@ -272,7 +272,7 @@ test('falta: a mira mostra o caminho e o dedo puxa a curva no ar', async ({ page
   const dedo = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
   const [b, f] = await page.evaluate('[window.__jogo.palco.bolaNaTela(), window.__jogo.palco.telaDe(0, 1.8, 0)]') as { x: number; y: number }[];
   await dedo('touchStart', b!.x, b!.y); for (let i = 1; i <= 6; i++) await dedo('touchMove', b!.x + ((f!.x - b!.x) * i) / 6, b!.y + ((f!.y - b!.y) * i) / 6);
-  await page.waitForFunction('window.__jogo.palco.previa.malha.visible && window.__jogo.palco.leque.every((l) => l.malha.visible)');
+  await page.waitForFunction('window.__jogo.palco.miraFina.malha.visible && window.__jogo.palco.leque.every((l) => l.malha.visible)');
   await page.screenshot({ path: `.shots/${info.project.name}-falta-mira.png`, scale: 'css' });
   await dedo('touchEnd'); await dedo('touchStart', w / 2, h * 0.8); await dedo('touchMove', w / 2 + w * 0.15, h * 0.8);
   await expect(page.locator('.puxar')).toBeVisible();
