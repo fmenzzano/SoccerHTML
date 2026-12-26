@@ -66,7 +66,7 @@ export interface Comando {
   /** Tempo de jogo passado desde que a câmera lenta começou. */
   tempoJogo: number;
   /** Falta: curva puxada com o dedo durante o voo, em ordem de tempo. */
-  puxoes?: { t: number; u: number }[];
+  /** Rotação para a frente, só na falta: a bola cai depois da barreira. */ mergulho?: number; puxoes?: { t: number; u: number }[];
 }
 
 export type Desfecho = 'gol' | 'encaixe' | 'espalmada' | 'trave' | 'fora' | 'bloqueio' | 'desarme' | 'interceptado' | 'impedido' | 'recebido';

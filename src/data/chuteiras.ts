@@ -3,7 +3,7 @@ export type Faixa = 'troca' | 'neutra' | 'elite' | 'lenda';
 export const SERIES = [['varzea', 'Várzea'], ['profissional', 'Profissional'], ['elite', 'Elite'], ['tecnologia', 'Tecnologia'], ['lenda', 'Lendas']] as const;
 export type Serie = (typeof SERIES)[number][0];
 export interface Chuteira { id: string; nome: string; frase: string; preco: number; faixa: Faixa; serie: Serie; cor: string; /** Sola e travas em campo. */ sola?: string; bonus: Partial<Record<'finalizacao' | 'forca' | 'efeito' | 'passe' | 'drible' | 'velocidade' | 'mentalidade', number>> }
-/** Barata troca um atributo por outro; a do meio só soma, pouco; a de elite soma muito em um estilo; a tecnológica soma mais, em dois ou três; a lenda soma em tudo. */
+/** Barata troca um atributo por outro; a do meio só soma, pouco; a de elite soma muito em um estilo; a tecnológica e a lenda somam cada vez mais, sempre na sua especialidade. Só a mais cara de todas soma em tudo. */
 export const CHUTEIRAS: Chuteira[] = [
   { id: 'surrada', nome: 'Surrada', frase: 'A de sempre. Já viu muita várzea.', preco: 0, faixa: 'neutra', serie: 'varzea', cor: '#6b6b6b', bonus: {} },
   { id: 'terrao', nome: 'Terrão', frase: 'Trava alta, toque duro.', preco: 1500, faixa: 'troca', serie: 'varzea', cor: '#8a5a2b', bonus: { velocidade: 5, passe: -3 } },
@@ -22,17 +22,17 @@ export const CHUTEIRAS: Chuteira[] = [
   { id: 'pincelpro', nome: 'Pincel Ouro', frase: 'Falta vira pênalti.', preco: 90000, faixa: 'elite', serie: 'elite', cor: '#d4a017', bonus: { efeito: 14, finalizacao: 6 } },
   { id: 'maestro', nome: 'Maestro', frase: 'Para quem manda no meio.', preco: 110000, faixa: 'elite', serie: 'elite', cor: '#0b3d91', bonus: { passe: 13, drible: 6, mentalidade: 4 } },
   { id: 'cometa', nome: 'Cometa', frase: 'Quando viram, você já foi.', preco: 130000, faixa: 'elite', serie: 'elite', cor: '#ff7ac8', bonus: { velocidade: 13, drible: 11 } },
-  { id: 'camisa10', nome: 'Pé de Craque', frase: 'Feita à mão, uma por ano. Melhora tudo.', preco: 900000, faixa: 'lenda', serie: 'lenda', cor: '#ffc400', sola: '#17171f', bonus: { finalizacao: 11, forca: 11, efeito: 11, passe: 11, drible: 11, velocidade: 11, mentalidade: 11 } },
+  { id: 'camisa10', nome: 'Pé de Craque', frase: 'Feita à mão para quem bate forte.', preco: 900000, faixa: 'lenda', serie: 'lenda', cor: '#ffc400', sola: '#17171f', bonus: { forca: 18, finalizacao: 14 } },
   { id: 'teia', nome: 'Teia', frase: 'Malha tricotada que abraça o pé.', preco: 24000, faixa: 'neutra', serie: 'profissional', cor: '#6c5ce7', sola: '#d9ff3f', bonus: { drible: 6, efeito: 4 } },
   { id: 'mola', nome: 'Mola', frase: 'O calcanhar devolve cada passada.', preco: 45000, faixa: 'neutra', serie: 'profissional', cor: '#ff6a1a', sola: '#17171f', bonus: { velocidade: 7, forca: 4 } },
   { id: 'carbono', nome: 'Carbono', frase: 'Placa de carro de corrida na sola.', preco: 180000, faixa: 'elite', serie: 'tecnologia', cor: '#23262f', sola: '#ff3b30', bonus: { velocidade: 14, forca: 9 } },
   { id: 'radar', nome: 'Radar', frase: 'Sensores leem o campo antes de você.', preco: 240000, faixa: 'elite', serie: 'tecnologia', cor: '#0e2a3f', sola: '#33f0a5', bonus: { passe: 15, efeito: 8, mentalidade: 5 } },
   { id: 'ima', nome: 'Ímã', frase: 'A bola gruda. O marcador, não.', preco: 320000, faixa: 'elite', serie: 'tecnologia', cor: '#e02440', sola: '#dfe6ee', bonus: { drible: 15, passe: 10 } },
   { id: 'plasma', nome: 'Plasma', frase: 'Esquenta quando vê o gol.', preco: 450000, faixa: 'elite', serie: 'tecnologia', cor: '#5a1cff', sola: '#ff4fd8', bonus: { finalizacao: 14, forca: 13 } },
-  { id: 'aurora', nome: 'Aurora', frase: 'Muda de cor conforme a luz.', preco: 650000, faixa: 'lenda', serie: 'tecnologia', cor: '#48d6c8', sola: '#ff8ad8', bonus: { finalizacao: 8, forca: 8, efeito: 8, passe: 8, drible: 8, velocidade: 8, mentalidade: 8 } },
-  { id: 'fantasma', nome: 'Fantasma', frase: 'Transparente. Ninguém vê de onde veio.', preco: 1800000, faixa: 'lenda', serie: 'lenda', cor: '#cfeaf5', sola: '#3ef0ff', bonus: { finalizacao: 12, forca: 12, efeito: 12, passe: 12, drible: 14, velocidade: 14, mentalidade: 12 } },
-  { id: 'titanio', nome: 'Titânio', frase: 'Metal de foguete, feita para decidir.', preco: 3200000, faixa: 'lenda', serie: 'lenda', cor: '#9aa7b8', sola: '#ff5a1f', bonus: { finalizacao: 16, forca: 16, efeito: 12, passe: 12, drible: 13, velocidade: 13, mentalidade: 13 } },
-  { id: 'orbita', nome: 'Gravidade Zero', frase: 'A curva desafia a física.', preco: 5000000, faixa: 'lenda', serie: 'lenda', cor: '#1b1464', sola: '#ffd23f', bonus: { finalizacao: 14, forca: 13, efeito: 17, passe: 17, drible: 14, velocidade: 14, mentalidade: 14 } },
-  { id: 'eterna', nome: 'Eterna', frase: 'Só existe um par. É o seu.', preco: 9000000, faixa: 'lenda', serie: 'lenda', cor: '#f7f3e8', sola: '#ffc91f', bonus: { finalizacao: 16, forca: 16, efeito: 16, passe: 16, drible: 16, velocidade: 16, mentalidade: 16 } },
+  { id: 'aurora', nome: 'Aurora', frase: 'Muda de cor, e a bola muda de rumo.', preco: 650000, faixa: 'lenda', serie: 'tecnologia', cor: '#48d6c8', sola: '#ff8ad8', bonus: { efeito: 16, passe: 13 } },
+  { id: 'fantasma', nome: 'Fantasma', frase: 'Transparente. Ninguém vê você passar.', preco: 1800000, faixa: 'lenda', serie: 'lenda', cor: '#cfeaf5', sola: '#3ef0ff', bonus: { drible: 19, velocidade: 16 } },
+  { id: 'titanio', nome: 'Titânio', frase: 'Metal de foguete, feita para decidir.', preco: 3200000, faixa: 'lenda', serie: 'lenda', cor: '#9aa7b8', sola: '#ff5a1f', bonus: { finalizacao: 20, mentalidade: 18 } },
+  { id: 'orbita', nome: 'Gravidade Zero', frase: 'A curva desafia a física.', preco: 5000000, faixa: 'lenda', serie: 'lenda', cor: '#1b1464', sola: '#ffd23f', bonus: { efeito: 22, passe: 19 } },
+  { id: 'eterna', nome: 'Eterna', frase: 'Só existe um par. Melhora tudo.', preco: 9000000, faixa: 'lenda', serie: 'lenda', cor: '#f7f3e8', sola: '#ffc91f', bonus: { finalizacao: 10, forca: 10, efeito: 10, passe: 10, drible: 10, velocidade: 10, mentalidade: 10 } },
 ];
 export const chuteira = (id: string): Chuteira => CHUTEIRAS.find((c) => c.id === id) ?? CHUTEIRAS[0]!;

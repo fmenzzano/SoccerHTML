@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { APP } from '../config/app';
+import { curvaDaFalta } from '../core/falta';
 import { T } from '../config/tuning';
 import { CHUTES } from '../core/desafio';
 import { CENARIOS, cenario, avaliarDesafio, narrar } from '../data/narracao';
@@ -107,6 +108,7 @@ function Jogo() {
         <div className="contexto">
           {modo !== 'primeiro' && modo !== 'tutorial' && <strong>{modo === 'situacao' ? pratica(P.usePratica.getState().id).nome : fila ? `Marcador ${fila.vez + 1} de ${fila.total}` : cenario(sit).nome}</strong>}
           <span>{modo === 'situacao' && sit.tipo === 'drible' && pratica(P.usePratica.getState().id).como ? pratica(P.usePratica.getState().id).como : modo === 'primeiro' ? 'Põe o dedo na bola e arrasta até o gol' : modo === 'tutorial' ? TUTORIAL[P.usePratica.getState().passo]!.texto : sit.capitao && sit.companheiros ? 'Capitão: toque em um companheiro para ele correr, depois passe' : palco?.podeBater ? 'Espere o bote e puxe, ou bata daqui' : sit.escanteio ? 'Mire em quem ataca a área. Aqui não há impedimento' : sit.meio ? cenario(sit).como : CENARIOS[L.obterPalco()?.tipoAtual ?? sit.tipo].como}</span>
+          {modo === 'tutorial' && sit.tipo === 'falta' && <CurvaPorNivel />}
           <Vento s={sit} />
         </div>
       )}
@@ -131,6 +133,15 @@ function Bater() {
   return <button className="bater" onPointerDown={(e) => { pontos.current = [ponto(e)]; driblou.current = false; }}
     onPointerMove={(e) => { if (!pontos.current.length || driblou.current) return; pontos.current.push(ponto(e)); driblou.current = L.obterPalco()?.puxarDe(pontos.current) ?? false; }}
     onClick={() => { if (!driblou.current) L.obterPalco()?.bater(); }}><Icone nome="bola" />Chutar</button>;
+}
+
+/** Tutorial da falta: a mesma batida puxada por três jogadores. O desvio desenhado é o que o jogo calcula. */
+const CURVAS = [50, 70, 95].map((n) => ({ n, m: curvaDaFalta({ finalizacao: n, forca: 65, efeito: n, mentalidade: n }) }));
+function CurvaPorNivel() {
+  const maior = CURVAS.at(-1)!.m;
+  return <ul className="curvas">{CURVAS.map(({ n, m }) => { const x = 14 + (m / maior) * 40; return <li key={n}>
+    <svg viewBox="0 0 64 52" aria-hidden="true"><path d="M4 16V4H60V16" fill="none" stroke="#fff6e0" strokeWidth="2.500" /><path d="M14 48V8" stroke="#fff6e0" strokeWidth="1.500" strokeDasharray="2 4" /><path d={`M14 48Q14 26 ${x} 9`} fill="none" stroke="#ffc91f" strokeWidth="2.500" strokeLinecap="round" /><circle cx={x} cy="9" r="4" fill="#ffc91f" /></svg>
+    <span>Efeito <b>{n}</b></span></li>; })}</ul>;
 }
 
 /** Falta no ar: mostra que dá para puxar e quanto o dedo está puxando. Some quando a curva trava. */

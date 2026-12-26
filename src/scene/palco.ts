@@ -6,7 +6,7 @@ import { criarRebote } from '../core/cenarios';
 import { ajudarFalta, caminhoDaFalta, type Puxao } from '../core/falta';
 import { chao, forcas, novaBola } from '../core/fisica';
 import { lerGesto, type Gesto, type Ponto } from '../core/gesto';
-import { MAX_QUADROS, PASSO_QUADRO, avaliarContato, bolaEm, defensorEm, lancar, novaGravacao, simular } from '../core/lance';
+import { MAX_QUADROS, PASSO_QUADRO, avaliarContato, bolaEm, defensorEm, novaGravacao, simular } from '../core/lance';
 import { Rng } from '../core/rng';
 import { companheiroEm, impedido, lancarPasse, linhaImpedimento, mandarCorrer, simularPasse } from '../core/passe';
 import { DRIBLES, baterDaFila, bolaNaFinta, decidirFinta, depoisDoDrible, janelaDaVez, lerPuxada, PREPARO, proximoMarcador, sabe, temMais, type Finta, type NomeDrible, type Puxada } from '../core/drible';
@@ -81,8 +81,9 @@ export class Palco {
   private confete = new Confete();
   private anel = new Anel();
   private previa = new Previa(26);
+  private miraFina = new Previa(24, '#fff6e0', 0.95);
   /** Falta: até onde a curva puxada leva a bola, para cada lado. */
-  private leque = [new Previa(16, '#3ef0ff', 0.95), new Previa(16, '#3ef0ff', 0.95)];
+  private leque = [new Previa(12, '#9af6ff', 0.8), new Previa(12, '#9af6ff', 0.8)];
   private puxao: { dedo: number | null; x0: number; u: number; lista: Puxao[] } | null = null;
   private linhaDebug: THREE.Line;
   private grav = novaGravacao();
@@ -178,7 +179,7 @@ export class Palco {
     if (leve) this.estadio.esvaziar();
     this.linhaDebug = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#ff2bd6', depthTest: false }));
     this.linhaDebug.frustumCulled = false; this.linhaDebug.visible = false; this.linhaDebug.renderOrder = 10;
-    this.cena.add(this.elenco.grupo, this.bola, this.rastro.malha, this.confete.pontos, this.anel.grupo, this.setas.grupo, this.previa.malha, ...this.leque.map((l) => l.malha), this.linhaDebug);
+    this.cena.add(this.elenco.grupo, this.bola, this.rastro.malha, this.confete.pontos, this.anel.grupo, this.setas.grupo, this.previa.malha, this.miraFina.malha, ...this.leque.map((l) => l.malha), this.linhaDebug);
     for (let i = 0; i < 3; i++) {
       const m = new THREE.Mesh(new THREE.RingGeometry(i < 2 ? 0.62 : 0.3, i < 2 ? 0.8 : 0.5, 28), new THREE.MeshBasicMaterial({ color: i < 2 ? '#ffc91f' : '#ffffff', transparent: true, opacity: 0.9, depthWrite: false }));
       m.rotation.x = -Math.PI / 2; m.visible = false; m.renderOrder = 2;
@@ -257,7 +258,7 @@ export class Palco {
     if (!this.festa) { this.festa = new Festa(); this.cena.add(this.festa.grupo); }
     const rng = new Rng(seed ^ 0x7aca), n = fig.nos;
     this.sit = null; this.res = null; this.fase = 'vazio'; this.dedo = null; this.congelar = 0; this.tremor = 0;
-    for (const o of [this.bola, this.rastro.malha, this.anel.grupo, this.setas.grupo, this.previa.malha, ...this.leque.map((l) => l.malha), this.linhaDebug, this.linha, ...this.marcos]) o.visible = false;
+    for (const o of [this.bola, this.rastro.malha, this.anel.grupo, this.setas.grupo, this.previa.malha, this.miraFina.malha, ...this.leque.map((l) => l.malha), this.linhaDebug, this.linha, ...this.marcos]) o.visible = false;
     if (this.novo) this.novo.feliz = true;
     this.estadio.clima('noite'); this.estadio.cores(n.camisa, n.camisa, seed); this.estadio.animo = 0.45;
     this.elenco.vestir(0, { ...ATLETA, ...n, pele: PELES[fig.pele] ?? ATLETA.pele, chuteira: fig.chuteira, ...(fig.sola ? { sola: fig.sola } : {}), ...doVisual(fig.aparencia) }, fig.numero, n.numero, fig.aparencia ?? null);
@@ -577,27 +578,21 @@ export class Palco {
       this.previa.mostrar(this.ptsPrevia, k);
       return;
     }
-    tmp.x = this.bola.position.x; tmp.y = RAIO_BOLA; tmp.z = this.bola.position.z;
-    lancar(tmp, this.atr, c, c.alvoX, c.alvoY);
-    let n = 0;
-    while (n < 500 && tmp.z > 0) {
-      this.ptsPrevia[n * 3] = tmp.x; this.ptsPrevia[n * 3 + 1] = tmp.y; this.ptsPrevia[n * 3 + 2] = tmp.z;
-      n++;
-      forcas(tmp, DT); tmp.x += tmp.vx * DT; tmp.y += tmp.vy * DT; tmp.z += tmp.vz * DT; chao(tmp, DT);
-      if (tmp.vz > -0.5) break;
-    }
-    this.previa.mostrar(this.ptsPrevia, Math.floor(n * porAtributo(T.chute.previa, this.atr.efeito)));
+    // No chute não há projeção: o dedo mira e o olho confere.
+    this.previa.malha.visible = false;
   }
 
-  private esconderMira(): void { this.previa.malha.visible = false; for (const l of this.leque) l.malha.visible = false; }
+  private esconderMira(): void { this.previa.malha.visible = this.miraFina.malha.visible = false; for (const l of this.leque) l.malha.visible = false; }
 
-  /** Mira da falta: o caminho da bola, o ponto em que bate na barreira e os dois lados para onde dá para puxar. */
+  /** Mira da falta: só o começo do voo, sem o vento, e os dois lados até onde a curva deste jogador chega. */
   private mirarFalta(c: Comando): void {
-    const s = this.sit!, m = caminhoDaFalta(s, this.atr, c, this.ptsPrevia), olho = this.cam.position;
-    this.previa.mostrar(this.ptsPrevia, m.bate < 0 ? m.n : m.bate + 1, 0, m.bate, 1, olho);
-    if (c.cavadinha || m.bate >= 0) { for (const l of this.leque) l.malha.visible = false; return; }
+    const s = { ...this.sit!, vento: 0 }, m = caminhoDaFalta(s, this.atr, c, this.ptsPrevia), olho = this.cam.position;
+    const ate = Math.floor(m.n * porAtributo(T.falta.mira, this.atr.efeito));
+    this.previa.malha.visible = false;
+    this.miraFina.mostrar(this.ptsPrevia, ate, 0, m.bate < ate ? m.bate : -1, 1, olho);
+    if (c.cavadinha) { for (const l of this.leque) l.malha.visible = false; return; }
     const de = Math.ceil(T.falta.leque / DT);
-    this.leque.forEach((l, i) => { const q = caminhoDaFalta(s, this.atr, c, this.ptsPrevia, [{ t: T.falta.leque, u: i ? 1 : -1 }]); l.mostrar(this.ptsPrevia, q.n, de, -1, 0.9, olho); });
+    this.leque.forEach((l, i) => { const q = caminhoDaFalta(s, this.atr, c, this.ptsPrevia, [{ t: T.falta.leque, u: i ? 1 : -1 }]); l.mostrar(this.ptsPrevia, Math.floor(q.n * 0.9), de, -1, 0.8, olho); });
   }
 
   /** Falta no ar: ainda dá para puxar a curva. */
@@ -626,7 +621,7 @@ export class Palco {
       // Os próximos instantes do voo, para sentir a curva mudando debaixo do dedo.
       let n = 0;
       for (let j = i; j < g.n && n < 600 && j * DT < Math.min(bate - 0.03, this.tVoo + 0.3); j++, n++) this.ptsPrevia.set(g.quadros.subarray(j * PASSO_QUADRO, j * PASSO_QUADRO + 3), n * 3);
-      this.previa.mostrar(this.ptsPrevia, n, 0, -1, 0.8, this.cam.position);
+      this.miraFina.mostrar(this.ptsPrevia, n, 0, -1, 0.8, this.cam.position);
       return;
     }
     this.travarPuxao();

@@ -4,7 +4,7 @@ import * as K from '../core/carreira';
 import type { Confronto } from '../core/copa';
 import { fase, overall } from '../core/jornada';
 import { MARGEM, PEDE, listaDe, nivelSelecao, pesoDaLiga, proximoDaSelecao } from '../core/selecao';
-import { FASES_T, GRUPOS_T, NOME_T, artilheirosT, campeaoT, grupoT, hojeT, paradaT, tabelaT, timeDe, vivoT, type Torneio } from '../core/torneio';
+import { FASES_T, GRUPOS_T, NOME_T, artilheirosT, campeaoT, grupoT, hojeT, jogosNoGrupo, paradaT, tabelaT, timeDe, vivoT, type Torneio } from '../core/torneio';
 import { clubeBase, deQuem } from '../data/clubes';
 import { SETORES, nomeJogador, posicaoDe } from '../data/jogadores';
 import { BRASIL } from '../data/selecoes';
@@ -85,18 +85,19 @@ export function Selecao() {
     </>
   );
 }
-function TorneioNaTela({ t, nome }: { t: Torneio; nome: string }) {
+export function TorneioNaTela({ t, nome }: { t: Torneio; nome: string }) {
   const meu = t.eu ?? (t.tipo === 'clubes' ? '' : BRASIL), fases = FASES_T[t.tipo], paginas = ['Fase de grupos', ...fases.slice(GRUPOS_T)], hoje = Math.max(0, Math.min(t.fase - GRUPOS_T + 1, paginas.length - 1));
-  const [ver, setVer] = useState(hoje), jogos = t.resultados[GRUPOS_T - 1 + ver], dono = campeaoT(t), g0 = meu ? grupoT(t, meu) : undefined, minha = hojeT(t, meu);
-  const caminho = t.resultados.flatMap((r) => r.filter((x) => x.a === meu || x.b === meu)), gols = artilheirosT(t).slice(0, 5);
+  const [ver, setVer] = useState(hoje), jogos = t.resultados[GRUPOS_T - 1 + ver], dono = campeaoT(t), g0 = meu ? grupoT(t, meu) : undefined, minha = t.fase >= GRUPOS_T ? hojeT(t, meu) : undefined;
+  const noGrupo = meu ? jogosNoGrupo(t, meu) : [], mata = t.resultados.slice(GRUPOS_T).flatMap((r) => r.filter((x) => x.a === meu || x.b === meu)), gols = artilheirosT(t).slice(0, 5);
   const grupos = t.grupos.map((g) => ({ g, l: letra(t, g) })).sort((a, b) => Number(b.g === g0) - Number(a.g === g0));
   return (
     <>
       <section className="copa-topo"><Icone nome="taca" /><div><h2>{NOME_T[t.tipo]}, ano {t.ano}</h2><p>{dono ? `Campeão: ${clubeBase(dono).nome}.${meu && dono !== meu && g0 ? ` ${meu === BRASIL ? 'O Brasil' : 'Seu clube'} parou: ${paradaT(t, meu)}.` : ''}` : vivoT(t, meu) ? `${fases[t.fase]}: é o próximo jogo.` : ''}</p></div></section>
-      {caminho.length + (minha ? 1 : 0) > 0 && <><h2>Caminho {deQuem(clubeBase(meu).nome)}</h2><ul className="chaves">{caminho.map((x, i) => <Duelo key={i} a={x.a} b={x.b} meio={placarDe(x)} {...(x.passa ? { passa: x.passa } : {})} eu={meu} />)}{minha && <Duelo a={minha[0]} b={minha[1]} meio="x" eu={meu} />}</ul></>}
+      {noGrupo.length > 0 && <><h2>Caminho {deQuem(clubeBase(meu).nome)}</h2><ul className="chaves">{noGrupo.map((x, i) => <Duelo key={`g${i}`} a={x.a} b={x.b} meio={x.feito ? placarDe(x.feito) : 'x'} eu={meu} />)}{mata.map((x, i) => <Duelo key={i} a={x.a} b={x.b} meio={placarDe(x)} {...(x.passa ? { passa: x.passa } : {})} eu={meu} />)}{minha && <Duelo a={minha[0]} b={minha[1]} meio="x" eu={meu} />}</ul></>}
       {gols.length > 0 && <><h2>Artilharia</h2><ol className="artilharia lideres">{gols.map((x, i) => <li key={`${x.id}${x.quem}`} className={x.eu ? 'eu' : ''}><i>{i + 1}</i><Escudo id={x.id} tam={22} /><span>{x.eu ? nome : nomeJogador(x.quem)}<small>{clubeBase(x.id).nome}</small></span><b>{x.gols}</b></li>)}</ol></>}
-      <div className="passa-fase"><button onClick={() => setVer(ver - 1)} disabled={ver === 0} aria-label="Fase anterior">‹</button><h2>{paginas[ver]}</h2><button onClick={() => setVer(ver + 1)} disabled={ver >= hoje} aria-label="Próxima fase">›</button></div>
+      <div className="passa-fase"><button onClick={() => setVer(ver - 1)} disabled={ver === 0} aria-label="Fase anterior">‹</button><h2>{paginas[ver]}</h2><button onClick={() => setVer(ver + 1)} disabled={ver >= paginas.length - 1} aria-label="Próxima fase">›</button></div>
       {ver === 0 ? <ul className="grupos">{grupos.map(({ g, l }) => <li key={l} className={g === g0 ? 'meu-grupo' : ''}><h3>Grupo {l}<small>pontos, saldo</small></h3>{tabelaT(t, g).map((x, i) => <p key={x.id} className={i < 2 ? 'passa' : ''}><Escudo id={x.id} tam={18} /><span>{clubeBase(x.id).nome}</span><b>{x.pontos}</b><em>{x.saldo}</em></p>)}</li>)}</ul>
+        : ver > hoje ? <p>Os confrontos saem depois: {paginas[hoje]!.toLowerCase()} vem antes.</p>
         : <ul className="chaves" key={ver}>{jogos ? jogos.map((x) => <Duelo key={x.a} a={x.a} b={x.b} meio={placarDe(x)} passa={x.passa} eu={meu} />) : t.chaves.map(([a, b]) => <Duelo key={a} a={a} b={b} meio="x" eu={meu} />)}</ul>}
     </>
   );

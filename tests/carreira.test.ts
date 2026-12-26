@@ -327,11 +327,14 @@ describe('sobra, capitão e chuteiras', () => {
     const p = K.comecarPartida(nova()).partida!, i = aplicarLance(p, [{ tipo: 'passe', ok: false, impedido: true }]), e = aplicarLance(p, [{ tipo: 'passe', ok: false }]);
     expect(i.contra).toBeFalsy(); expect(i.momento).toBeGreaterThan(e.momento); expect(nota(i)).toBeLessThan(nota(p) + 0.01);
   });
-  it('chuteira neutra, de elite e lenda não tiram nada; a lenda soma em tudo', () => {
+  it('chuteira neutra, de elite e lenda não tiram nada; cada uma tem sua especialidade e só a mais cara soma em tudo', () => {
     for (const q of CHUTEIRAS) if (q.faixa !== 'troca') expect(Object.values(q.bonus).every((v) => v > 0)).toBe(true);
     const l = CHUTEIRAS.filter((q) => q.faixa === 'lenda');
-    for (const q of l) expect(Object.keys(q.bonus)).toHaveLength(K.ATRIBUTOS.length);
-    // Entre as lendas, pagar mais nunca piora nada: a mais cara do jogo é a melhor de todas.
+    const tudo = CHUTEIRAS.filter((q) => Object.keys(q.bonus).length === K.ATRIBUTOS.length); expect(tudo.map((q) => q.id)).toEqual(['eterna']);
+    for (const k of K.ATRIBUTOS) expect(tudo[0]!.bonus[k]).toBe(10);
+    for (const q of l) if (q !== tudo[0]) expect(Object.keys(q.bonus).length).toBeLessThanOrEqual(3);
+    expect(new Set(l.map((q) => Object.keys(q.bonus).join())).size).toBeGreaterThanOrEqual(5);
+    // Entre as lendas, pagar mais sempre soma mais: a mais cara do jogo é a melhor de todas.
     const soma = (q: (typeof l)[number]) => Object.values(q.bonus).reduce((a, b) => a + b, 0), ordem = [...l].sort((a, b) => a.preco - b.preco);
     ordem.slice(1).forEach((q, i) => expect(soma(q)).toBeGreaterThan(soma(ordem[i]!)));
     expect(ordem.at(-1)!.preco).toBe(Math.max(...CHUTEIRAS.map((q) => q.preco)));

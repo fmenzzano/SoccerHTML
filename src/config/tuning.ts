@@ -54,7 +54,6 @@ export const PADRAO = {
     erroCorte: 2.0,
     elevacaoMaxGraus: 30,
     elevacaoCavadinhaGraus: 52,
-    previa: [0.25, 0.6] as Par,
     /** Quanto do efeito sai com o lado de fora do pé. */
     trivela: 0.6,
   },
@@ -63,13 +62,23 @@ export const PADRAO = {
     leque: 0.22,
     /** Força mínima de quem mira devagar, e altura do alvo (m) a partir da qual o chute procura passar por cima da barreira, com esta folga. */
     forcaMin: 0.6,
-    miraAlta: 0.4,
+    miraAlta: 0.5,
     folga: 0.12,
     /** Curva puxada no ar: aceleração para o lado (m/s², com a bola a 25 m/s) e até que distância do gol dá para puxar. */
-    puxao: [7, 12] as Par,
+    puxao: [3.5, 12] as Par,
+    /** Bola que cai depois da barreira (rotação para a frente, pela Força): quem bate forte passa por cima sem precisar tirar o pé. */
+    mergulho: [0, 28] as Par,
+    /** Erro a mais da batida, em metros a 20 m do gol, por melhor que seja o pé: falta é meio loteria. */
+    loteria: 0.5,
+    /** Se o erro jogaria na barreira uma bola que ia passar, sobra só esta parte dele. */
+    perdoa: 0.4,
+    /** Atraso do goleiro quando a bola vai pelo lado aberto, sem a barreira na frente. */
+    visaoAberta: 0.02,
+    /** Quanto do voo a mira mostra, pelo Efeito. */
+    mira: [0.5, 0.68] as Par,
     ateZ: 4,
     /** Segundos entre uma leitura e outra do goleiro quando a bola é puxada; sem puxão ele relê a cada 0,1. */
-    leitura: 0.24,
+    leitura: 0.12,
     /** Velocidade do voo enquanto dá para puxar, e quanto da tela o dedo anda para puxar tudo. */
     lento: 0.5,
     dedo: 0.24,
@@ -101,6 +110,8 @@ export const PADRAO = {
     reacao: 0.15,
     /** Desvio máximo da linha do chute: bola espalmada para o outro lado não é sua. */
     lateral: 3.4,
+    /** Companheiro que finaliza: por melhor que seja o time, bate com esta força no máximo e com esta pontaria a menos. */
+    colegaForca: 72, colegaPontaria: [10, 22] as Par,
     /** Chance de um companheiro estar na área quando você não chega. */
     colega: 0.45,
   },
@@ -200,14 +211,14 @@ export const PADRAO = {
     frango: [0.05, 0.004] as Par,
     recuo: 1.1,
     /** Atraso extra na falta: a barreira tapa a visão. */
-    visaoBarreira: 0.36,
+    visaoBarreira: 0.17,
   },
   defensor: {
     raio: 0.23,
     altura: 1.84,
     pulo: 0.42,
     velMarcador: 3.4,
-    ventoMax: 0.9,
+    ventoMax: 1.2,
   },
   camera: {
     /** Largura do gol ÷ largura da tela. */

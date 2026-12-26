@@ -436,6 +436,7 @@ tr.eu i { color: var(--papel); background: var(--tinta); }
 @media (max-height: 760px) { .cena { height: auto; } }
 
 /* ---------- Copa e playoffs ---------- */
+.grupo.um { grid-template-columns: 1fr; }
 .grupo.quatro { grid-template-columns: repeat(4, 1fr); } .grupo.quatro b { font-size: 18px; }
 .joga td i, .legenda .joga { background: var(--sol); color: var(--tinta); }
 .regra { background: var(--noite-2); border-left: 5px solid var(--sol); border-radius: 4px; padding: 6px 12px; line-height: 1.15; }
@@ -727,6 +728,7 @@ button.anel { background: none; border-radius: 50%; } .como-link { justify-self:
 .ultimas { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; } .ultimas li { padding: 3px 9px; border-radius: 6px; background: var(--noite-2); font-size: 15px; font-weight: 700; } .ultimas .mais { color: #2fd6c3; } .ultimas .menos { color: #ff8d72; }
 .bater { position: absolute; right: 14px; bottom: calc(env(safe-area-inset-bottom) + 18px); display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 0 20px; border-radius: 30px; background: var(--sol); color: var(--tinta); border: var(--borda); font-size: 24px; font-weight: 800; touch-action: none; animation: entra-compra .16s ease-out; } .bater .icone { width: 26px; height: 26px; }
 @media (prefers-reduced-motion: reduce) { .bater { animation: none; } }
+.curvas { display: flex; gap: 14px; margin: 6px 0 0; padding: 7px 12px 5px; width: max-content; list-style: none; border-radius: 8px; background: rgb(10 20 38 / .5); } .curvas li { display: grid; justify-items: center; font-size: 16px; line-height: 1.1; } .curvas svg { width: 64px; }
 .guia-tarde { position: absolute; inset: 0; pointer-events: none; animation: guia-tarde .4s 1.6s both; }
 @keyframes guia-tarde { from { opacity: 0; } }
 .puxar { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 22px); transform: translateX(-50%); display: grid; justify-items: center; gap: 6px; pointer-events: none; }

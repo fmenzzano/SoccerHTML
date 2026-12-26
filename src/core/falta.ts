@@ -45,13 +45,30 @@ export function caminhoDaFalta(s: Situacao, a: Atributos, c: Comando, pts?: Floa
   return { n, bate, x: b.x, y: b.y, t };
 }
 
-/** Mirou no alto e ia bater na barreira? Tira força até a bola subir e cair a tempo. Mirando com calma, o chute não sai fraco. */
+/** Ia bater na barreira? Sobe o alvo e tira força até a bola passar por cima. Vale em qualquer nível: o que muda com ele é a força, a curva e o erro. */
 export function ajudarFalta(s: Situacao, a: Atributos, c: Comando): Comando {
   if (s.tipo !== 'falta' || c.cavadinha) return c;
-  const q = { ...c, forca: Math.max(T.falta.forcaMin, c.forca) };
-  if (q.alvoY < T.falta.miraAlta) return q;
-  // Com folga: a barreira conta um pouco mais alta do que é.
-  const alta = { ...s, defensores: s.defensores.map((d) => ({ ...d, altura: d.altura + T.falta.folga })) };
-  for (let f = q.forca; f >= 0.05; f -= 0.05) { const m = { ...q, forca: f }; if (caminhoDaFalta(alta, a, m).bate < 0) return m; }
-  return q;
+  const q = { ...c, forca: Math.max(T.falta.forcaMin, c.forca), mergulho: Math.max(0, porAtributo(T.falta.mergulho, a.forca)) };
+  // Com folga: a barreira conta um pouco mais alta do que é. O vento fica por conta de quem bate.
+  const alta = { ...s, vento: 0, defensores: s.defensores.map((d) => ({ ...d, altura: d.altura + T.falta.folga })) };
+  if (caminhoDaFalta(alta, a, q).bate < 0) return q;
+  const p = { ...q, alvoY: Math.max(T.falta.miraAlta, q.alvoY) };
+  for (let f = q.forca; f >= 0; f -= 0.05) { const m = { ...p, forca: f }; if (caminhoDaFalta(alta, a, m).bate < 0) return m; }
+  return p;
+}
+/** O erro do pé, em metros. Se ele jogaria na barreira uma bola que ia passar, sobra só uma parte. */
+export function erroDaFalta(s: Situacao, a: Atributos, c: Comando, ex: number, ey: number): [number, number] {
+  const bate = (k: number) => caminhoDaFalta(s, a, { ...c, alvoX: c.alvoX + ex * k, alvoY: c.alvoY + ey * k }).bate >= 0;
+  return bate(1) && !bate(0) ? [ex * T.falta.perdoa, ey * T.falta.perdoa] : [ex, ey];
+}
+/** A reta da bola até o alvo cruza a barreira? */
+export function passaPorCima(s: Situacao, alvoX: number): boolean {
+  const { x, z } = s.bola;
+  return s.defensores.some((d) => Math.abs(x + (alvoX - x) * (1 - d.z / z) - d.x) < 0.45);
+}
+/** Quanto a bola desvia, em metros, puxando tudo em uma falta comum de frente para o gol. */
+export function curvaDaFalta(a: Atributos): number {
+  const s: Situacao = { tipo: 'falta', seed: 1, bola: { x: 0, z: 22, vx: 0, vz: 0 }, goleiro: { nivel: 50, x: 0, z: 0.7 }, defensores: [], vento: 0, temAnel: false };
+  const c = ajudarFalta(s, a, { alvoX: 0, alvoY: 1.6, forca: 0.7, efeito: 0, contato: 'bom', atrasoContato: 0, cavadinha: false, tempoJogo: 0 });
+  return caminhoDaFalta(s, a, c, undefined, [{ t: T.falta.leque, u: 1 }]).x - caminhoDaFalta(s, a, c).x;
 }

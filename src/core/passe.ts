@@ -3,7 +3,7 @@ import { DT, RAIO_BOLA } from './campo';
 import { criarSituacao } from './cenarios';
 import { chao, forcas, novaBola, type Bola } from './fisica';
 import { posicaoBase } from './goleiro';
-import { MAX_DEFENSORES, MAX_QUADROS, PASSO_QUADRO, bolaEm, type Gravacao } from './lance';
+import { colega, MAX_DEFENSORES, MAX_QUADROS, PASSO_QUADRO, bolaEm, type Gravacao } from './lance';
 import { Rng, derivar } from './rng';
 import type { Atributos, Comando, Companheiro, Defensor, Resultado, Situacao } from './tipos';
 
@@ -180,7 +180,7 @@ export function simularPasse(s: Situacao, a: Atributos, c: Comando, grav?: Grava
     return { ...VAZIO, destaques: [], desfecho: 'recebido', causa: '', comando: c, duracao, continua: null, devolve };
   }
   // O companheiro domina e finaliza.
-  const nivel = s.nivelTime ?? 50, atr: Atributos = { finalizacao: nivel - 12, forca: nivel, efeito: nivel, mentalidade: nivel };
+  const nivel = s.nivelTime ?? 50, atr: Atributos = colega(nivel);
   const pg = posicaoBase(bx, bz, 1.0);
   const sit: Situacao = {
     tipo: 'rolando', seed: derivar(s.seed, 31), bola: { x: bx, z: bz, vx: -Math.sign(bx) * 0.4, vz: -1.6 },
@@ -189,7 +189,7 @@ export function simularPasse(s: Situacao, a: Atributos, c: Comando, grav?: Grava
   };
   const canto = rng.next() < 0.8 ? -(Math.sign(bx) || 1) : Math.sign(bx) || 1;
   const comando: Comando = {
-    alvoX: canto * rng.entre(2.3, 3.2), alvoY: rng.next() < 0.6 ? rng.entre(0.25, 0.8) : rng.entre(1.4, 2),
+    alvoX: canto * rng.entre(1.7, 3.2), alvoY: rng.next() < 0.6 ? rng.entre(0.25, 0.8) : rng.entre(1.4, 2),
     forca: rng.entre(0.45, 0.75), efeito: 0, contato: rng.next() < 0.3 ? 'perfeito' : 'bom', atrasoContato: 0, cavadinha: false, tempoJogo: 0.4,
   };
   return { ...VAZIO, destaques: [], desfecho: 'recebido', causa: '', comando: c, duracao, continua: { sit, atr, comando } };
