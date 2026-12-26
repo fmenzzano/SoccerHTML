@@ -264,7 +264,7 @@ test('vento da falta fica na tela da mira até a batida', async ({ page }) => {
   await fase(page, 'voo'); await expect(vento).toBeVisible();
 });
 
-test('falta: uma linha só na mira, e a bola no ar não pede mais nada', async ({ page, context }, info) => {
+test('falta: uma linha só na mira, e uma arrastadinha no ar define a curva mesmo depois de soltar', async ({ page, context }, info) => {
   await page.goto(`./?teste=1${LEVE}`); await fase(page, 'mira');
   await page.evaluate('window.__jogo.loja.salvar({ tutorial: true })');
   await page.evaluate("window.__jogo.pratica.abrirSituacoes('menu')"); await page.evaluate("window.__jogo.pratica.praticar('falta')"); await fase(page, 'mira');
@@ -277,10 +277,42 @@ test('falta: uma linha só na mira, e a bola no ar não pede mais nada', async (
   await expect(page.locator('.riscos')).toHaveCount(0);
   await page.screenshot({ path: `.shots/${info.project.name}-falta-mira.png`, scale: 'css' });
   await dedo('touchEnd'); await page.waitForFunction("['golpe', 'voo'].includes(window.__jogo.palco.faseAtual)");
-  const antes = await page.evaluate('JSON.stringify(window.__jogo.palco.res)') as string;
-  expect(Math.abs(JSON.parse(antes).comando.efeito)).toBeGreaterThan(0.2);
-  await dedo('touchStart', w / 2, h * 0.8); await dedo('touchMove', w / 2 + w * 0.2, h * 0.8); await dedo('touchEnd');
-  expect(await page.evaluate('JSON.stringify(window.__jogo.palco.res)')).toBe(antes);
-  await expect(page.locator('.puxar')).toHaveCount(0);
+  expect(Math.abs(await page.evaluate('window.__jogo.palco.res.comando.efeito') as number)).toBeGreaterThan(0.2);
+  await expect(page.locator('.curvar')).toBeVisible();
+  // Curta e rápida: o dedo sai logo e a curva continua.
+  await dedo('touchStart', w / 2, h * 0.7); await dedo('touchMove', w / 2 - 12, h * 0.7); await dedo('touchMove', w / 2 - 30, h * 0.7); await dedo('touchEnd');
+  const r = await page.evaluate('({ u: window.__jogo.palco.res.comando.puxoes.at(-1).u, trava: !window.__jogo.palco.podePuxar })') as { u: number; trava: boolean };
+  expect(r.u).toBeLessThan(-0.55); expect(r.trava).toBe(true);
+  await expect(page.locator('.curvar')).toHaveAttribute('data-lado', 'esq');
+});
+
+test('falta com curva no ar: o resultado salvo é o da curva, e o outro lado ou depois não vale mais', async ({ page }) => {
+  await page.goto(`./?teste=1${LEVE}`); await fase(page, 'mira');
+  const s = { ...criarSituacao('falta', 41, 50), vento: 0 };
+  const r = await page.evaluate(`(() => {
+    const q = window.__jogo.palco, a = {}, ouviu = []; cancelAnimationFrame(q.raf); q.r.render = () => {};
+    for (const n of ['finalizacao', 'forca', 'efeito', 'passe', 'drible', 'velocidade', 'mentalidade']) a[n] = 75;
+    const antes = q.escuta.decidiu; q.escuta.decidiu = (res, parcial) => ouviu.push({ parcial, x: res.chegada?.x ?? null, d: res.desfecho });
+    q.montar(${JSON.stringify(s)}, a); q.mudar('mira'); q.tempoJogo = 0;
+    q.chutar({ alvoX: 0, alvoY: 1.9, forca: 0.45, efeito: 0, contato: 'perfeito', atrasoContato: 0, cavadinha: false, tempoJogo: 0 });
+    let travou = -1;
+    for (let n = 0; n < 600 && q.fase !== 'festa' && q.fase !== 'fim'; n++) { q.passo(1 / 60); if (n === 16) { q.puxarNoAr(1); q.puxarNoAr(-1); } if (travou < 0 && !q.podePuxar) { travou = q.bola.position.z; q.puxarNoAr(-1); } }
+    q.escuta.decidiu = antes;
+    return { ouviu, travou, final: q.res.desfecho, puxoes: q.res.comando.puxoes };
+  })()`) as { ouviu: { parcial: boolean; d: string }[]; travou: number; final: string; puxoes: { u: number }[] };
+  expect(r.ouviu.map((o) => o.parcial)).toEqual([true, false]);
+  expect(r.ouviu[1]!.d).toBe(r.final); expect(r.puxoes).toHaveLength(1); expect(r.puxoes[0]!.u).toBe(1); expect(r.travou).toBeGreaterThan(1);
+});
+
+test('chute: a linha segue o dedo, sem mostrar para onde a bola vai', async ({ page, context }, info) => {
+  await page.goto(`./?teste=1${LEVE}`); await fase(page, 'mira');
+  const cdp = await context.newCDPSession(page), dedo = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  const b = await page.evaluate('window.__jogo.palco.bolaNaTela()') as { x: number; y: number };
+  await dedo('touchStart', b.x, b.y); for (let i = 1; i <= 10; i++) await dedo('touchMove', b.x + i * 7, b.y - i * 24);
+  await page.waitForFunction('window.__jogo.palco.traco.malha.visible && !window.__jogo.palco.previa.malha.visible && !window.__jogo.palco.miraFina.malha.visible');
+  // A ponta da linha está debaixo do dedo.
+  await expect.poll(async () => { const p = await page.evaluate('window.__jogo.palco.telaDe(...window.__jogo.palco.ptsPrevia.slice(0, 3))') as { x: number; y: number }; return Math.hypot(p.x - b.x - 70, p.y - b.y + 240); }).toBeLessThan(3);
+  await page.screenshot({ path: `.shots/${info.project.name}-chute-traco.png`, scale: 'css' });
+  await dedo('touchEnd'); await page.waitForFunction('!window.__jogo.palco.traco.malha.visible');
 });
 
