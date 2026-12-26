@@ -224,7 +224,7 @@ export function treinar(k: K.Atributo): void {
   };
   const dono: L.Dono = {
     driblou: (ok) => { if (k === 'drible') marcar(ok); },
-    decidiu: (r) => { if (k !== 'drible') marcar(Tr.acertou(k, r)); },
+    decidiu: (r, parcial) => { if (k !== 'drible' && !parcial) marcar(Tr.acertou(k, r)); },
     mostrou: () => mudar({ treino: { k, i, marcas: [...marcas] } }),
     proximo: () => {
       if (++i < Tr.TREINO.tentativas) { lance(); return; }

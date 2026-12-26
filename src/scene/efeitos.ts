@@ -163,7 +163,7 @@ export class LinhaFina {
   private pos: Float32Array;
   private at: THREE.BufferAttribute;
   private u = { cor: { value: new THREE.Color() } };
-  constructor(private cor: string, private quantos = 48) {
+  constructor(private cor: string, private grossura = 0.0013, private quantos = 48) {
     const g = new THREE.BufferGeometry(), alfa = new Float32Array(quantos * 2), idx: number[] = [];
     this.pos = new Float32Array(quantos * 6); this.at = new THREE.BufferAttribute(this.pos, 3); this.at.setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', this.at);
     for (let i = 0; i < quantos; i++) { alfa[i * 2] = alfa[i * 2 + 1] = Math.min(1, (1 - i / (quantos - 1)) * 2.5); if (i < quantos - 1) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
@@ -183,7 +183,7 @@ export class LinhaFina {
     for (let i = 0; i < this.quantos; i++) {
       const j = Math.round((i / (this.quantos - 1)) * (n - 1)), a = j * 3, b = Math.min(n - 1, j + 1) * 3, c = Math.max(0, j - 1) * 3;
       const tx = pts[b]! - pts[c]!, ty = pts[b + 1]! - pts[c + 1]!, tz = pts[b + 2]! - pts[c + 2]!, vx = olho.x - pts[a]!, vy = olho.y - pts[a + 1]!, vz = olho.z - pts[a + 2]!;
-      const nx = ty * vz - tz * vy, ny = tz * vx - tx * vz, nz = tx * vy - ty * vx, w = (Math.hypot(vx, vy, vz) * 0.0013) / (Math.hypot(nx, ny, nz) || 1);
+      const nx = ty * vz - tz * vy, ny = tz * vx - tx * vz, nz = tx * vy - ty * vx, w = (Math.hypot(vx, vy, vz) * this.grossura) / (Math.hypot(nx, ny, nz) || 1);
       for (const [k, l] of [[0, w], [3, -w]] as const) { const o = i * 6 + k; this.pos[o] = pts[a]! + nx * l; this.pos[o + 1] = pts[a + 1]! + ny * l; this.pos[o + 2] = pts[a + 2]! + nz * l; }
     }
     this.at.needsUpdate = true;

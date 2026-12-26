@@ -12,7 +12,7 @@ export type Treino = 'parada' | 'rolando' | 'falta';
 export type Tela = 'jogo' | 'menu' | 'placar' | 'criar' | 'contrato' | 'casa' | 'partida' | 'posjogo' | 'temporada' | 'janela' | 'fim' | 'situacoes' | 'aprender' | 'disputa' | 'conta' | 'taca';
 
 /** Regras de quem usa a cena fora do desafio (a carreira). */
-export interface Dono { decidiu(r: Resultado): void; mostrou(r: Resultado): void; driblou(ok: boolean, qual?: NomeDrible): void; proximo(): void }
+export interface Dono { /** `parcial`: a falta ainda pode ganhar curva no ar; o resultado que vale vem depois. */ decidiu(r: Resultado, parcial: boolean): void; mostrou(r: Resultado): void; driblou(ok: boolean, qual?: NomeDrible): void; proximo(): void }
 let dono: Dono | null = null;
 
 interface Loja {
@@ -149,9 +149,9 @@ export const total = (m: readonly Marca[]) => m.reduce((s, x) => s + x.pontos, 0
 export const totalGols = (m: readonly Marca[]) => m.filter((x) => x.gol).length;
 
 /** O índice em jogo é `vistas`: um rebote reescreve a mesma marca. */
-export function decidiu(r: Resultado): void {
+export function decidiu(r: Resultado, parcial = false): void {
   const { modo, marcas, vistas, seed, salvo, recordeAntes: ra } = ler();
-  if (dono) { dono.decidiu(r); return; }
+  if (dono) { dono.decidiu(r, parcial); return; }
   if (modo !== 'desafio') { if (!salvo.jaJogou) salvar({ jaJogou: true }); return; }
   const antes = marcas.slice(0, vistas);
   let seq = 0;

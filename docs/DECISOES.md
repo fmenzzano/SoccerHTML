@@ -295,3 +295,9 @@ Um jogador saiu do 10º colocado na rodada 18, foi para o líder e ganhou o tít
 - **O overall fica no meio, embaixo do radar, com uma barra de sete gomos.** Cada gomo é um ponto de atributo, então dá para contar quanto falta. Troca o anel.
 - **A explicação do overall começa sempre fechada**, também vindo da carta do Início.
 - **O fim do treino mostra o overall junto do atributo.** O gomo claro é a parte que aquele treino encheu; se o overall virou, o número sobe na hora.
+
+## Arrastadinha para dar a curva e linha que segue o dedo
+- **Com a bola no ar, uma arrastada curta para o lado define a curva, e ela fica.** Não precisa segurar. Curta vale 60%; arrastar mais aumenta. Voltar o dedo ou arrastar para o outro lado não desfaz. O voo corre a 60% da velocidade até a escolha.
+- **Traço curvo na mira continua dando curva.** Dá para juntar os dois.
+- **A dificuldade ficou perto da anterior:** com a melhor arrastadinha, 46% de gol no nível 45, 53% no 60, 55% no 80 e 55% no 92.
+- **O chute comum voltou a ter a linha que segue o dedo.** É só o caminho do dedo na tela, igual para todo jogador: não diz onde a bola vai. O que o autor achava fácil demais era a projeção da falta.

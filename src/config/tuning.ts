@@ -62,6 +62,19 @@ export const PADRAO = {
     forcaMin: 0.6,
     miraAlta: 0.5,
     folga: 0.12,
+    /** Arrastadinha com a bola no ar: aceleração para o lado (m/s², com a bola a 25 m/s), pelo Efeito, e até que distância do gol ela vale. */
+    puxao: [1.5, 9.5] as Par,
+    ateZ: 4,
+    /** Curva da arrastadinha curta; a longa, de `dedo` da largura da tela, vale 1. Menos que `minimoPx` não conta. */
+    toque: 0.6,
+    dedo: 0.24,
+    minimoPx: 14,
+    /** Instante do voo em que quem é rápido arrasta: usado no desenho do tutorial. */
+    cedo: 0.2,
+    /** Segundos entre uma leitura e outra do goleiro quando a bola faz curva no ar; sem ela, 0,1. */
+    leitura: 0.12,
+    /** Velocidade do voo até a curva ser escolhida. */
+    lento: 0.6,
     /** Bola que cai depois da barreira (rotação para a frente, pela Força): quem bate forte passa por cima sem precisar tirar o pé. */
     mergulho: [0, 28] as Par,
     /** Erro a mais da batida, em metros a 20 m do gol, por melhor que seja o pé: falta é meio loteria. */

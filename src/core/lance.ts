@@ -1,6 +1,6 @@
 import { T, elite, porAtributo, velocidadeForte } from '../config/tuning';
 import { CAMPO, DT, RAIO_BOLA } from './campo';
-import { erroDaFalta, passaPorCima } from './falta';
+import { erroDaFalta, forcaDoPuxao, passaPorCima, puxaoEm, puxarBola } from './falta';
 import { criarRebote } from './cenarios';
 import { capsula, chao, forcas, novaBola, rede, resolverCavadinha, resolverChute, traves, velocidade, type Bola } from './fisica';
 import { novoGoleiro, passoGoleiro, tocarGoleiro } from './goleiro';
@@ -127,6 +127,7 @@ export function simular(s: Situacao, a: Atributos, c: Comando, grav?: Gravacao):
   let chegada: { x: number; y: number } | null = null;
   let redeTocada = false;
   let ultimoBloqueio = -1;
+  const fp = c.puxoes ? forcaDoPuxao(a) : 0;
   let fim = Infinity;
   const ev = (tipo: Evento['tipo'], forca: number) => eventos.push({ t, tipo, x: b.x, y: b.y, z: b.z, forca });
 
@@ -139,12 +140,14 @@ export function simular(s: Situacao, a: Atributos, c: Comando, grav?: Gravacao):
         q.y = tp > 0 ? Math.max(0, vy * tp - 4.905 * tp * tp) : 0;
       }
     }
+    if (c.puxoes) gol.ritmo = puxaoEm(c.puxoes, t) || gol.ritmo > 0.1 ? T.falta.leitura : 0.1;
     passoGoleiro(gol, b, t, DT, s.vento);
 
     let estica = 0;
     if (gol.segurou) {
       b.x = gol.mx; b.y = gol.my; b.z = gol.mz + 0.05;
     } else {
+      if (c.puxoes && !toque && !trave && b.z > T.falta.ateZ) puxarBola(b, puxaoEm(c.puxoes, t), fp, DT);
       forcas(b, DT, b.y > RAIO_BOLA + 0.02 ? s.vento : 0);
       // Subpassos curtos: a 35 m/s a bola andaria 29 cm por passo e furaria a trave.
       const n = Math.max(1, Math.ceil((velocidade(b) * DT) / 0.05));
@@ -206,7 +209,7 @@ export function simular(s: Situacao, a: Atributos, c: Comando, grav?: Gravacao):
     if (trave) destaques.push('trave');
     if (Math.abs(chegada.x) > 2.7 && chegada.y > 1.65) destaques.push('angulo');
     if (v0 > 29) destaques.push('bomba');
-    if (Math.abs(c.efeito) > 0.55) destaques.push('curva');
+    if (Math.abs(c.efeito) > 0.55 || c.puxoes?.some((p) => Math.abs(p.u) > 0.5)) destaques.push('curva');
   }
   const solta = !dentro && !fora && !gol.segurou && s.tipo !== 'rebote' && s.tipo !== 'penalti' &&
     b.z > 3 && b.z < 17 && Math.abs(b.x) < 8 && dist > 6;
@@ -263,6 +266,7 @@ function explicar(s: Situacao, c: Comando, d: Desfecho, chegada: { x: number; y:
   if (d === 'trave') return 'Faltou um dedo';
   const tempo = c.contato === 'ruim' ? (c.atrasoContato < 0 ? 'Pegou cedo' : 'Pegou tarde') : '';
   if (d === 'fora') {
+    if (chegada && chegada.y < CAMPO.golAltura && c.puxoes?.some((p) => Math.abs(p.u) > 0.35 && p.u * chegada.x > 0)) return 'Puxou demais';
     if (c.alvoY > CAMPO.golAltura) return 'Mirou por cima';
     if (Math.abs(c.alvoX) > CAMPO.meiaLargura) return 'Mirou para fora';
     if (tempo) return tempo;
