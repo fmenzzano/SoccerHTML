@@ -68,11 +68,6 @@ export class Estadio {
     for (const r of this.refletores) { r.material.opacity = k.refletor; r.visible = k.refletor > 0; }
   }
 
-  /** Tudo o que fica atrás do gol. */
-  private fundo = new THREE.Group();
-  /** Para quem olha de trás do gol, a mesma arquibancada passa para o outro lado do campo. */
-  olharDoGol(sim: boolean): void { this.fundo.rotation.y = sim ? Math.PI : 0; this.fundo.position.z = sim ? 58 : 0; }
-
   /** Centraliza a sombra entre a bola e o gol. */
   mirarSombra(x: number, z: number): void {
     const p = this.sol.userData.pos as [number, number, number];
@@ -227,7 +222,7 @@ export class Estadio {
       (() => { const g = new THREE.BoxGeometry(78, 0.5, 10); g.rotateX(0.09); g.translate(0, 13.2, -20); return g; })(),
       ...[-30, -18, -6, 6, 18, 30].map((x) => { const g = new THREE.BoxGeometry(0.4, 5, 0.4); g.translate(x, 11, -22.6); return g; }),
     ])!, new THREE.MeshBasicMaterial({ color: '#22345a' }));
-    this.fundo.add(m, teto); this.grupo.add(this.fundo);
+    this.grupo.add(m, teto);
   }
 
   private criarTorcida(): THREE.InstancedMesh {
@@ -269,7 +264,7 @@ export class Estadio {
     geo.setAttribute('fase', new THREE.InstancedBufferAttribute(fase, 1));
     inst.setColorAt(0, new THREE.Color());
     inst.frustumCulled = false;
-    this.fundo.add(inst);
+    this.grupo.add(inst);
     return inst;
   }
 
@@ -302,7 +297,7 @@ export class Estadio {
     for (const [x, y, z] of [[-9, 12.7, -15.5], [0, 12.7, -15.5], [9, 12.7, -15.5], [-18, 12.7, -15.5], [18, 12.7, -15.5]] as const) {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
       s.position.set(x, y, z); s.scale.setScalar(5.5);
-      this.refletores.push(s); this.fundo.add(s);
+      this.refletores.push(s); this.grupo.add(s);
     }
   }
 }

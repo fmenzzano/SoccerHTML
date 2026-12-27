@@ -25,6 +25,8 @@ export interface Goleiro {
   palpite: { x: number; y: number } | null;
   /** Quanto o salto é mais explosivo que o normal. */
   impulso: number;
+  /** Ficou no meio esperando: lê a bola sem erro e pega o que vier nele, em qualquer altura. */
+  plantado: boolean;
   /** Segundos entre uma leitura e outra. */
   ritmo: number;
 }
@@ -55,6 +57,7 @@ export function novoGoleiro(nivel: number, x: number, z: number, rng: Rng): Gole
     semToqueAte: -1,
     palpite: null,
     impulso: 1,
+    plantado: false,
     ritmo: 0.1,
   };
 }
@@ -76,8 +79,14 @@ function ler(g: Goleiro, b: Bola, vento: number, t: number): void {
 export function passoGoleiro(g: Goleiro, b: Bola, t: number, dt: number, vento: number): void {
   const c = T.goleiro;
   if (g.segurou) { cair(g, dt); return; }
+  if (g.plantado) {
+    if (g.fase !== 'caido' && b.vz < -1 && b.z > g.fz) {
+      const v = voarAte(b, g.fz + 0.15, vento, 1, 1 / 60, true);
+      if (v.chegou) { g.alvoX = lim(v.x, -c.plantado, c.plantado); g.alvoY = lim(v.y, 0.16, 2.72); g.alvoT = t + v.t; g.lendo = true; }
+    }
+  }
   // Se acertou o lado, ainda corrige a mão no meio do voo.
-  if (g.palpite && (t < g.reage || g.palpite.x * b.vx <= 0)) {
+  else if (g.palpite && (t < g.reage || g.palpite.x * b.vx <= 0)) {
     // Pênalti: sai junto com o chute, para o canto que escolheu.
     g.alvoX = g.palpite.x; g.alvoY = g.palpite.y; g.alvoT = Math.max(0.42, t + 0.02); g.lendo = true;
   } else if (t >= g.reage && t >= g.proxLeitura && g.fase !== 'caido') {
@@ -174,6 +183,12 @@ export function tocarGoleiro(g: Goleiro, b: Bola, t: number, rng: Rng): ToqueGol
   const dMao = distSegmento(b.x, b.y, b.z, g.mx - 0.09, g.my, g.mz - 0.25, g.mx + 0.09, g.my, g.mz);
   const v = velocidade(b);
   if (dMao < rMao) {
+    if (g.plantado) {
+      if (v < porAtributo(c.encaixaAte, g.nivel)) { g.segurou = true; b.vx = b.vy = b.vz = 0; b.wx = b.wy = b.wz = 0; return 'encaixe'; }
+      b.vx = b.vx * 0.3 + (Math.sign(b.x - g.px) || rng.sinal()) * v * 0.2; b.vy = v * 0.1; b.vz *= -0.25;
+      b.wx *= 0.2; b.wy *= 0.2; b.wz *= 0.2; g.semToqueAte = t + 0.45;
+      return 'espalmada';
+    }
     if (g.frango && v > 9) {
       b.vx *= 0.45; b.vy *= 0.2; b.vz *= 0.42;
       g.semToqueAte = t + 1.5;

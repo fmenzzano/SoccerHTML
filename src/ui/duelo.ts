@@ -1,23 +1,25 @@
 import { create } from 'zustand';
 import { APP } from '../config/app';
 import { T } from '../config/tuning';
+import * as A from '../core/amistoso';
 import * as D from '../core/duelo';
-import type { Disputa } from '../core/partida';
-import type { Comando, Resultado } from '../core/tipos';
-import { CLUBES, clubeBase, type ClubeBase } from '../data/clubes';
+import { etapasDe, placarPenaltis, type Disputa } from '../core/partida';
+import { derivar } from '../core/rng';
+import type { Comando, Etapa, Resultado } from '../core/tipos';
+import { CLUBES, clubeBase } from '../data/clubes';
 import { CLUBES_EUROPA } from '../data/europa';
 import { abrirCanal, pulsar, type Canal } from '../online/conexao';
 import { som, vibrar } from '../audio/som';
 import { figurino } from './carreira';
 import * as L from './loja';
 
-export const GRUPOS_CLUBES: [string, ClubeBase[]][] = [['Brasil', CLUBES], ['Inglaterra', CLUBES_EUROPA.ING], ['Espanha', CLUBES_EUROPA.ESP], ['Itália', CLUBES_EUROPA.ITA], ['Alemanha', CLUBES_EUROPA.ALE], ['França', CLUBES_EUROPA.FRA], ['Portugal', CLUBES_EUROPA.POR]];
-const EXISTE = new Set(GRUPOS_CLUBES.flatMap(([, l]) => l.map((c) => c.id)));
+const EXISTE = new Set([...CLUBES, ...Object.values(CLUBES_EUROPA).flat()].map((c) => c.id));
 const clubeOk = (id: unknown): string => (typeof id === 'string' && EXISTE.has(id) ? id : CLUBES[0]!.id);
 
 // ---------- O que fica neste navegador ----------
 
-export interface Retrospecto { nome: string; v: number; d: number; ultimo: string }
+export interface Retrospecto { nome: string; v: number; d: number; ultimo: string; /** Os últimos jogos, do mais novo para o mais velho. */ jogos?: Jogo[] }
+export interface Jogo { modo: D.Modo; gols: [number, number]; pen?: [number, number]; clubes: [string, string]; ganhei: boolean }
 interface Ficha { pessoa: string; nome: string; clube: string; contra: Record<string, Retrospecto> }
 const CHAVE = `${APP.slug}-online`;
 const sorteio = (n: number) => crypto.getRandomValues(new Uint8Array(n));
@@ -25,12 +27,12 @@ function abrirFicha(): Ficha {
   let f: Partial<Ficha> = {};
   try { f = JSON.parse(localStorage.getItem(CHAVE) ?? '{}') as Partial<Ficha>; } catch { /* navegador sem memória: vale só agora */ }
   const contra = Object.fromEntries(Object.entries(f.contra ?? {}).filter(([, r]) => r && Number.isFinite(r.v) && Number.isFinite(r.d)));
-  return { pessoa: typeof f.pessoa === 'string' && f.pessoa ? f.pessoa : D.novaSala(sorteio(16)), nome: D.apelido(f.nome), clube: typeof f.clube === 'string' ? f.clube : '', contra };
+  return { pessoa: typeof f.pessoa === 'string' && f.pessoa ? f.pessoa : D.codigo(sorteio(16)), nome: D.apelido(f.nome), clube: typeof f.clube === 'string' ? f.clube : '', contra };
 }
 const ficha = abrirFicha();
 const guardar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(ficha)); } catch { /* segue sem guardar */ } };
 /** Duas abas no mesmo navegador também podem se enfrentar. */
-const ABA = D.novaSala(sorteio(12));
+const ABA = D.codigo(sorteio(12));
 
 // ---------- Estado ----------
 
@@ -38,7 +40,9 @@ export interface Presente { aba: string; nome: string; ocupado: boolean }
 export interface Desafio { de: string; nome: string; sala: string }
 export interface Outro extends D.Aviso { quando: number }
 interface Estado {
-  etapa: 'nome' | 'saguao' | 'sala' | 'fim';
+  etapa: 'nome' | 'saguao' | 'sala' | 'vestiario' | 'campo' | 'cobranca' | 'fim';
+  /** O que o próximo convite ou desafio vai ser. */ modo: D.Modo;
+  /** Amistoso: minuto do jogo neste celular. */ min: number;
   nome: string; clube: string;
   /** Conexão deste celular. */ ligado: boolean;
   presentes: Presente[]; desafio: Desafio | null; recado: string;
@@ -47,8 +51,8 @@ interface Estado {
   pronto: number; feito: D.Feito; canto: D.Escolha | null; lance: D.Lance | null;
   /** Cobranças já vistas na tela. */ vistas: number; vez: D.Vez | null; mirado: Comando | null; prazo: number;
 }
-const SALA_VAZIA = { chamei: '', cheia: false, versao: false, ele: null, sumiu: null, pronto: 0, feito: D.NADA, canto: null, lance: null, vistas: 0, vez: null, mirado: null, prazo: 0 };
-export const useOnline = create<Estado>(() => ({ etapa: 'nome', nome: ficha.nome, clube: clubeOk(ficha.clube), ligado: false, presentes: [], desafio: null, recado: '', sala: '', ...SALA_VAZIA }));
+const SALA_VAZIA = { chamei: '', cheia: false, versao: false, ele: null, sumiu: null, pronto: 0, feito: D.NADA, canto: null, lance: null, vistas: 0, vez: null, mirado: null, prazo: 0, min: 0 };
+export const useOnline = create<Estado>(() => ({ etapa: 'nome', modo: 'amistoso', nome: ficha.nome, clube: clubeOk(ficha.clube), ligado: false, presentes: [], desafio: null, recado: '', sala: '', ...SALA_VAZIA }));
 const { getState: ver, setState: mudar } = useOnline;
 
 let saguao: Canal | null = null, canal: Canal | null = null, relogio: ReturnType<typeof setInterval> | undefined, enviado = 0;
@@ -76,6 +80,7 @@ export function definirNome(n: string): void {
   entrarNoSaguao();
   if (sala) entrarNaSala(sala);
 }
+export const definirModo = (modo: D.Modo) => { mudar({ modo }); som.toque(); };
 export const trocarNome = () => { mudar({ etapa: 'nome' }); som.toque(); };
 export function definirClube(id: string): void { ficha.clube = clubeOk(id); guardar(); mudar({ clube: ficha.clube }); enviar(); }
 
@@ -110,7 +115,7 @@ export function sairDoOnline(): void {
 }
 
 export function desafiar(p: Presente): void {
-  const sala = D.novaSala(sorteio(8));
+  const sala = D.novaSala(ver().modo, sorteio(8));
   entrarNaSala(sala);
   mudar({ chamei: p.nome });
   chamado = p.aba;
@@ -123,7 +128,8 @@ export function responder(aceita: boolean): void {
   if (!d) return;
   if (aceita) entrarNaSala(d.sala); else { saguao?.enviar('recusa', { para: d.de, de: ABA, nome: ver().nome }); som.toque(); }
 }
-export const criarSala = () => entrarNaSala(D.novaSala(sorteio(8)));
+export const criarSala = () => entrarNaSala(D.novaSala(ver().modo, sorteio(8)));
+export const eAmistoso = () => D.modoDaSala(ver().sala) === 'amistoso';
 
 // ---------- Sala ----------
 
@@ -175,16 +181,18 @@ function receber(a: D.Aviso | null): void {
     if (feito.jogo) mudar({ ele: { ...ele, saiu: true } }); else mudar({ ele: null, pronto: 0 });
     return;
   }
-  const novo: Outro = { ...a, clube: clubeOk(a.clube), feito: ele ? D.maisNovo(ele.feito, a.feito) : a.feito, pronto: Math.max(ele?.pronto ?? 0, a.pronto), quando: Date.now() };
+  const novo: Outro = { ...a, clube: clubeOk(a.clube), feito: ele ? D.maisNovo(ele.feito, a.feito) : a.feito, quando: Date.now() };
   mudar({ ele: novo, sumiu: null, cheia: false });
   if (!ele) { som.apito(); vibrar(40); enviar(); }
   // Recarreguei a página no meio: o outro lembra das minhas cobranças.
   if (D.maisNovo(feito, a.voce) !== feito) {
     const d = D.disputaDe(a.voce, novo.feito, primeiro());
     mudar({ feito: a.voce, pronto: Math.max(pronto, a.voce.jogo), vistas: D.feitas(d) });
-    turno(); return;
+    if (!eAmistoso() || D.feitas(d)) { mudar({ min: 90 }); turno(); } else { mudar({ min: A.minutoDe(cena()) }); andar(); }
+    return;
   }
   comecar();
+  if (ver().etapa === 'vestiario') { andar(); return; }
   const v = ver().vez;
   if (!v) return;
   if (v.bato) tentar(); else assistir();
@@ -201,11 +209,19 @@ export function ficarPronto(sim = true): void {
   mudar({ pronto: sim ? feito.jogo + 1 : feito.jogo });
   enviar(); comecar();
 }
+/** No amistoso os dois times têm força parecida. */
+export function combinam(): boolean { const { clube, ele } = ver(); return !eAmistoso() || !ele || A.parelhos(clubeBase(clube).forca, clubeBase(ele.clube).forca); }
 function comecar(): void {
   const { feito, pronto, ele, etapa } = ver(), j = feito.jogo + 1;
-  if (!ele || pronto !== j || ele.pronto < j || (etapa !== 'sala' && etapa !== 'fim')) return;
-  mudar({ feito: { jogo: j, chutes: [] }, vistas: 0, canto: null, lance: null, vez: null });
-  enviar(); som.apito(); turno();
+  if (!ele || (etapa !== 'sala' && etapa !== 'fim')) return;
+  // Se o outro já começou, é porque viu os dois prontos.
+  if (ele.feito.jogo < j) {
+    if (pronto !== j || ele.pronto < j) return;
+    if (!combinam()) { if (!primeiro()) { mudar({ pronto: feito.jogo, recado: `${ele.nome} confirmou antes. Escolha um time de força parecida.` }); enviar(); } return; }
+  }
+  mudar({ feito: { ...D.NADA, jogo: j }, pronto: j, vistas: 0, canto: null, lance: null, vez: null, min: 0, recado: '' });
+  enviar(); som.apito();
+  if (eAmistoso()) andar(); else turno();
 }
 
 // ---------- Cobranças ----------
@@ -221,7 +237,7 @@ function turno(): void {
   // Cobrança que já aconteceu enquanto a página recarregava: conta, mas não passa de novo.
   while (v && v.i < D.feitas(d) && !(!v.bato && !doLance(v.i) && ele.lance?.jogo === feito.jogo && ele.lance.i === v.i)) { mudar({ vistas: v.i + 1 }); v = D.vez(disputaVista()); }
   if (!v) { acabar(); return; }
-  mudar({ vez: v, mirado: null, prazo: Date.now() + (v.bato ? T.duelo.mirar : T.duelo.defender) * 1000, etapa: 'sala' });
+  mudar({ vez: v, mirado: null, prazo: Date.now() + (v.bato ? T.duelo.mirar : T.duelo.defender) * 1000, etapa: 'cobranca' });
   const eu = clubeBase(ver().clube), rival = clubeBase(ele.clube), seed = D.seedDaSala(sala);
   const [bate, pega] = v.bato ? [eu, rival] : [rival, eu], c = L.ler().salvo.carreira;
   const fig = v.bato ? figurino(bate, pega, c?.pele ?? 2, c?.calcada ?? 'surrada', 'noite', 10, c?.aparencia) : figurino(bate, pega, seed % 5, 'surrada', 'noite');
@@ -240,7 +256,7 @@ function tentar(): void {
   const { vez: v, mirado, ele, feito, sala } = ver(), k = ele?.canto;
   if (!v?.bato || !mirado || doLance(v.i) || !k || k.jogo !== feito.jogo || k.i !== v.i || feito.chutes.length !== v.n) return;
   const s = D.cobranca(D.seedDaSala(sala), feito.jogo, v.i, k.canto), gol = D.bater(s, mirado);
-  mudar({ feito: { jogo: feito.jogo, chutes: [...feito.chutes, gol] }, lance: { ...k, comando: mirado, gol } });
+  mudar({ feito: { ...feito, chutes: [...feito.chutes, gol] }, lance: { ...k, comando: mirado, gol } });
   enviar();
   L.obterPalco()?.executar(s, mirado);
 }
@@ -258,11 +274,14 @@ function assistir(): void {
   L.obterPalco()?.executar(s, D.repetir(s, l.comando, l.gol));
 }
 
-const venceu = () => D.venci(disputa());
+/** No amistoso com vencedor no tempo normal não houve pênaltis. */
+export const venceu = (): boolean => { const [a, b] = golsJa(); return eAmistoso() && a !== b ? a > b : D.venci(disputa()); };
 function acabar(): void {
   const { ele, feito, sala } = ver(), id = `${sala}-${feito.jogo}`, r = ficha.contra[ele!.pessoa] ?? { nome: '', v: 0, d: 0, ultimo: '' }, ganhei = venceu();
   if (r.ultimo !== id) {
-    ficha.contra[ele!.pessoa] = { nome: ele!.nome, v: r.v + (ganhei ? 1 : 0), d: r.d + (ganhei ? 0 : 1), ultimo: id }; guardar();
+    const p = placarPenaltis(disputa()), g = golsJa(), am = eAmistoso(), bateram = D.feitas(disputa()) > 0;
+    const jogo: Jogo = { modo: am ? 'amistoso' : 'penaltis', gols: am ? g : p, ...(am && bateram ? { pen: p } : {}), clubes: [ver().clube, ele!.clube], ganhei };
+    ficha.contra[ele!.pessoa] = { nome: ele!.nome, v: r.v + (ganhei ? 1 : 0), d: r.d + (ganhei ? 0 : 1), ultimo: id, jogos: [jogo, ...(Array.isArray(r.jogos) ? r.jogos : [])].slice(0, 10) }; guardar();
     if (ganhei) som.campeao(); else som.apito();
   }
   mudar({ etapa: 'fim', vez: null });
@@ -281,8 +300,77 @@ function tique(): void {
   if (!ele || ele.saiu) return;
   if (!ligado) { if (sumiu !== null) mudar({ sumiu: null }); ele.quando = t; return; }
   if (sumiu === null && t - ele.quando > CAIU) { if (feito.jogo) mudar({ sumiu: t }); else mudar({ ele: null, pronto: 0 }); }
+  tempoDoAmistoso(t);
   if (!v || t < prazo || v.i < ver().vistas) return;
   if (v.bato) { if (!mirado) mirar(D.chuteNoSusto()); } else if (canto?.jogo !== feito.jogo || canto.i !== v.i) escolherCanto(1);
+}
+
+// ---------- Amistoso ----------
+
+const dele = (): D.Feito => { const { ele, feito } = ver(); return ele && ele.feito.jogo === feito.jogo ? ele.feito : D.NADA; };
+export function cena(): A.Cena {
+  const { feito, ele, min, sala, clube } = ver(), d = dele(), dono = !ele || primeiro(), f = (id: string) => clubeBase(id).forca;
+  const lados = <X,>(meu: X, seu: X): [X, X] => (dono ? [meu, seu] : [seu, meu]);
+  return { seed: derivar(D.seedDaSala(sala), feito.jogo), lado: dono ? 0 : 1, min, taticas: lados(feito.taticas, d.taticas), lances: lados(feito.lances, d.lances), forcas: lados(f(clube), f(ele?.clube ?? clube)) };
+}
+export const golsJa = (): [number, number] => [A.gols(ver().feito.lances), A.gols(dele().lances)];
+export const taticasDoTempo = (): [A.Tatica | undefined, A.Tatica | undefined] => { const q = ver().min >= 45 ? 1 : 0; return [ver().feito.taticas[q], dele().taticas[q]]; };
+
+/** Vestiário enquanto faltar tática de alguém; senão, campo. */
+export function andar(): void {
+  const { etapa, feito, ele } = ver();
+  if (!ele || !feito.jogo) return;
+  const [minha, sua] = taticasDoTempo();
+  if (minha && sua) { if (etapa !== 'campo') { som.apito(); mudar({ etapa: 'campo' }); L.por({ tela: 'online' }); } } else if (etapa !== 'vestiario') { mudar({ etapa: 'vestiario', prazo: Date.now() + T.amistoso.escolher * 1000 }); L.por({ tela: 'online' }); }
+}
+export function escolherTatica(t: A.Tatica): void {
+  const { feito, etapa } = ver();
+  if (etapa !== 'vestiario' || taticasDoTempo()[0]) return;
+  mudar({ feito: { ...feito, taticas: [...feito.taticas, t] } });
+  som.toque(); vibrar(15); enviar(); andar();
+}
+/** Um minuto a mais, se ninguém estiver com a bola. */
+export function minuto(): void {
+  const { etapa, min } = ver();
+  if (etapa !== 'campo' || min >= 90 || A.pendente(cena())) return;
+  mudar({ min: min + 1 });
+}
+export function fecharTempo(): void {
+  const { min, etapa } = ver();
+  if (etapa !== 'campo') return;
+  if (min < 90) { const [x, y] = taticasDoTempo(); if (x && y) mudar({ min: min + 1 }); else andar(); return; }
+  const [a, b] = golsJa();
+  if (a === b) { som.apito(); turno(); } else acabar();
+}
+
+let dribles: Etapa[] = [], final: Etapa[] = [];
+export function abrirLance(): void {
+  const c = cena(), l = A.pendente(c), { ele, clube } = ver();
+  if (!l || l.lado !== c.lado || !ele) return;
+  const eu = L.ler().salvo.carreira;
+  dribles = []; final = [];
+  mudar({ prazo: Date.now() + T.amistoso.jogar * 1000 });
+  L.montarPara(donoLance, 'amistoso', A.situacaoDe(l), { ...A.ATLETA_AMISTOSO, ...(eu ? { pe: eu.pe } : {}) }, figurino(clubeBase(clube), clubeBase(ele.clube), eu?.pele ?? 2, eu?.calcada ?? 'surrada', (['dia', 'tarde', 'noite'] as const)[c.seed % 3], 10, eu?.aparencia));
+}
+/** O resultado só vai para o outro quando aparece aqui: os dois gritam gol juntos. */
+function publicar(f: A.Fim): void {
+  const c = cena(), l = A.pendente(c), { feito } = ver();
+  if (!l || l.lado !== c.lado) return;
+  mudar({ feito: { ...feito, lances: [...feito.lances, f] } });
+  enviar();
+}
+const donoLance: L.Dono = {
+  driblou: (ok, qual) => { dribles = final = [...dribles, { tipo: 'drible', ok, ...(qual ? { qual } : {}) }]; mudar({ prazo: Date.now() + T.amistoso.jogar * 1000 }); },
+  // No rebote o segundo chute substitui o primeiro.
+  decidiu: (r) => { const t = L.ler().sit!.tipo; final = [...dribles, ...etapasDe(r, t === 'passe' || t === 'lancamento')]; },
+  mostrou: () => publicar(A.fimDe(final)),
+  proximo: () => L.por({ tela: 'online' }),
+};
+function tempoDoAmistoso(t: number): void {
+  const { etapa, prazo } = ver(), l = L.ler();
+  if (t < prazo) return;
+  if (etapa === 'vestiario') escolherTatica('meio');
+  else if (etapa === 'campo' && l.tela === 'jogo' && l.modo === 'amistoso' && (l.fase === 'mira' || l.fase === 'entrada')) { publicar(0); L.por({ tela: 'online' }); }
 }
 
 /** Manchete da cobrança para os dois lados. */

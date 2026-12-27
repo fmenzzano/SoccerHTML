@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import * as D from '../src/core/duelo';
+import { simular } from '../src/core/lance';
 import type { Comando } from '../src/core/tipos';
 
-const f = (jogo: number, s: string): D.Feito => ({ jogo, chutes: [...s].map((c) => c === 'x') });
+const f = (jogo: number, s: string): D.Feito => ({ ...D.NADA, jogo, chutes: [...s].map((c) => c === 'x') });
 const cmd = (alvoX: number, alvoY: number, forca: number): Comando => ({ alvoX, alvoY, forca, efeito: 0, contato: 'bom', atrasoContato: 0, cavadinha: false, tempoJogo: 0 });
 
 describe('disputa entre dois celulares', () => {
@@ -46,7 +47,14 @@ describe('goleiro que escolhe o canto', () => {
     const t = taxa(cmd(-3.1, 2.0, 0.75), 3);
     expect(t).toBeGreaterThan(0.08); expect(t).toBeLessThan(0.6);
   });
-  it('ficar parado no meio pega a bola do meio', () => { expect(taxa(cmd(0, 0.5, 0.5), 1)).toBeLessThan(0.4); });
+  it('ficar no meio, em cima ou embaixo, pega qualquer chute no meio', () => {
+    const passou: string[] = [];
+    for (const canto of [1, 4]) for (let x = -1; x <= 1; x += 0.25) for (const y of [0.1, 0.4, 0.9, 1.4, 1.9, 2.25]) for (const forca of [0, 0.3, 0.6, 1]) for (const efeito of [-0.8, 0, 0.8]) for (let i = 0; i < 6; i++) {
+      const r = simular(D.cobranca(i * 7919 + 3, 1, 0, canto), D.ATLETA_DUELO, { ...cmd(x, y, forca), efeito });
+      if (r.gol && Math.abs(r.chegada!.x) <= 1.22) passou.push(`${canto} ${x} ${y} ${forca} ${efeito} chegou em ${r.chegada!.x.toFixed(2)},${r.chegada!.y.toFixed(2)}`);
+    }
+    expect(passou).toEqual([]);
+  });
   it('não chutar a tempo quase nunca vira gol', () => { expect(taxa(D.chuteNoSusto(), 1)).toBeLessThan(0.4); });
 });
 
@@ -58,11 +66,11 @@ it('o aparelho de quem defende sempre termina com o resultado de quem bateu', ()
 });
 
 describe('recados', () => {
-  const bom: D.Aviso = { v: 1, pessoa: 'p', aba: 'a', nome: 'Beto', clube: 'FLA', par: null, pronto: 1, feito: f(1, 'xo'), voce: f(1, 'x'), canto: { jogo: 1, i: 2, canto: 5 }, lance: { jogo: 1, i: 1, canto: 0, comando: cmd(1, 1, 0.5), gol: true }, saiu: false };
+  const bom: D.Aviso = { v: 2, pessoa: 'p', aba: 'a', nome: 'Beto', clube: 'FLA', par: null, pronto: 1, feito: f(1, 'xo'), voce: f(1, 'x'), canto: { jogo: 1, i: 2, canto: 5 }, lance: { jogo: 1, i: 1, canto: 0, comando: cmd(1, 1, 0.5), gol: true }, saiu: false };
   it('vai e volta igual', () => { expect(D.lerAviso(JSON.parse(JSON.stringify(bom)))).toEqual(bom); });
   it('descarta o que não reconhece sem quebrar', () => {
     for (const x of [null, 1, 'x', [], {}, { v: 1 }, { v: 1, pessoa: {}, aba: 2 }]) expect(D.lerAviso(x)).toBeNull();
-    const a = D.lerAviso({ ...bom, nome: `  ${'z'.repeat(90)}`, feito: { jogo: -1, chutes: 'x' }, voce: null, canto: { jogo: 1, i: 0, canto: 9 }, lance: { ...bom.lance, comando: { alvoX: 'a' } }, par: 3, saiu: 'sim' })!;
+    const a = D.lerAviso({ ...bom, nome: `  ${'z'.repeat(90)}`, feito: { ...D.NADA, jogo: 1, lances: [9] }, voce: null, canto: { jogo: 1, i: 0, canto: 9 }, lance: { ...bom.lance, comando: { alvoX: 'a' } }, par: 3, saiu: 'sim' })!;
     expect(a.nome).toHaveLength(D.NOME_MAX);
     expect(a).toMatchObject({ feito: D.NADA, voce: D.NADA, canto: null, lance: null, par: null, saiu: false });
     expect(D.lerAviso({ ...bom, lance: { ...bom.lance, comando: { ...cmd(1e9, 1e9, 99) } } })!.lance!.comando).toMatchObject({ alvoX: 40, alvoY: 40, forca: 1 });
@@ -73,8 +81,10 @@ describe('recados', () => {
     expect(D.maisNovo(f(1, 'xo'), f(2, '')).jogo).toBe(2);
   });
   it('sala: só código que nós geramos', () => {
-    const s = D.novaSala(Uint8Array.from([0, 50, 100, 150, 200, 250, 30, 90]));
+    const s = D.novaSala('amistoso', Uint8Array.from([0, 50, 100, 150, 200, 250, 30, 90]));
     expect(D.salaValida(s)).toBe(true);
+    expect(D.modoDaSala(s)).toBe('amistoso');
+    expect(D.modoDaSala(D.novaSala('penaltis', new Uint8Array(8)))).toBe('penaltis');
     for (const x of [null, '', 'abc', 'ABCDEFGH', 'abc/defg', 'abcdefghi']) expect(D.salaValida(x)).toBe(false);
   });
 });

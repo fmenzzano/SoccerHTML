@@ -322,6 +322,17 @@ Um jogador saiu do 10º colocado na rodada 18, foi para o líder e ganhou o tít
 - **A habilidade é igual para os dois** (atleta 80, goleiro 70) e não depende da carreira.
 - **O goleiro do duelo salta 30% mais explosivo.** Sem isso, bola forte no canto entrava em 100% das vezes mesmo com o canto certo, e escolher não valia nada. Agora o canto certo pega mais de 90%, e a bola perfeita no ângulo ainda entra. Lado errado é gol. Só vale no online.
 - **15 s para bater, 10 s para escolher o canto.** Passou, sai um chute fraco no meio ou o goleiro fica no meio.
-- **Quem defende vê de trás do gol**, com a arquibancada passada para o outro lado do campo.
+- **Quem defende vê o goleiro de frente**, com o gol ocupando a largura da tela. A visão de trás do gol saiu a pedido do autor.
+- **Goleiro no meio pega todo chute no meio**, em qualquer altura e força, escolhido em cima ou embaixo. Ele espera e lê a bola até 1,3 m para cada lado. Nos cantos, continua sendo gol.
 - **Caiu o sinal:** depois de 9 s o outro é avisado, espera, e com 1 minuto pode encerrar. Jogo encerrado assim não conta.
 - **A tabela `pulso` existe para o plano grátis não desligar o projeto.** Tem uma linha, só leitura, lida quando alguém abre o online.
+
+## Amistoso online
+- **Os dois celulares calculam a mesma partida.** A seed da sala e as duas táticas dão os lances; cada um só publica como terminou o seu. A narração é refeita a cada minuto, então não há o que sair de sincronia.
+- **Quem está com a bola joga em 3D; o outro acompanha pelo campinho** e só sabe o resultado quando o lance termina. O gol aparece para os dois quase juntos.
+- **Tática em ciclo: defesa vence ataque, ataque vence meio, meio vence defesa.** Defesa diminui os lances dos dois e ataque aumenta. A tática certa dá em torno de 50% de vitória contra 25% de derrota; a primeira conta dava 66% contra 14% e foi amansada, porque o jogo tem que ser parelho. Meça com `npx tsx scripts/amistoso.ts`.
+- **Meio contra meio são quatro lances para cada um.** Com táticas iguais os dois têm sempre o mesmo número.
+- **A força do time não muda a partida.** Ela só limita a escolha: quem toca em Pronto primeiro joga com quem quiser, e o outro escolhe entre times com até 4 pontos de diferença.
+- **30 s para a tática, 25 s para o lance.** Passou, o time joga no meio ou o lance se perde.
+- **A primeira letra da sala diz o modo**, para quem abre o convite já saber o que vai jogar.
+- **A escolha de time usa país e divisão**, como na carreira, no lugar da lista suspensa.

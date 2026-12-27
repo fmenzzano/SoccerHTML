@@ -14,6 +14,7 @@ import { Vento } from './Vento';
 import { Aposentado, Casa, Contrato, Criar, FimTemporada, DisputaDeExemplo, Partida, PosJogo } from './Telas';
 import { Conta } from './Conta';
 import { TelaTaca } from './Taca';
+import { PlacarAmistoso } from './Amistoso';
 import { CampoOnline, TelaOnline } from './Online';
 import * as O from './duelo';
 import { Aprender, MaoGuia, TelaSituacoes, PlacarPenaltis, TopoPratica } from './Situacoes';
@@ -104,7 +105,7 @@ function Jogo() {
       <header className="topo">
         {modo === 'desafio' ? <Tabela /> : modo === 'treino' && sit ? (
           <div className="chapa"><b>{s.gols}/{s.tentativas}</b><span>{CENARIOS[s.treino].nome}</span></div>
-        ) : modo === 'partida' ? <PlacarLance /> : modo === 'teste' ? <MarcasTeste /> : modo === 'treinoClube' ? <MarcasTreino /> : modo === 'situacao' || modo === 'tutorial' ? <TopoPratica /> : <div className="marca">{APP.nome}</div>}
+        ) : modo === 'partida' ? <PlacarLance /> : modo === 'amistoso' ? <PlacarAmistoso /> : modo === 'teste' ? <MarcasTeste /> : modo === 'treinoClube' ? <MarcasTreino /> : modo === 'situacao' || modo === 'tutorial' ? <TopoPratica /> : <div className="marca">{APP.nome}</div>}
         <div className="botoes">
           <Mudo />
           {modo === 'tutorial' && <button className="pular" onClick={P.sairDaPratica}>Pular</button>}
@@ -129,7 +130,7 @@ function Jogo() {
       {mirando && palco?.podeBater && <Bater />}
       {resultado && sit && fase !== 'replay' && <Manchete />}
       {fase === 'replay' && <button className="replay" onClick={() => L.obterPalco()?.encerrar()}><b>Replay</b> toque para pular</button>}
-      {fase === 'fim' && resultado && (modo === 'partida' ? <VoltaSozinho /> : <Depois />)}
+      {fase === 'fim' && resultado && (modo === 'partida' || modo === 'amistoso' ? <VoltaSozinho /> : <Depois />)}
       {modo === 'partida' && <Aviso />}
     </>
   );
