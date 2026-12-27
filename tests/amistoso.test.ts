@@ -8,8 +8,18 @@ describe('amistoso online', () => {
   it('cada tática vence uma e perde de outra', () => {
     for (const t of A.TATICAS) { expect(A.TATICAS.filter((o) => A.vence(t, o) === 1)).toHaveLength(1); expect(A.TATICAS.filter((o) => A.vence(t, o) === -1)).toHaveLength(1); expect(A.vence(t, t)).toBe(0); }
   });
-  it('com a mesma tática, os dois têm o mesmo número de lances', () => {
-    for (const t of A.TATICAS) for (let s = 1; s < 150; s++) { const r = A.roteiro(s, [t, t], [t, t]); expect(r.filter((l) => l.lado === 0).length).toBe(r.filter((l) => l.lado === 1).length); }
+  it('qualquer tática: os dois recebem os mesmos lances, na mesma ordem e na mesma posição', () => {
+    for (const [a, b] of pares) for (let s = 1; s < 150; s++) {
+      const r = A.roteiro(s, [a, b], [b, a]), de = (lado: number) => r.filter((l) => l.lado === lado).map((l) => [l.n, l.tipo, l.seed]);
+      expect(de(0)).toEqual(de(1));
+    }
+  });
+  it('todo jogo tem corrida, drible, falta e lançamento para os dois, e um passe só', () => {
+    for (const [a, b] of pares) for (let s = 1; s < 150; s++) {
+      const t = A.roteiro(s, [a, a], [b, b]).filter((l) => l.lado === 0).map((l) => l.tipo);
+      for (const k of A.DE_GOL) expect(t).toContain(k);
+      expect(t.filter((k) => k === 'passe')).toHaveLength(1);
+    }
   });
   it('os lances cabem no tempo, em ordem, sem dois no mesmo minuto', () => {
     for (const [a, b] of pares) for (let s = 1; s < 150; s++) {

@@ -48,9 +48,9 @@ Drible: `core/drible.ts` monta a fila de marcadores (`criarFila`, `proximoMarcad
 
 `ui/Rede.tsx` segura erro de tela. Save que não abre vai para `resgate` (`save/local.ts`) antes de qualquer gravação.
 
-Login: `src/config/nuvem.ts` vazio esconde a conta. O SQL com RLS está em `supabase/migrations/`.
+Login: `src/config/nuvem.ts` vazio esconde a conta. As tabelas já existem no projeto de `config/online.ts`; falta só o serviço de e-mail (seção 18 de `docs/PROXIMAS-ETAPAS.md`). O SQL com RLS está em `supabase/migrations/`.
 
-Online: `core/duelo.ts` tem as regras da disputa entre dois celulares e lê os recados (`Aviso`); `online/conexao.ts` liga pelo Supabase Realtime (projeto em `config/online.ts`, separado do login); `ui/duelo.ts` conduz a sala e as cobranças e `ui/Online.tsx` desenha. Cada celular repete o estado inteiro, então recado perdido não trava. Quem bate decide o resultado. Mudou regra do duelo ou formato do recado? Suba `VERSAO`. Meça com `npx tsx scripts/duelo.ts`. O amistoso está em `core/amistoso.ts` (roteiro, táticas e a partida refeita a cada minuto, iguais nos dois celulares) e `ui/Amistoso.tsx`; meça com `npx tsx scripts/amistoso.ts`. `ui/Times.tsx` é a escolha de time.
+Online: `core/duelo.ts` tem as regras da disputa entre dois celulares e lê os recados (`Aviso`); `online/conexao.ts` liga pelo Supabase Realtime (projeto em `config/online.ts`, separado do login); `ui/duelo.ts` conduz a sala e as cobranças e `ui/Online.tsx` desenha. Cada celular repete o estado inteiro, então recado perdido não trava. Quem bate decide o resultado. Mudou regra do duelo ou formato do recado? Suba `VERSAO`. Meça com `npx tsx scripts/duelo.ts`. O amistoso está em `core/amistoso.ts` (roteiro, táticas e a partida refeita a cada minuto, iguais nos dois celulares) e `ui/Amistoso.tsx`; meça com `npx tsx scripts/amistoso.ts`. `ui/Times.tsx` é a escolha de time. Contra a máquina é a mesma sala com o robô de `core/robo.ts` do outro lado. `online/nomes.ts` reserva o nome único.
 
 Coordenadas: metros, origem no centro do gol sobre a linha, x para a direita de quem ataca, y para cima, z para dentro do campo.
 

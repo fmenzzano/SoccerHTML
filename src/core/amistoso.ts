@@ -18,36 +18,42 @@ export const ATLETA_AMISTOSO: Atributos = { finalizacao: N, forca: N, efeito: N,
 /** Defesa pega o ataque no contra-ataque; ataque atropela o meio; meio acha espaço na defesa. */
 const VENCE: Record<Tatica, Tatica> = { defesa: 'ataque', ataque: 'meio', meio: 'defesa' };
 export const vence = (a: Tatica, b: Tatica): -1 | 0 | 1 => (VENCE[a] === b ? 1 : VENCE[b] === a ? -1 : 0);
-/** Lances que cabem a quem joga `a` contra `b` em um tempo. */
-export const esperados = (a: Tatica, b: Tatica) => A.lances + A.cria[a] + A.cede[b] + vence(a, b) * A.vantagem;
+/** Lances que valem gol, para cada um, em um tempo. É sempre o mesmo número para os dois. */
+const PESO: Record<Tatica, number> = { defesa: -1, meio: 0, ataque: 1 };
+export const paresNoTempo = (a: Tatica, b: Tatica) => A.pares[PESO[a] + PESO[b] + 2]!;
 
 export interface LanceMarcado { min: number; lado: Lado; /** Qual dos lances desse lado, no jogo inteiro. */ n: number; tipo: TipoChance; seed: number; /** -1 a 1: quanto a bola chega limpa. */ limpo: number }
-const TIPOS: [TipoChance, number][] = [['rolando', 3.6], ['drible', 2.2], ['falta', 1.7], ['passe', 1.7], ['lancamento', 0.8]];
+/** Os quatro lances que valem. O passe entra uma vez por jogo, por fora da conta. */
+export const DE_GOL: TipoChance[] = ['rolando', 'drible', 'falta', 'lancamento'];
+/** O baralho do jogo: os quatro tipos saem antes de algum repetir. */
+function baralho(seed: number): TipoChance[] {
+  const rng = new Rng(derivar(seed, 490)), l: TipoChance[] = [];
+  for (let k = 0; k < 3; k++) {
+    const m = [...DE_GOL];
+    for (let i = m.length - 1; i > 0; i--) { const j = rng.inteiro(0, i); [m[i], m[j]] = [m[j]!, m[i]!]; }
+    if (m[0] === l.at(-1)) m.push(m.shift()!);
+    l.push(...m);
+  }
+  return l;
+}
 
-/** Um tempo inteiro. `antes`: quantos lances cada lado já teve. */
-function metade(seed: number, q: 0 | 1, t: [Tatica, Tatica], antes: [number, number]): LanceMarcado[] {
-  const rng = new Rng(derivar(seed, 500 + q)), sorte = rng.next();
-  // A mesma sorte arredonda os dois lados: ninguém ganha lance no cara ou coroa.
-  const quantos = ([0, 1] as const).map((l) => Math.max(1, Math.min(A.maximo, Math.floor(esperados(t[l], t[(1 - l) as Lado]) + sorte))));
-  const ordem: Lado[] = [];
-  const falta = [...quantos] as [number, number];
-  let vez = rng.next() < 0.5 ? 0 : 1;
-  while (falta[0] + falta[1]) { if (!falta[vez] || (falta[1 - vez] && falta[1 - vez]! > falta[vez]! + 1)) vez = 1 - vez; ordem.push(vez as Lado); falta[vez]!--; vez = 1 - vez; }
-  const vao = 38 / ordem.length, n = [...antes] as [number, number];
-  let ultimo: TipoChance | null = null;
-  return ordem.map((lado, i) => {
-    const w = TIPOS.map(([k, v]) => [k, k === ultimo ? v * 0.2 : v] as const);
-    let r = rng.next() * w.reduce((s, [, v]) => s + v, 0), tipo: TipoChance = 'rolando';
-    for (const [k, v] of w) { r -= v; if (r <= 0) { tipo = k; break; } }
-    ultimo = tipo;
-    return { min: q * 45 + 4 + Math.floor(vao * (i + rng.entre(0.1, 0.75))), lado, n: n[lado]++, tipo, seed: derivar(seed, 700 + q * 50 + i), limpo: vence(t[lado], t[(1 - lado) as Lado]) * A.limpo };
-  });
+/** Um tempo inteiro, em pares: cada um recebe o mesmo lance, na mesma posição, um logo depois do outro. */
+function metade(seed: number, q: 0 | 1, t: [Tatica, Tatica], antes: number): LanceMarcado[] {
+  const rng = new Rng(derivar(seed, 500 + q)), comPasse = (seed & 1) === q, jaForam = antes - (q && !comPasse ? 1 : 0);
+  const tipos = baralho(seed).slice(jaForam, jaForam + paresNoTempo(...t));
+  if (comPasse) tipos.splice(rng.inteiro(0, tipos.length), 0, 'passe');
+  // Quem abriu um par fecha o seguinte.
+  const abre = rng.next() < 0.5 ? 0 : 1, vao = 38 / (tipos.length * 2);
+  return tipos.flatMap((tipo, k) => [0, 1].map((v): LanceMarcado => {
+    const lado = ((abre + k + v) % 2) as Lado;
+    return { min: q * 45 + 4 + Math.floor(vao * (k * 2 + v + rng.entre(0.1, 0.7))), lado, n: antes + k, tipo, seed: derivar(seed, 700 + q * 50 + k), limpo: vence(t[lado], t[(1 - lado) as Lado]) * A.limpo };
+  }));
 }
 /** Tudo o que já dá para saber: o segundo tempo só existe depois das táticas do intervalo. */
 export function roteiro(seed: number, a: readonly Tatica[], b: readonly Tatica[]): LanceMarcado[] {
-  const l = a[0] && b[0] ? metade(seed, 0, [a[0], b[0]], [0, 0]) : [];
+  const l = a[0] && b[0] ? metade(seed, 0, [a[0], b[0]], 0) : [];
   if (!a[1] || !b[1] || !l.length) return l;
-  return [...l, ...metade(seed, 1, [a[1], b[1]], [l.filter((x) => x.lado === 0).length, l.filter((x) => x.lado === 1).length])];
+  return [...l, ...metade(seed, 1, [a[1], b[1]], l.length / 2)];
 }
 
 /** Resume um lance jogado, na linguagem que vai para o outro celular. */

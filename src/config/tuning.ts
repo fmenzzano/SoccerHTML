@@ -200,11 +200,10 @@ export const PADRAO = {
     redeRigidez: 620,
     redeAmortecimento: 26,
   },
-  /** Amistoso online. `lances` por tempo para cada lado; a tática soma o que você cria e o que cede. */
+  /** Amistoso. `pares`: lances que valem gol, para cada um, em um tempo: de defesa contra defesa até ataque contra ataque. */
   amistoso: {
     atributo: 78, time: 72, rival: 74,
-    lances: 2, maximo: 4, vantagem: 0.12, limpo: 0.4, aperto: 8,
-    cria: { defesa: -0.5, meio: 0, ataque: 0.7 }, cede: { defesa: -0.5, meio: 0, ataque: 0.7 },
+    pares: [2, 2, 3, 4, 4], limpo: 0.3, aperto: 8,
     /** Diferença de força aceita entre os dois times. */
     perto: 4,
     narra: 0.16,
@@ -239,8 +238,6 @@ export const PADRAO = {
     ventoMax: 1.2,
   },
   camera: {
-    /** Visão de quem defende: atrás de quem bate, com o gol perto. */
-    goleiro: { y: 3.6, z: 17.5, olhaY: 0, meiaLargura: 4.1 },
     /** Largura do gol ÷ largura da tela. */
     golLargura: 0.54,
     /** Alturas na tela: 0 embaixo, 1 no topo. */

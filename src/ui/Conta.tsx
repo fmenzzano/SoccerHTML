@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { baixar, confirmarCodigo, entrou, enviarJa, pedirCodigo, sairDaConta, temNuvem } from '../save/nuvem';
+import { baixar, confirmarCodigo, entrou, enviarJa, pedirCodigo, sairDaConta, temNuvem, vincularNome } from '../save/nuvem';
 import { gerarCodigo, lerArquivo, lerCodigo } from '../save/codigo';
 import { salvarArquivo } from './arquivo';
 import type { Salvo } from '../save/local';
 import { Icone } from './Icone';
 import type { Carreira } from '../core/carreira';
+import { adotarNome, segredoDoNome } from './duelo';
 import * as L from './loja';
 
 const resumo = (c: Carreira) => `${c.nome}, ano ${c.ano}, rodada ${c.rodada + 1}`;
@@ -71,6 +72,8 @@ function Entrar() {
   const confirmar = () => fazer(async () => {
     await confirmarCodigo(email.trim(), cod);
     setDentro(true);
+    const nome = await vincularNome(segredoDoNome()).catch(() => null);
+    if (nome) adotarNome(nome);
     const r = await baixar();
     if (r && local.carreira && r.carreira.seed !== local.carreira.seed) { setRemota(r); return; }
     if (r && (!local.carreira || r.mudou > local.mudou)) L.salvar({ carreira: r.carreira, jaJogou: true });

@@ -17,7 +17,7 @@ import { Elenco, novaPose, poseChute, poseComemora, poseCorrida, poseGoleiro, po
 import { ElencoNovo, type Pacote } from './atleta';
 import { corpoNaCarretilha, eCarretilha } from './carretilha';
 import { Anel, Confete, LinhaFina, Setas, Previa, Rastro, criarBola } from './efeitos';
-import { enquadrar, enquadrarGoleiro, enquadrarPasse, type Quadro } from './enquadrar';
+import { enquadrar, enquadrarPasse, type Quadro } from './enquadrar';
 import { Estadio, type Clima } from './estadio';
 import { Festa, GENTE, type CenaFesta, type Titulo } from './festa';
 
@@ -45,7 +45,7 @@ export interface Escuta {
   contexto(perdido: boolean): void;
 }
 
-/** Pênalti online: quem bate entrega o comando e espera o goleiro; quem defende vê o goleiro de frente e o gol de perto. */
+/** Pênalti online: quem bate entrega o comando e espera o goleiro; quem defende assiste pela mesma câmera. */
 export interface Online { defende: boolean; mirou(c: Comando): void }
 
 export interface Uniforme { camisa: string; calcao: string; meiao: string; numero: string }
@@ -1126,7 +1126,7 @@ export class Palco {
   private cortarCamera(): void {
     const b = bolaEm(this.sit!, 0);
     this.modelo?.cortar();
-    if (this.online?.defende) enquadrarGoleiro(this.cam.aspect, this.quadro); else if (this.sit!.companheiros) enquadrarPasse(this.sit!, this.cam.aspect, this.quadro); else enquadrar(b.x, b.z, this.cam.aspect, this.quadro);
+    if (this.sit!.companheiros) enquadrarPasse(this.sit!, this.cam.aspect, this.quadro); else enquadrar(b.x, b.z, this.cam.aspect, this.quadro);
     this.aplicarQuadro(1);
   }
 
@@ -1158,8 +1158,7 @@ export class Palco {
 
   private posicionarCamera(dt: number): void {
     const f = this.fase, b = this.bola.position;
-    if (this.online?.defende && f !== 'replay') { enquadrarGoleiro(this.cam.aspect, this.quadro); this.aplicarQuadro(1); }
-    else if (this.sit!.companheiros) {
+    if (this.sit!.companheiros) {
       // A visão aberta acompanha a bola de leve; nada de correr atrás dela.
       if (f === 'voo' && !this.sit!.escanteio) {
         const s = this.sit!.bola;

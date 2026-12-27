@@ -409,6 +409,7 @@ test('login por código guarda e recupera a carreira', async ({ page }) => {
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cab });
     const json = (x: unknown) => r.fulfill({ status: 200, headers: cab, contentType: 'application/json', body: JSON.stringify(x) });
     if (u.includes('/otp')) return json({});
+    if (u.includes('/rpc/vincular_nome')) return json('Zé Gol');
     if (u.includes('/verify')) return json({ access_token: 't', refresh_token: 'r', expires_in: 3600, user: { id: 'u1' } });
     if (r.request().method() === 'GET') return json(salvo ? [salvo] : []);
     salvo = r.request().postDataJSON();

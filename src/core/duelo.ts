@@ -57,7 +57,7 @@ export const seedDaSala = (s: string) => [...s].reduce((h, c) => Math.imul(h ^ c
 // ---------- Recados entre os dois celulares ----------
 
 /** Mudou o formato ou uma regra que os dois calculam? Suba o número: versões diferentes não jogam juntas. */
-export const VERSAO = 2;
+export const VERSAO = 3;
 export interface Escolha { jogo: number; i: number; canto: number }
 export interface Lance extends Escolha { comando: Comando; gol: boolean }
 /** Cada celular manda sempre o estado inteiro, e repete: recado perdido não trava o jogo. */
@@ -77,7 +77,7 @@ export const apelido = (x: unknown) => texto(x, NOME_MAX);
 const inteiro = (x: unknown, max: number): x is number => Number.isInteger(x) && (x as number) >= 0 && (x as number) <= max;
 function lerFeito(x: unknown): Feito {
   const f = x as Partial<Feito> | null;
-  return f && inteiro(f.jogo, 9999) && Array.isArray(f.chutes) && f.chutes.length < 100 && f.chutes.every((c) => typeof c === 'boolean') && Array.isArray(f.lances) && f.lances.length < 20 && f.lances.every((l) => inteiro(l, 3)) && Array.isArray(f.taticas) && f.taticas.length < 3 && f.taticas.every((t) => TATICAS.includes(t))
+  return f && inteiro(f.jogo, 9999) && Array.isArray(f.chutes) && f.chutes.length < 100 && f.chutes.every((c) => typeof c === 'boolean') && Array.isArray(f.lances) && f.lances.length < 24 && f.lances.every((l) => inteiro(l, 3)) && Array.isArray(f.taticas) && f.taticas.length < 3 && f.taticas.every((t) => TATICAS.includes(t))
     ? { jogo: f.jogo, chutes: f.chutes, lances: f.lances, taticas: f.taticas } : NADA;
 }
 function lerEscolha(x: unknown): Escolha | null {

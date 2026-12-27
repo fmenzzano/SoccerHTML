@@ -322,7 +322,7 @@ Um jogador saiu do 10º colocado na rodada 18, foi para o líder e ganhou o tít
 - **A habilidade é igual para os dois** (atleta 80, goleiro 70) e não depende da carreira.
 - **O goleiro do duelo salta 30% mais explosivo.** Sem isso, bola forte no canto entrava em 100% das vezes mesmo com o canto certo, e escolher não valia nada. Agora o canto certo pega mais de 90%, e a bola perfeita no ângulo ainda entra. Lado errado é gol. Só vale no online.
 - **15 s para bater, 10 s para escolher o canto.** Passou, sai um chute fraco no meio ou o goleiro fica no meio.
-- **Quem defende vê o goleiro de frente**, com o gol ocupando a largura da tela. A visão de trás do gol saiu a pedido do autor.
+- **Quem bate e quem defende usam a câmera do jogo normal**, a pedido do autor. A visão de trás do gol e a de perto saíram. O gol fica menor, então o toque em cada canto vale também em volta dele.
 - **Goleiro no meio pega todo chute no meio**, em qualquer altura e força, escolhido em cima ou embaixo. Ele espera e lê a bola até 1,3 m para cada lado. Nos cantos, continua sendo gol.
 - **Caiu o sinal:** depois de 9 s o outro é avisado, espera, e com 1 minuto pode encerrar. Jogo encerrado assim não conta.
 - **A tabela `pulso` existe para o plano grátis não desligar o projeto.** Tem uma linha, só leitura, lida quando alguém abre o online.
@@ -330,9 +330,23 @@ Um jogador saiu do 10º colocado na rodada 18, foi para o líder e ganhou o tít
 ## Amistoso online
 - **Os dois celulares calculam a mesma partida.** A seed da sala e as duas táticas dão os lances; cada um só publica como terminou o seu. A narração é refeita a cada minuto, então não há o que sair de sincronia.
 - **Quem está com a bola joga em 3D; o outro acompanha pelo campinho** e só sabe o resultado quando o lance termina. O gol aparece para os dois quase juntos.
-- **Tática em ciclo: defesa vence ataque, ataque vence meio, meio vence defesa.** Defesa diminui os lances dos dois e ataque aumenta. A tática certa dá em torno de 50% de vitória contra 25% de derrota; a primeira conta dava 66% contra 14% e foi amansada, porque o jogo tem que ser parelho. Meça com `npx tsx scripts/amistoso.ts`.
-- **Meio contra meio são quatro lances para cada um.** Com táticas iguais os dois têm sempre o mesmo número.
+- **Lances em pares.** Cada um recebe o mesmo lance, do mesmo tipo e na mesma posição, um logo depois do outro. Antes cada lado sorteava o tipo sozinho, e um amigo passou o jogo inteiro só com passes.
+- **Corrida, drible, falta e lançamento contam; o passe não.** Os quatro saem antes de algum repetir. O passe entra uma vez por jogo para cada um, por fora.
+- **Tática em ciclo: defesa vence ataque, ataque vence meio, meio vence defesa.** Ela diz quantos lances o jogo tem, sempre igual para os dois, e deixa os lances de quem levou vantagem um pouco mais limpos. Pesa pouco de propósito: a tática certa ganha perto de 45% e perde perto de 30%; quem chuta melhor ganha perto de 60% e perde perto de 20%.
 - **A força do time não muda a partida.** Ela só limita a escolha: quem toca em Pronto primeiro joga com quem quiser, e o outro escolhe entre times com até 4 pontos de diferença.
 - **30 s para a tática, 25 s para o lance.** Passou, o time joga no meio ou o lance se perde.
 - **A primeira letra da sala diz o modo**, para quem abre o convite já saber o que vai jogar.
 - **A escolha de time usa país e divisão**, como na carreira, no lugar da lista suspensa.
+- **O craque da carreira fica de fora.** Os dois jogam com o mesmo atleta comum, sem visual, chuteira nem pé da carreira, e a narração usa o melhor meia ou atacante do elenco de começo de jogo.
+- **A escolha de time abre sozinha** quando o adversário entra na sala, e o overall de cada time aparece até o fim.
+
+## Contra a máquina
+- **É a mesma sala, sem internet.** Do outro lado fala um robô (`robo` em `ui/duelo.ts`) pelos mesmos recados que viriam de outro celular, com as regras de `core/robo.ts`. O que funciona contra ela funciona contra um amigo.
+- **Três níveis**, os mesmos robôs que medem o balanceamento. Não pede nome.
+
+## Nome de usuário único
+- **Funciona sem e-mail.** O aparelho guarda um segredo e o banco guarda só o resumo dele. Quem limpar o navegador perde o nome, até existir a conta.
+- **Maiúscula, acento, espaço e pontuação não diferenciam**: "Zé Gol" e "ze.gol" são o mesmo nome.
+- **Sem internet para conferir, o nome vale só naquela vez**, para não travar o jogo.
+- **Entrar com e-mail prende o nome à conta** (`vincular_nome`) e leva a carreira junto. Está pronto, mas escondido: o Supabase só envia código para a equipe do projeto enquanto não houver um serviço de e-mail próprio.
+- **As duas funções abertas são de propósito.** O painel do Supabase avisa sobre elas; a tabela `nomes` não tem leitura nem escrita direta.

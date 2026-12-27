@@ -66,7 +66,7 @@ it('o aparelho de quem defende sempre termina com o resultado de quem bateu', ()
 });
 
 describe('recados', () => {
-  const bom: D.Aviso = { v: 2, pessoa: 'p', aba: 'a', nome: 'Beto', clube: 'FLA', par: null, pronto: 1, feito: f(1, 'xo'), voce: f(1, 'x'), canto: { jogo: 1, i: 2, canto: 5 }, lance: { jogo: 1, i: 1, canto: 0, comando: cmd(1, 1, 0.5), gol: true }, saiu: false };
+  const bom: D.Aviso = { v: 3, pessoa: 'p', aba: 'a', nome: 'Beto', clube: 'FLA', par: null, pronto: 1, feito: f(1, 'xo'), voce: f(1, 'x'), canto: { jogo: 1, i: 2, canto: 5 }, lance: { jogo: 1, i: 1, canto: 0, comando: cmd(1, 1, 0.5), gol: true }, saiu: false };
   it('vai e volta igual', () => { expect(D.lerAviso(JSON.parse(JSON.stringify(bom)))).toEqual(bom); });
   it('descarta o que não reconhece sem quebrar', () => {
     for (const x of [null, 1, 'x', [], {}, { v: 1 }, { v: 1, pessoa: {}, aba: 2 }]) expect(D.lerAviso(x)).toBeNull();
