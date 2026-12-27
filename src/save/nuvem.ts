@@ -34,6 +34,12 @@ function guardar(x: unknown): Sessao {
 export const pedirCodigo = (email: string) => pedir('/auth/v1/otp', { corpo: { email, create_user: true } });
 export async function confirmarCodigo(email: string, token: string): Promise<void> { guardar(await pedir('/auth/v1/verify', { corpo: { type: 'email', email, token } })); }
 
+/** Prende o nome do online à conta. Devolve o nome que vale para esta conta. */
+export async function vincularNome(segredo: string): Promise<string | null> {
+  const s = await sessao(), x = s ? await pedir('/rest/v1/rpc/vincular_nome', { token: s.token, corpo: { p_segredo: segredo } }) : null;
+  return typeof x === 'string' && x ? x : null;
+}
+
 async function sessao(): Promise<Sessao | null> {
   const s = lerSessao();
   if (!s || s.vence > Date.now()) return s;

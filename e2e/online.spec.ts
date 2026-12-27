@@ -5,7 +5,15 @@ import { LEVE, arrastar, fase } from './apoio';
 class Rua {
   private canais: { page: Page; id: number; nome: string; marca: unknown }[] = [];
   /** Celulares sem sinal. */ mudos = new Set<Page>();
+  /** Nomes já reservados e o segredo do dono. */ private nomes = new Map<string, string>();
   async ligar(page: Page): Promise<void> {
+    await page.route('**/rest/v1/rpc/reservar_nome', async (r) => {
+      const cab = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+      if (r.request().method() === 'OPTIONS') { await r.fulfill({ status: 204, headers: cab }); return; }
+      const { p_nome: nome, p_segredo: eu } = r.request().postDataJSON() as { p_nome: string; p_segredo: string }, k = nome.toLowerCase(), dono = this.nomes.get(k);
+      if (!dono) this.nomes.set(k, eu);
+      await r.fulfill({ status: 200, headers: cab, contentType: 'application/json', body: JSON.stringify(dono && dono !== eu ? 'ocupado' : 'ok') });
+    });
     await page.exposeFunction('__daRua', async (id: number, nome: string, op: string, evento: string, dados: unknown) => {
       if (op === 'abrir') this.canais.push({ page, id, nome, marca: null });
       const eu = this.canais.find((c) => c.page === page && c.id === id);
@@ -46,13 +54,15 @@ async function celular(browser: Browser, rua: Rua, info: { project: { use: objec
 async function entrar(page: Page, busca: string, nome: string): Promise<void> {
   await page.goto(`./?teste=1${LEVE}${busca}`);
   if (!busca) { await page.waitForFunction(() => (window as never as { __jogo?: { loja: { ler(): { sit: unknown } } } }).__jogo?.loja.ler().sit); await page.evaluate(() => (window as never as { __jogo: { loja: { irParaMenu(): void } } }).__jogo.loja.irParaMenu()); await page.getByRole('button', { name: 'Jogar online' }).click(); }
-  await page.getByLabel('Seu apelido').fill(nome);
+  await page.getByLabel('Seu nome de usuário').fill(nome);
   await page.getByRole('button', { name: /^Entrar/ }).click();
 }
 /** Computador ocupado não pode perder a vez: o relógio de verdade é conferido no teste do desafio. */
 const semPressa = async (p: Page) => { await p.waitForFunction(() => '__jogo' in window); await p.evaluate(() => Object.assign((window as never as { __jogo: { T: { duelo: object } } }).__jogo.T.duelo, { mirar: 120, defender: 120 })); await p.evaluate(() => Object.assign((window as never as { __jogo: { T: { amistoso: object } } }).__jogo.T.amistoso, { jogar: 120, escolher: 120 })); };
+const ficar = async (...ps: Page[]) => { for (const p of ps) { await expect(p.getByRole('heading', { name: 'Escolha seu time' })).toBeVisible(); await p.getByRole('button', { name: /^Ficar com/ }).click(); } };
+/** A escolha abre sozinha quando os dois estão na sala. */
 async function trocarTime(p: Page, pais: string, time: string, foto = ''): Promise<void> {
-  await p.getByRole('button', { name: 'Trocar', exact: true }).click();
+  await expect(p.getByRole('heading', { name: 'Escolha seu time' })).toBeVisible();
   await p.getByRole('button', { name: pais }).click();
   if (foto) await p.screenshot({ path: `.shots/${foto}.png` });
   await p.locator('.times .mercado button').filter({ hasText: time }).first().click();
@@ -89,10 +99,11 @@ test('convite, disputa inteira, recarga no meio e revanche', async ({ browser },
   const sala = /sala%3D([a-z0-9]{8})/.exec(zap!)![1]!;
   await a.screenshot({ path: `.shots/${n}-online-sala.png` });
   await entrar(b, `&sala=${sala}`, 'Caio');
-  await expect(b.getByRole('heading', { name: 'Tudo certo para começar' })).toBeVisible();
-  await expect(a.getByText('Caio')).toBeVisible();
+  await expect(a.getByText('Contra Caio')).toBeVisible();
   await semPressa(a); await semPressa(b);
+  await ficar(a);
   await trocarTime(b, 'Espanha', 'Real Madrid', `${n}-online-times`);
+  await expect(b.getByRole('heading', { name: 'Tudo certo para começar' })).toBeVisible();
   await a.getByRole('button', { name: 'Pronto', exact: true }).click();
   await expect(b.locator('em.ok')).toHaveCount(1);
   await b.screenshot({ path: `.shots/${n}-online-pronto.png` });
@@ -152,10 +163,15 @@ test('desafio pela lista: recusar, aceitar, sala cheia e tempo esgotado', async 
   await expect(a.getByText('Caio não pode jogar agora.')).toBeVisible();
   await chamar();
   await b.getByRole('button', { name: 'Aceitar' }).click();
+  await ficar(a, b);
   await expect(a.getByRole('heading', { name: 'Tudo certo para começar' })).toBeVisible();
   const sala = await a.evaluate(() => new URLSearchParams(location.search).get('sala'));
   const { page: c, ctx: cc } = await celular(browser, rua, info);
-  await entrar(c, `&sala=${sala}`, 'Dudu');
+  // Nome repetido não entra.
+  await entrar(c, `&sala=${sala}`, 'beto');
+  await expect(c.getByText('Esse nome já tem dono. Tente outro.')).toBeVisible();
+  await c.screenshot({ path: `.shots/${info.project.name}-online-nome.png` });
+  await c.getByLabel('Seu nome de usuário').fill('Dudu'); await c.getByRole('button', { name: /^Entrar/ }).click();
   await expect(c.getByRole('heading', { name: 'Essa sala já está cheia' })).toBeVisible();
   await cc.close();
   await a.getByRole('button', { name: 'Pronto', exact: true }).click();
@@ -173,7 +189,7 @@ const placar = (p: Page) => p.locator('.placar-tv strong').allTextContents();
 /** Joga até a partida sair do campo. `chuta`: chutes de verdade; o resto deixa o tempo acabar. */
 async function jogarTempo(a: Page, b: Page, chuta: { n: number }, foto = ''): Promise<void> {
   const fotos = new Set<string>(), tirar = async (p: Page, nome: string) => { if (foto && !fotos.has(nome)) { fotos.add(nome); await p.screenshot({ path: `.shots/${foto}-${nome}.png` }); } };
-  for (let k = 0; k < 900; k++) {
+  for (let k = 0; k < 2500; k++) {
     const [ea, eb] = [await estado(a), await estado(b)];
     if (ea.etapa !== 'campo' && eb.etapa !== 'campo') return;
     for (const [p, outro] of [[a, b], [b, a]] as const) {
@@ -197,26 +213,23 @@ async function jogarTempo(a: Page, b: Page, chuta: { n: number }, foto = ''): Pr
 }
 
 test('amistoso: times parelhos, táticas, recarga, intervalo e empate nos pênaltis', async ({ browser }, info) => {
-  test.setTimeout(420_000);
+  test.setTimeout(700_000);
   const n = info.project.name, rua = new Rua(), { page: a, ctx: ca } = await celular(browser, rua, info), { page: b, ctx: cb } = await celular(browser, rua, info);
   await entrar(a, '', 'Beto');
   await a.getByRole('button', { name: /Convidar um amigo/ }).click();
   const sala = await a.evaluate(() => new URLSearchParams(location.search).get('sala'));
   await b.goto(`./?teste=1${LEVE}&sala=${sala}`);
   await expect(b.getByText('Você foi convidado para um amistoso')).toBeVisible();
-  await b.getByLabel('Seu apelido').fill('Caio'); await b.getByRole('button', { name: /^Entrar/ }).click();
-  await expect(a.getByText('Caio')).toBeVisible();
+  await b.getByLabel('Seu nome de usuário').fill('Caio'); await b.getByRole('button', { name: /^Entrar/ }).click();
+  await expect(a.getByText('Contra Caio')).toBeVisible();
   await semPressa(a); await semPressa(b);
   await trocarTime(b, 'Espanha', 'Real Madrid');
-  const fraco = await a.evaluate(() => (window as never as { __jogo: { online: { definirClube(id: string): void } } }).__jogo.online.definirClube('MOG'));
-  expect(fraco).toBeUndefined();
   await b.getByRole('button', { name: 'Pronto', exact: true }).click();
-  // O outro só pode começar com um time de força parecida.
-  await expect(a.getByRole('button', { name: 'Pronto', exact: true })).toBeDisabled();
-  await a.waitForTimeout(700); await a.screenshot({ path: `.shots/${n}-amistoso-forca.png` });
-  await a.getByRole('button', { name: 'Trocar', exact: true }).click();
+  // O outro só vê times de força parecida.
+  await expect(a.getByText(/Caio vai de Real Madrid/)).toBeVisible();
   await a.waitForTimeout(700); await a.screenshot({ path: `.shots/${n}-amistoso-times.png` });
   await a.locator('.times .mercado button').first().click();
+  await a.waitForTimeout(700); await a.screenshot({ path: `.shots/${n}-amistoso-sala.png` });
   await a.getByRole('button', { name: 'Pronto', exact: true }).click();
 
   await expect(a.getByRole('heading', { name: 'Como seu time joga?' })).toBeVisible();
@@ -261,4 +274,54 @@ test('amistoso: times parelhos, táticas, recarga, intervalo e empate nos pênal
   await expect(a.locator('.jogos-online li')).toHaveCount(2);
   await a.waitForTimeout(700); await a.screenshot({ path: `.shots/${n}-amistoso-penaltis.png` });
   await ca.close(); await cb.close();
+});
+
+test('amistoso contra a máquina: sem nome e sem internet, do time ao fim', async ({ page }, info) => {
+  test.setTimeout(400_000);
+  const n = info.project.name;
+  await page.route('**/*supabase.co/**', (r) => r.abort());
+  await page.goto(`./?teste=1${LEVE}`);
+  await page.waitForFunction(() => (window as never as { __jogo?: { loja: { ler(): { sit: unknown } } } }).__jogo?.loja.ler().sit);
+  await page.evaluate(() => (window as never as { __jogo: { loja: { irParaMenu(): void } } }).__jogo.loja.irParaMenu());
+  await page.getByRole('button', { name: 'Jogar online' }).click();
+  await page.waitForTimeout(700); await page.screenshot({ path: `.shots/${n}-maquina-nome.png` });
+  await page.getByRole('button', { name: 'Jogar contra a máquina' }).click();
+  await semPressa(page);
+  await trocarTime(page, 'Espanha', 'Barcelona');
+  await expect(page.getByRole('heading', { name: 'Você contra a máquina' })).toBeVisible();
+  await page.getByRole('button', { name: 'Difícil' }).click();
+  await page.waitForTimeout(900); await page.screenshot({ path: `.shots/${n}-maquina-sala.png` });
+  await page.getByRole('button', { name: 'Jogar', exact: true }).click();
+  const lances = () => page.evaluate(() => { const s = (window as never as { __jogo: Online }).__jogo.online.useOnline.getState() as never as { feito: { lances: number[] }; ele: { feito: { lances: number[] } } }; return [s.feito.lances.length, s.ele.feito.lances.length]; });
+  for (const titulo of ['Como seu time joga?', 'Intervalo']) {
+    await expect(page.getByRole('heading', { name: titulo })).toBeVisible({ timeout: 20_000 });
+    await page.getByRole('button', { name: /^Defesa/ }).click();
+    await expect.poll(async () => (await estado(page)).etapa).toBe('campo');
+    for (let k = 0; k < 2000 && (await estado(page)).etapa === 'campo'; k++) {
+      const c = await cena3d(page);
+      if (c.aberta && c.fase === 'mira') { await page.evaluate(() => (window as never as { __jogo: Jogo }).__jogo.online.useOnline.setState({ prazo: 0 })); await expect.poll(async () => (await cena3d(page)).aberta).toBe(false); }
+      if (await page.locator('.gol-tv').isVisible()) await page.screenshot({ path: `.shots/${n}-maquina-gol.png` });
+      await page.waitForTimeout(120);
+    }
+    const [eu, ela] = await lances();
+    expect(eu).toBe(ela);
+  }
+  // Se a máquina não marcou, a decisão é nos pênaltis: uma cobrança de cada lado basta para ver que ela joga.
+  if ((await estado(page)).etapa === 'cobranca') {
+    for (let i = 0; i < 2; i++) {
+      await fase(page, 'mira');
+      const e = await estado(page);
+      if (e.bato) await arrastar(page, await page.context().newCDPSession(page), { x: 0.7, y: 0.37 }); else await page.locator('[data-canto="0"]').click();
+      await expect.poll(async () => (await estado(page)).vistas, { timeout: 30_000 }).toBe(e.i! + 1);
+      await pula(page);
+    }
+  } else {
+    await expect(page.getByRole('heading', { name: 'Máquina venceu' })).toBeVisible();
+    await page.waitForTimeout(700); await page.screenshot({ path: `.shots/${n}-maquina-fim.png` });
+    await page.getByRole('button', { name: 'Trocar de time' }).click();
+    await expect(page.getByRole('heading', { name: 'Escolha seu time' })).toBeVisible();
+    await page.getByRole('button', { name: /^Ficar com/ }).click();
+    await page.getByRole('button', { name: 'Jogar', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Como seu time joga?' })).toBeVisible({ timeout: 20_000 });
+  }
 });

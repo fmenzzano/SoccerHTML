@@ -25,14 +25,16 @@ export function TelaOnline() {
 }
 
 function Nome() {
-  const { nome, sala } = O.useOnline(), [n, setN] = useState(nome);
+  const { nome, sala, recado, conferindo } = O.useOnline(), [n, setN] = useState(nome);
   return <>
     <h1>{sala ? (modoDaSala(sala) === 'amistoso' ? 'Você foi convidado para um amistoso' : 'Você foi convidado para os pênaltis') : 'Jogar online'}</h1>
-    <form onSubmit={(e) => { e.preventDefault(); O.definirNome(n); }}>
-      <label className="campo"><span>Seu apelido</span><input value={n} maxLength={NOME_MAX} autoComplete="off" onChange={(e) => setN(e.target.value)} /></label>
-      <p>Quem abrir o online vê esse apelido. Não precisa de conta.</p>
-      <button className="principal" disabled={!n.trim()}>{sala ? 'Entrar na sala' : 'Entrar'}</button>
+    <form onSubmit={(e) => { e.preventDefault(); void O.definirNome(n); }}>
+      <label className="campo"><span>Seu nome de usuário</span><input value={n} maxLength={NOME_MAX} autoCapitalize="none" spellCheck={false} autoComplete="off" onChange={(e) => setN(e.target.value)} /></label>
+      {recado && <p className="recado-online" role="status">{recado}</p>}
+      <p>É só seu: ninguém mais pode usar o mesmo. De 3 a 16 letras ou números.</p>
+      <button className="principal" disabled={n.trim().length < 3 || conferindo}>{conferindo ? 'Conferindo…' : sala ? 'Entrar na sala' : 'Entrar'}</button>
     </form>
+    {!sala && <section><h2>Só quer treinar?</h2><button className="secundario" onClick={O.jogarMaquina}>Jogar contra a máquina</button></section>}
     <div className="fim-folha"><button className="texto" onClick={O.sairDoOnline}>Voltar ao menu</button></div>
   </>;
 }
@@ -46,6 +48,7 @@ function Saguao() {
     <section>
       <div className="grupo modos" role="group" aria-label="O que jogar">{([['amistoso', 'Amistoso', 'Dois tempos, com tática'], ['penaltis', 'Pênaltis', 'Só as cobranças']] as const).map(([m, n, d]) => <button key={m} aria-pressed={modo === m} onClick={() => O.definirModo(m)}><b>{n}</b><small>{d}</small></button>)}</div>
       <button className="principal" onClick={O.criarSala}>Convidar um amigo</button>
+      <button className="secundario" onClick={O.jogarMaquina}>Jogar contra a máquina</button>
     </section>
     <section>
       <h2>Quem está online</h2>
@@ -67,16 +70,18 @@ function Sala() {
   const link = O.linkDaSala(), convite = `${amistoso ? 'Bora jogar um amistoso comigo?' : 'Bora bater pênalti comigo?'} Entra aqui: ${link}`;
   // Quem confirma primeiro manda na força; o outro escolhe entre os parecidos.
   const manda = amistoso && ele && !estou && ele.pronto > feito.jogo ? ele : null, forca = manda ? clubeBase(manda.clube).forca : 0, serve = !manda || parelhos(clubeBase(clube).forca, forca);
-  if (trocando && !estou) return <><h1>Escolha seu time</h1>
+  // Entrou o adversário: a primeira coisa é escolher o time.
+  if ((trocando || (ele && !s.escolheu)) && !estou) return <><h1>Escolha seu time</h1>
+    {ele && !s.maquina && <p>Contra <b>{ele.nome}</b>{s.escolheu || manda ? '' : '. Quem tocar em Pronto primeiro joga com o time que quiser; o outro pega um de força parecida.'}</p>}
     <Times key={manda?.clube ?? ''} valor={clube} serve={manda ? (c) => parelhos(c.forca, forca) : undefined} aviso={manda ? `${manda.nome} vai de ${clubeBase(manda.clube).nome}, força ${forca}. Aqui estão os times de força parecida.` : undefined} escolher={(id) => { O.definirClube(id); setTrocando(false); }} />
-    <div className="preso"><button className="secundario" onClick={() => setTrocando(false)}>Voltar</button></div></>;
+    <div className="preso">{serve ? <button className="secundario" onClick={() => { O.definirClube(clube); setTrocando(false); }}>Ficar com {clubeBase(clube).nome}</button> : <button className="texto" onClick={O.sairDaSala}>Sair da sala</button>}</div></>;
   const copiar = async () => { try { await navigator.clipboard.writeText(link); setCopiou(true); } catch { setCopiou(false); prompt('Copie o link:', link); } };
   return <>
-    <h1>{ele ? 'Tudo certo para começar' : chamei ? `Esperando ${chamei}` : 'Convide e espere aqui'}</h1>
+    <h1>{s.maquina ? 'Você contra a máquina' : ele ? 'Tudo certo para começar' : chamei ? `Esperando ${chamei}` : 'Convide e espere aqui'}</h1>
     <section className="duelo-sala">
-      <div><Escudo id={clube} tam={64} /><b>{s.nome}</b><em className={estou ? 'ok' : ''}>{estou ? 'Pronto' : 'Escolhendo'}</em></div>
+      <div><Escudo id={clube} tam={64} /><b>{s.nome}</b><Time id={clube} /><em className={estou ? 'ok' : ''}>{estou ? 'Pronto' : 'Escolhendo'}</em></div>
       <i>x</i>
-      {ele ? <div><Escudo id={ele.clube} tam={64} /><b>{ele.nome}</b><em className={ele.pronto > feito.jogo ? 'ok' : ''}>{ele.pronto > feito.jogo ? 'Pronto' : 'Escolhendo'}</em></div>
+      {ele ? <div><Escudo id={ele.clube} tam={64} /><b>{ele.nome}</b><Time id={ele.clube} /><em className={ele.pronto > feito.jogo ? 'ok' : ''}>{ele.pronto > feito.jogo ? 'Pronto' : 'Escolhendo'}</em></div>
         : <div className="vazio"><span className="pulsa" aria-hidden="true">?</span><b>{chamei || 'Seu amigo'}</b><em>Ainda não entrou</em></div>}
     </section>
     {s.recado && !serve && <p className="recado-online" role="status">{s.recado}</p>}
@@ -86,16 +91,20 @@ function Sala() {
       <button className="secundario" onClick={() => void copiar()}>{copiou ? 'Link copiado' : 'Copiar o link'}</button>
       <p>Pode ir ao WhatsApp e voltar. A sala continua aqui.</p>
     </section>}
-    <TimeEscolhido id={clube} trocar={estou ? null : () => setTrocando(true)} />
+    {s.maquina && <div className="grupo tres" role="group" aria-label="Nível da máquina">{([['iniciante', 'Fácil'], ['medio', 'Médio'], ['experiente', 'Difícil']] as const).map(([k, n]) => <button key={k} aria-pressed={s.maquina === k} onClick={() => O.definirNivel(k)}><b>{n}</b></button>)}</div>}
+    {ele && <TimeEscolhido id={clube} trocar={estou ? null : () => setTrocando(true)} />}
     {!serve && <p role="status">{manda!.nome} vai de {clubeBase(manda!.clube).nome}, força {forca}. Troque por um time de força parecida.</p>}
-    <p>{amistoso ? 'Dois tempos, com uns quatro lances para cada um. A tática de cada tempo é secreta. Empatou, vai para os pênaltis. A habilidade é igual para os dois.' : 'Cinco cobranças para cada um. Você bate com o dedo e, quando o outro bate, escolhe o canto do goleiro. A habilidade é igual para os dois.'}</p>
-    {amistoso && ele && !manda && !estou && <p>Quem tocar em Pronto primeiro escolhe à vontade. O outro pega um time de força parecida.</p>}
+    <p>{amistoso ? 'Os dois recebem os mesmos lances: corrida, drible, falta e lançamento, na mesma posição. O craque da carreira fica de fora e a habilidade é igual. Empatou, pênaltis.' : 'Cinco cobranças para cada um. Você bate com o dedo e, quando o outro bate, escolhe o canto do goleiro. A habilidade é igual para os dois.'}</p>
     <div className="fim-folha">
-      {ele && <button className="principal" disabled={!serve} onClick={() => O.ficarPronto(!estou)}>{estou ? <>Esperando {ele.nome}<small>Toque para mudar o time</small></> : 'Pronto'}</button>}
+      {ele && <button className="principal" disabled={!serve} onClick={() => O.ficarPronto(!estou)}>{s.maquina ? 'Jogar' : estou ? <>Esperando {ele.nome}<small>Toque para mudar o time</small></> : 'Pronto'}</button>}
       <button className="texto" onClick={O.sairDaSala}>Sair da sala</button>
     </div>
+    {feito.jogo > 0 && <Queda />}
   </>;
 }
+
+/** Time e overall dele, igual ao do começo do jogo. */
+export function Time({ id }: { id: string }) { const c = clubeBase(id); return <small className="time-over">{c.nome}<strong>{c.forca}</strong></small>; }
 
 const SEM_JOGOS: O.Jogo[] = [];
 function Fim() {
@@ -104,16 +113,17 @@ function Fim() {
   return <>
     <h1>{ganhei ? 'Você venceu!' : `${ele.nome} venceu`}</h1>
     <section className={`duelo-sala final ${ganhei ? 'ganhou' : ''}`}>
-      <div><Escudo id={s.clube} tam={64} /><b>{s.nome}</b></div><strong>{a} x {b}</strong><div><Escudo id={ele.clube} tam={64} /><b>{ele.nome}</b></div>
+      <div><Escudo id={s.clube} tam={64} /><b>{s.nome}</b><Time id={s.clube} /></div><strong>{a} x {b}</strong><div><Escudo id={ele.clube} tam={64} /><b>{ele.nome}</b><Time id={ele.clube} /></div>
       {amistoso && bateram && <p>{pen[0]} x {pen[1]} nos pênaltis</p>}
     </section>
     {bateram && <Bolinhas d={d} acabou />}
-    {r && <section className="retrospecto"><h2>Entre vocês dois</h2><p><b>{r.v}</b> {r.v === 1 ? 'vitória sua' : 'vitórias suas'}, <b>{r.d}</b> de {ele.nome}</p>
+    {r && <section className="retrospecto"><h2>{s.maquina ? 'Você contra a máquina' : 'Entre vocês dois'}</h2><p><b>{r.v}</b> {r.v === 1 ? 'vitória sua' : 'vitórias suas'}, <b>{r.d}</b> {s.maquina ? 'da máquina' : `de ${ele.nome}`}</p>
       {jogos.length > 1 && <ul className="jogos-online">{jogos.slice(0, 5).map((j, i) => <li key={i} className={j.ganhei ? 'ganhei' : ''}><Escudo id={j.clubes[0]} tam={26} /><b>{j.gols[0]} x {j.gols[1]}</b><Escudo id={j.clubes[1]} tam={26} /><span>{j.modo === 'penaltis' ? 'Pênaltis' : j.pen ? `Amistoso, ${j.pen[0]} x ${j.pen[1]} nos pênaltis` : 'Amistoso'}</span></li>)}</ul>}</section>}
     <div className="fim-folha">
       {ele.saiu ? <p role="status">{ele.nome} saiu da sala.</p> : <>
         {pediu && !pedi && <p role="status"><b>{ele.nome} quer revanche!</b></p>}
-        <button className="principal" disabled={pedi} onClick={() => O.ficarPronto()}>{pedi ? `Esperando ${ele.nome}` : 'Revanche'}</button></>}
+        <button className="principal" disabled={pedi} onClick={() => O.ficarPronto()}>{pedi ? `Esperando ${ele.nome}` : 'Revanche'}</button>
+        {!pedi && <button className="secundario" onClick={O.trocarTime}>Trocar de time</button>}</>}
       <button className={ele.saiu ? 'principal' : 'texto'} onClick={O.sairDaSala}>Sair da sala</button>
     </div>
   </>;

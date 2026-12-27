@@ -4,7 +4,7 @@ import { Rng, derivar } from '../src/core/rng';
 import { jogarChance } from './chance';
 import type { Robo } from './robos';
 
-const N = Number(process.argv[2] ?? 300), robo = (process.argv[3] ?? 'medio') as Robo, rng = new Rng(5);
+const N = Number(process.argv[2] ?? 300), robo = (process.argv[3] ?? 'medio') as Robo, outro = (process.argv[4] ?? robo) as Robo, rng = new Rng(5);
 console.log('você x rival | lances | gols | vitória, empate, derrota');
 let lances = 0, gols = 0; const tipos: Record<string, [number, number]> = {};
 for (const a of TATICAS) for (const b of TATICAS) {
@@ -12,7 +12,7 @@ for (const a of TATICAS) for (const b of TATICAS) {
   for (let i = 0; i < N; i++) {
     const pl = [0, 0] as [number, number];
     for (const l of roteiro(derivar(i + 1, 3), [a, a], [b, b])) {
-      const fez = eGol(fimDe(jogarChance(situacaoDe(l), ATLETA_AMISTOSO, robo, rng))), t = (tipos[l.tipo] ??= [0, 0]);
+      const fez = eGol(fimDe(jogarChance(situacaoDe(l), ATLETA_AMISTOSO, l.lado ? outro : robo, rng))), t = (tipos[l.tipo] ??= [0, 0]);
       q[l.lado]++; lances++; t[1]++; if (fez) { pl[l.lado]++; gols++; t[0]++; }
     }
     g[0] += pl[0]; g[1] += pl[1]; if (pl[0] > pl[1]) v++; else if (pl[0] === pl[1]) e++;
