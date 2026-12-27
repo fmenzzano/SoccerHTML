@@ -49,6 +49,8 @@ async function entrar(page: Page, busca: string, nome: string): Promise<void> {
   await page.getByLabel('Seu apelido').fill(nome);
   await page.getByRole('button', { name: /^Entrar/ }).click();
 }
+/** Computador ocupado não pode perder a vez: o relógio de verdade é conferido no teste do desafio. */
+const semPressa = async (p: Page) => { await p.waitForFunction(() => '__jogo' in window); await p.evaluate(() => Object.assign((window as never as { __jogo: { T: { duelo: object } } }).__jogo.T.duelo, { mirar: 120, defender: 120 })); };
 /** Uma cobrança inteira: um arrasta, o outro escolhe o canto. */
 async function cobrar(a: Page, b: Page, foto = ''): Promise<void> {
   const ea = await estado(a), [bate, pega] = ea.bato ? [a, b] : [b, a];
@@ -82,6 +84,7 @@ test('convite, disputa inteira, recarga no meio e revanche', async ({ browser },
   await entrar(b, `&sala=${sala}`, 'Caio');
   await expect(b.getByRole('heading', { name: 'Tudo certo para começar' })).toBeVisible();
   await expect(a.getByText('Caio')).toBeVisible();
+  await semPressa(a); await semPressa(b);
   await b.getByLabel('Seu time').selectOption('ESP.RMA');
   await a.getByRole('button', { name: 'Pronto', exact: true }).click();
   await expect(b.locator('em.ok')).toHaveCount(1);
@@ -96,7 +99,7 @@ test('convite, disputa inteira, recarga no meio e revanche', async ({ browser },
     if (i === 2) {
       // Recarregou a página no meio: volta para a mesma cobrança, com o placar certo.
       const antes = await estado(b);
-      await b.reload();
+      await b.reload(); await semPressa(b);
       await expect.poll(async () => (await estado(b)).i, { timeout: 30_000 }).toBe(antes.i);
       const agora = await estado(b);
       expect(agora.meus).toEqual(antes.meus); expect(agora.dele).toEqual(antes.dele);
