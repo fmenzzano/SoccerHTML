@@ -1,0 +1,297 @@
+import { create } from 'zustand';
+import { APP } from '../config/app';
+import { T } from '../config/tuning';
+import * as D from '../core/duelo';
+import type { Disputa } from '../core/partida';
+import type { Comando, Resultado } from '../core/tipos';
+import { CLUBES, clubeBase, type ClubeBase } from '../data/clubes';
+import { CLUBES_EUROPA } from '../data/europa';
+import { abrirCanal, pulsar, type Canal } from '../online/conexao';
+import { som, vibrar } from '../audio/som';
+import { figurino } from './carreira';
+import * as L from './loja';
+
+export const GRUPOS_CLUBES: [string, ClubeBase[]][] = [['Brasil', CLUBES], ['Inglaterra', CLUBES_EUROPA.ING], ['Espanha', CLUBES_EUROPA.ESP], ['Itália', CLUBES_EUROPA.ITA], ['Alemanha', CLUBES_EUROPA.ALE], ['França', CLUBES_EUROPA.FRA], ['Portugal', CLUBES_EUROPA.POR]];
+const EXISTE = new Set(GRUPOS_CLUBES.flatMap(([, l]) => l.map((c) => c.id)));
+const clubeOk = (id: unknown): string => (typeof id === 'string' && EXISTE.has(id) ? id : CLUBES[0]!.id);
+
+// ---------- O que fica neste navegador ----------
+
+export interface Retrospecto { nome: string; v: number; d: number; ultimo: string }
+interface Ficha { pessoa: string; nome: string; clube: string; contra: Record<string, Retrospecto> }
+const CHAVE = `${APP.slug}-online`;
+const sorteio = (n: number) => crypto.getRandomValues(new Uint8Array(n));
+function abrirFicha(): Ficha {
+  let f: Partial<Ficha> = {};
+  try { f = JSON.parse(localStorage.getItem(CHAVE) ?? '{}') as Partial<Ficha>; } catch { /* navegador sem memória: vale só agora */ }
+  const contra = Object.fromEntries(Object.entries(f.contra ?? {}).filter(([, r]) => r && Number.isFinite(r.v) && Number.isFinite(r.d)));
+  return { pessoa: typeof f.pessoa === 'string' && f.pessoa ? f.pessoa : D.novaSala(sorteio(16)), nome: D.apelido(f.nome), clube: typeof f.clube === 'string' ? f.clube : '', contra };
+}
+const ficha = abrirFicha();
+const guardar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(ficha)); } catch { /* segue sem guardar */ } };
+/** Duas abas no mesmo navegador também podem se enfrentar. */
+const ABA = D.novaSala(sorteio(12));
+
+// ---------- Estado ----------
+
+export interface Presente { aba: string; nome: string; ocupado: boolean }
+export interface Desafio { de: string; nome: string; sala: string }
+export interface Outro extends D.Aviso { quando: number }
+interface Estado {
+  etapa: 'nome' | 'saguao' | 'sala' | 'fim';
+  nome: string; clube: string;
+  /** Conexão deste celular. */ ligado: boolean;
+  presentes: Presente[]; desafio: Desafio | null; recado: string;
+  sala: string; /** Quem eu desafiei e ainda não entrou. */ chamei: string; cheia: boolean; versao: boolean;
+  ele: Outro | null; sumiu: number | null;
+  pronto: number; feito: D.Feito; canto: D.Escolha | null; lance: D.Lance | null;
+  /** Cobranças já vistas na tela. */ vistas: number; vez: D.Vez | null; mirado: Comando | null; prazo: number;
+}
+const SALA_VAZIA = { chamei: '', cheia: false, versao: false, ele: null, sumiu: null, pronto: 0, feito: D.NADA, canto: null, lance: null, vistas: 0, vez: null, mirado: null, prazo: 0 };
+export const useOnline = create<Estado>(() => ({ etapa: 'nome', nome: ficha.nome, clube: clubeOk(ficha.clube), ligado: false, presentes: [], desafio: null, recado: '', sala: '', ...SALA_VAZIA }));
+const { getState: ver, setState: mudar } = useOnline;
+
+let saguao: Canal | null = null, canal: Canal | null = null, relogio: ReturnType<typeof setInterval> | undefined, enviado = 0;
+
+// ---------- Entrada e lista ----------
+
+export function abrirOnline(): void {
+  som.liberar(); som.toque(); pulsar();
+  mudar({ etapa: ver().nome ? 'saguao' : 'nome', recado: '', clube: clubeOk(ficha.clube || L.ler().salvo.carreira?.clube) });
+  L.por({ tela: 'online' });
+  if (ver().nome) entrarNoSaguao();
+}
+/** Endereço com sala: cai direto nela, só com o apelido no caminho se ainda não tiver um. */
+export function lerConvite(): void {
+  const s = new URLSearchParams(location.search).get('sala');
+  if (!D.salaValida(s)) return;
+  L.definirConvite(() => { mudar({ sala: s }); abrirOnline(); if (ver().nome) entrarNaSala(s); });
+}
+export function definirNome(n: string): void {
+  const nome = D.apelido(n);
+  if (!nome) return;
+  ficha.nome = nome; guardar(); som.toque();
+  const { sala } = ver();
+  mudar({ nome, etapa: 'saguao' });
+  entrarNoSaguao();
+  if (sala) entrarNaSala(sala);
+}
+export const trocarNome = () => { mudar({ etapa: 'nome' }); som.toque(); };
+export function definirClube(id: string): void { ficha.clube = clubeOk(id); guardar(); mudar({ clube: ficha.clube }); enviar(); }
+
+const marcar = () => saguao?.marcar({ aba: ABA, nome: ver().nome, ocupado: !!ver().sala });
+function entrarNoSaguao(): void {
+  if (saguao) { marcar(); return; }
+  saguao = abrirCanal('saguao', {
+    estado: (ligado) => { if (!canal) mudar({ ligado }); },
+    presentes: (l) => {
+      const vistos = new Map<string, Presente>();
+      for (const x of l as Partial<Presente>[]) if (typeof x?.aba === 'string' && x.aba !== ABA && D.apelido(x.nome)) vistos.set(x.aba, { aba: x.aba, nome: D.apelido(x.nome), ocupado: x.ocupado === true });
+      mudar({ presentes: [...vistos.values()].slice(0, 50) });
+    },
+    receber: (ev, x) => {
+      const m = x as Partial<Desafio> & { para?: string };
+      if (m?.para !== ABA || typeof m.de !== 'string') return;
+      const nome = D.apelido(m.nome) || 'Alguém';
+      if (ev === 'desafio' && D.salaValida(m.sala ?? null)) {
+        if (ver().sala) saguao?.enviar('recusa', { para: m.de, de: ABA, nome: ver().nome });
+        else { mudar({ desafio: { de: m.de, nome, sala: m.sala! } }); som.apito(); vibrar([60, 60, 60]); }
+      } else if (ev === 'desistiu' && ver().desafio?.de === m.de) mudar({ desafio: null });
+      else if (ev === 'recusa' && ver().chamei && !ver().ele) { sairDaSala(); mudar({ recado: `${nome} não pode jogar agora.` }); }
+    },
+  });
+  marcar();
+}
+export function sairDoOnline(): void {
+  sairDaSala();
+  saguao?.fechar(); saguao = null;
+  mudar({ presentes: [], desafio: null, recado: '', ligado: false });
+  L.irParaMenu(); som.toque();
+}
+
+export function desafiar(p: Presente): void {
+  const sala = D.novaSala(sorteio(8));
+  entrarNaSala(sala);
+  mudar({ chamei: p.nome });
+  chamado = p.aba;
+  saguao?.enviar('desafio', { para: p.aba, de: ABA, nome: ver().nome, sala });
+}
+let chamado = '';
+export function responder(aceita: boolean): void {
+  const d = ver().desafio;
+  mudar({ desafio: null });
+  if (!d) return;
+  if (aceita) entrarNaSala(d.sala); else { saguao?.enviar('recusa', { para: d.de, de: ABA, nome: ver().nome }); som.toque(); }
+}
+export const criarSala = () => entrarNaSala(D.novaSala(sorteio(8)));
+
+// ---------- Sala ----------
+
+function endereco(sala: string | null): string {
+  const u = new URL(location.href);
+  if (sala) u.searchParams.set('sala', sala); else u.searchParams.delete('sala');
+  return u.href;
+}
+export const linkDaSala = () => `${location.origin}${location.pathname}?sala=${ver().sala}`;
+
+function entrarNaSala(sala: string): void {
+  canal?.fechar();
+  mudar({ ...SALA_VAZIA, sala, etapa: 'sala', ligado: false, desafio: null, recado: '' });
+  // Se o celular recarregar a página na volta do WhatsApp, cai de novo na mesma sala.
+  history.replaceState(null, '', endereco(sala));
+  canal = abrirCanal(`sala-${sala}`, { estado: (ligado) => { mudar({ ligado }); if (ligado) enviar(); }, receber: (ev, x) => { if (ev === 'aviso') receber(D.lerAviso(x)); } });
+  clearInterval(relogio); relogio = setInterval(tique, 250);
+  marcar(); som.toque();
+}
+export function sairDaSala(): void {
+  if (!ver().sala) return;
+  if (chamado && !ver().ele) saguao?.enviar('desistiu', { para: chamado, de: ABA, nome: ver().nome });
+  chamado = '';
+  enviar(true);
+  canal?.fechar(); canal = null; clearInterval(relogio);
+  history.replaceState(null, '', endereco(null));
+  mudar({ ...SALA_VAZIA, sala: '', etapa: 'saguao', ligado: !!saguao });
+  marcar();
+  if (L.ler().tela === 'jogo') L.por({ tela: 'online' });
+}
+
+function enviar(saiu = false): void {
+  if (!canal) return;
+  const { nome, clube, ele, pronto, feito, canto, lance } = ver();
+  const a: D.Aviso = { v: D.VERSAO, pessoa: ficha.pessoa, aba: ABA, nome, clube, par: ele?.pessoa ?? null, pronto, feito, voce: ele?.feito ?? D.NADA, canto, lance, saiu };
+  enviado = Date.now();
+  canal.enviar('aviso', a);
+}
+
+function receber(a: D.Aviso | null): void {
+  if (!a || a.aba === ABA) return;
+  const { ele, pronto, feito } = ver();
+  if (a.v !== D.VERSAO) { mudar({ versao: true }); return; }
+  if (a.par && a.par !== ficha.pessoa) { if (!ele) mudar({ cheia: true }); return; }
+  if (ele && ele.pessoa !== a.pessoa) return;
+  if (a.saiu) {
+    if (!ele) return;
+    // Antes do primeiro jogo a sala continua aberta para outra pessoa.
+    if (feito.jogo) mudar({ ele: { ...ele, saiu: true } }); else mudar({ ele: null, pronto: 0 });
+    return;
+  }
+  const novo: Outro = { ...a, clube: clubeOk(a.clube), feito: ele ? D.maisNovo(ele.feito, a.feito) : a.feito, pronto: Math.max(ele?.pronto ?? 0, a.pronto), quando: Date.now() };
+  mudar({ ele: novo, sumiu: null, cheia: false });
+  if (!ele) { som.apito(); vibrar(40); enviar(); }
+  // Recarreguei a página no meio: o outro lembra das minhas cobranças.
+  if (D.maisNovo(feito, a.voce) !== feito) {
+    const d = D.disputaDe(a.voce, novo.feito, primeiro());
+    mudar({ feito: a.voce, pronto: Math.max(pronto, a.voce.jogo), vistas: D.feitas(d) });
+    turno(); return;
+  }
+  comecar();
+  const v = ver().vez;
+  if (!v) return;
+  if (v.bato) tentar(); else assistir();
+}
+
+/** Os dois celulares chegam à mesma resposta sem combinar. */
+const primeiro = () => { const e = ver().ele!; return `${ficha.pessoa}${ABA}` < `${e.pessoa}${e.aba}`; };
+export const disputa = (): Disputa => { const { feito, ele } = ver(); return D.disputaDe(feito, ele?.feito ?? D.NADA, ele ? primeiro() : true); };
+export const disputaVista = (): Disputa => D.ateAqui(disputa(), ver().vistas);
+
+export function ficarPronto(sim = true): void {
+  const { feito } = ver();
+  som.liberar(); som.toque();
+  mudar({ pronto: sim ? feito.jogo + 1 : feito.jogo });
+  enviar(); comecar();
+}
+function comecar(): void {
+  const { feito, pronto, ele, etapa } = ver(), j = feito.jogo + 1;
+  if (!ele || pronto !== j || ele.pronto < j || (etapa !== 'sala' && etapa !== 'fim')) return;
+  mudar({ feito: { jogo: j, chutes: [] }, vistas: 0, canto: null, lance: null, vez: null });
+  enviar(); som.apito(); turno();
+}
+
+// ---------- Cobranças ----------
+
+/** `lance` guarda a última cobrança que passou aqui; fica até a próxima, para o outro que perdeu o recado. */
+const doLance = (i: number): D.Lance | null => { const { lance: l, feito } = ver(); return l && l.jogo === feito.jogo && l.i === i ? l : null; };
+
+function turno(): void {
+  const { ele, feito, sala } = ver();
+  if (!ele) return;
+  const d = disputa();
+  let v = D.vez(disputaVista());
+  // Cobrança que já aconteceu enquanto a página recarregava: conta, mas não passa de novo.
+  while (v && v.i < D.feitas(d) && !(!v.bato && !doLance(v.i) && ele.lance?.jogo === feito.jogo && ele.lance.i === v.i)) { mudar({ vistas: v.i + 1 }); v = D.vez(disputaVista()); }
+  if (!v) { acabar(); return; }
+  mudar({ vez: v, mirado: null, prazo: Date.now() + (v.bato ? T.duelo.mirar : T.duelo.defender) * 1000, etapa: 'sala' });
+  const eu = clubeBase(ver().clube), rival = clubeBase(ele.clube), seed = D.seedDaSala(sala);
+  const [bate, pega] = v.bato ? [eu, rival] : [rival, eu], c = L.ler().salvo.carreira;
+  const fig = v.bato ? figurino(bate, pega, c?.pele ?? 2, c?.calcada ?? 'surrada', 'noite', 10, c?.aparencia) : figurino(bate, pega, seed % 5, 'surrada', 'noite');
+  L.montarPara(dono, 'online', D.cobranca(seed, feito.jogo, v.i, 1), D.ATLETA_DUELO, fig, { defende: !v.bato, mirou: mirar });
+  if (v.bato) tentar(); else assistir();
+}
+const dono: L.Dono = {
+  decidiu: () => undefined, driblou: () => undefined,
+  mostrou: () => { const v = ver().vez; if (v) mudar({ vistas: Math.max(ver().vistas, v.i + 1) }); },
+  proximo: () => { if (ver().ele && !ver().ele!.saiu) turno(); },
+};
+
+function mirar(c: Comando): void { mudar({ mirado: c }); vibrar(15); tentar(); }
+/** Já mirei e o goleiro já escolheu: quem bate faz a conta e publica antes de a bola sair. */
+function tentar(): void {
+  const { vez: v, mirado, ele, feito, sala } = ver(), k = ele?.canto;
+  if (!v?.bato || !mirado || doLance(v.i) || !k || k.jogo !== feito.jogo || k.i !== v.i || feito.chutes.length !== v.n) return;
+  const s = D.cobranca(D.seedDaSala(sala), feito.jogo, v.i, k.canto), gol = D.bater(s, mirado);
+  mudar({ feito: { jogo: feito.jogo, chutes: [...feito.chutes, gol] }, lance: { ...k, comando: mirado, gol } });
+  enviar();
+  L.obterPalco()?.executar(s, mirado);
+}
+export function escolherCanto(canto: number): void {
+  const { vez: v, feito, canto: k } = ver();
+  if (!v || v.bato || (k?.jogo === feito.jogo && k.i === v.i)) return;
+  mudar({ canto: { jogo: feito.jogo, i: v.i, canto } });
+  vibrar(15); som.toque(); enviar();
+}
+function assistir(): void {
+  const { vez: v, ele, feito, sala } = ver(), l = ele?.lance;
+  if (!v || v.bato || doLance(v.i) || !l || l.jogo !== feito.jogo || l.i !== v.i) return;
+  mudar({ lance: l });
+  const s = D.cobranca(D.seedDaSala(sala), l.jogo, l.i, l.canto);
+  L.obterPalco()?.executar(s, D.repetir(s, l.comando, l.gol));
+}
+
+const venceu = () => D.venci(disputa());
+function acabar(): void {
+  const { ele, feito, sala } = ver(), id = `${sala}-${feito.jogo}`, r = ficha.contra[ele!.pessoa] ?? { nome: '', v: 0, d: 0, ultimo: '' }, ganhei = venceu();
+  if (r.ultimo !== id) {
+    ficha.contra[ele!.pessoa] = { nome: ele!.nome, v: r.v + (ganhei ? 1 : 0), d: r.d + (ganhei ? 0 : 1), ultimo: id }; guardar();
+    if (ganhei) som.campeao(); else som.apito();
+  }
+  mudar({ etapa: 'fim', vez: null });
+  L.por({ tela: 'online' });
+  comecar();
+}
+export const retrospecto = (pessoa: string): Retrospecto | null => ficha.contra[pessoa] ?? null;
+
+/** Sem sinal por este tempo, o outro caiu. */
+const CAIU = 9000;
+/** Depois disto dá para encerrar. */
+export const ESPERA = 60;
+function tique(): void {
+  const t = Date.now(), { ele, sumiu, vez: v, mirado, canto, feito, prazo, ligado } = ver();
+  if (t - enviado > 2500) enviar();
+  if (!ele || ele.saiu) return;
+  if (!ligado) { if (sumiu !== null) mudar({ sumiu: null }); ele.quando = t; return; }
+  if (sumiu === null && t - ele.quando > CAIU) { if (feito.jogo) mudar({ sumiu: t }); else mudar({ ele: null, pronto: 0 }); }
+  if (!v || t < prazo || v.i < ver().vistas) return;
+  if (v.bato) { if (!mirado) mirar(D.chuteNoSusto()); } else if (canto?.jogo !== feito.jogo || canto.i !== v.i) escolherCanto(1);
+}
+
+/** Manchete da cobrança para os dois lados. */
+export function manchete(r: Resultado): { titulo: string; sub: string; bom: boolean } | null {
+  const { vez: v, ele, lance } = ver();
+  if (!v || v.bato || !ele) return null;
+  const mesmo = lance && Math.sign(D.CANTOS[lance.canto]!.x) === Math.sign(r.chegada?.x ?? 9);
+  if (r.gol) return { titulo: 'GOL!', sub: mesmo ? `Você acertou o lado, mas ${ele.nome} caprichou.` : `${ele.nome} tirou de você.`, bom: false };
+  if (r.desfecho === 'trave') return { titulo: 'NA TRAVE!', sub: 'Dessa você escapou.', bom: true };
+  if (r.desfecho === 'fora') return { titulo: 'PRA FORA!', sub: `${ele.nome} mandou longe.`, bom: true };
+  return { titulo: 'VOCÊ PEGOU!', sub: 'Leu o canto e buscou.', bom: true };
+}

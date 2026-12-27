@@ -352,6 +352,11 @@ No jogo que vale a taça (final, ou a rodada da liga em que ninguém mais alcan�
 
 **Falta com mira e curva puxada (pedido de usuários, feita):** a mira mostra o caminho da bola e, no ar, arrastar para o lado entorta o chute. A curva no ar saiu depois, a pedido do autor: ficou a do traço.
 
+## 18. Online
+**Etapa 1, pronta: pênaltis.** Botão no menu, só com apelido. Lista de quem está online com desafio, convite por link no WhatsApp, sala de espera, cinco cobranças e alternadas, revanche e retrospecto entre os dois.
+
+**Etapa 2, falta fazer: partida completa.** Narrada, com cerca de quatro chances para cada um e habilidade igual. O primeiro escolhe o time e o segundo vê times de força parecida. Tática secreta (defesa, meio ou ataque), que dá para trocar no intervalo. Empate vai para os pênaltis da etapa 1.
+
 ## Fontes
 - Europa 2026/27: páginas de temporada da Wikipedia em inglês (Premier League, EFL Championship, La Liga, Segunda División, Serie A, Serie B, Bundesliga, 2. Bundesliga, Ligue 1, Ligue 2, Primeira Liga, Liga Portugal 2 e a fase de liga da Champions)
 - Copa do Brasil 2027: [Super Rádio Tupi](https://www.tupi.fm/?p=2579563), [Tribuna de Jundiaí](https://tribunadejundiai.com.br/mais/esportes/copa-do-brasil-2027-veja-os-jogos-da-primeira-fase/). Playoffs da Série B: [CBF](https://www.cbf.com.br/futebol-brasileiro/noticias/competicoes-ranking/a/brasileirao-serie-b-comeca-com-novo-formato), [Diário do Nordeste](https://diariodonordeste.verdesmares.com.br/opiniao/colunistas/alexandre-mota/fortaleza-vai-ter-vantagem-no-mata-mata-contra-o-criciuma-pelo-acesso-a-serie-a-veja-1.3805985)
