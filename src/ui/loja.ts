@@ -3,13 +3,13 @@ import { ATLETA_LAB, criarSituacao } from '../core/cenarios';
 import { CHUTES, pontuar, situacaoDesafio, type Pontos } from '../core/desafio';
 import type { Atributos, Resultado, Situacao, NomeDrible } from '../core/tipos';
 import { gravar, salvoInicial, type Marca, type Salvo } from '../save/local';
-import type { Fase, Figurino, Palco } from '../scene/palco';
+import type { Fase, Figurino, Online, Palco } from '../scene/palco';
 import { baixar, entrou, enviar } from '../save/nuvem';
 import { som } from '../audio/som';
 
-export type Modo = 'primeiro' | 'desafio' | 'treino' | 'teste' | 'partida' | 'treinoClube' | 'situacao' | 'tutorial';
+export type Modo = 'primeiro' | 'desafio' | 'treino' | 'teste' | 'partida' | 'treinoClube' | 'situacao' | 'tutorial' | 'online';
 export type Treino = 'parada' | 'rolando' | 'falta';
-export type Tela = 'jogo' | 'menu' | 'placar' | 'criar' | 'contrato' | 'casa' | 'partida' | 'posjogo' | 'temporada' | 'janela' | 'fim' | 'situacoes' | 'aprender' | 'disputa' | 'conta' | 'taca';
+export type Tela = 'jogo' | 'menu' | 'placar' | 'criar' | 'contrato' | 'casa' | 'partida' | 'posjogo' | 'temporada' | 'janela' | 'fim' | 'situacoes' | 'aprender' | 'disputa' | 'conta' | 'taca' | 'online';
 
 /** Regras de quem usa a cena fora do desafio (a carreira). */
 export interface Dono { /** `parcial`: a falta ainda pode ganhar curva no ar; o resultado que vale vem depois. */ decidiu(r: Resultado, parcial: boolean): void; mostrou(r: Resultado): void; driblou(ok: boolean, qual?: NomeDrible): void; proximo(): void }
@@ -77,10 +77,10 @@ export function salvar(m: Partial<Salvo>): void {
 }
 
 /** Lance da carreira: quem chama recebe o resultado. */
-export function montarPara(d: Dono, modo: Modo, s: Situacao, a: Atributos, fig: Figurino): void {
+export function montarPara(d: Dono, modo: Modo, s: Situacao, a: Atributos, fig: Figurino, online: Online | null = null): void {
   dono = d;
   por({ modo, sit: s, resultado: null, pontos: null, dica: null, arrastando: false, tela: 'jogo' });
-  palco?.montar(s, a, fig);
+  palco?.montar(s, a, fig, online);
 }
 
 function montar(s: Situacao): void {
@@ -91,10 +91,14 @@ function montar(s: Situacao): void {
   palco?.montar(sit, atleta);
 }
 
+let convite: (() => void) | null = null;
+export const definirConvite = (f: () => void) => { convite = f; };
+
 export function iniciar(salvo: Salvo): void {
   por({ salvo });
   aplicarOpcoes();
-  if (salvo.jaJogou) irParaMenu(); else primeiroChute();
+  // Quem abriu um convite vai direto para a sala.
+  if (convite) { irParaMenu(); convite(); } else if (salvo.jaJogou) irParaMenu(); else primeiroChute();
   if (entrou()) void baixar().then((r) => {
     // Só troca no menu, e só se a conta tem algo mais novo que este aparelho.
     if (r && r.mudou > ler().salvo.mudou && ler().tela === 'menu') { const s = { ...ler().salvo, carreira: r.carreira, mudou: r.mudou }; por({ salvo: s }); void gravar(s); }

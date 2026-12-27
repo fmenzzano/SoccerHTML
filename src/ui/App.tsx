@@ -14,6 +14,8 @@ import { Vento } from './Vento';
 import { Aposentado, Casa, Contrato, Criar, FimTemporada, DisputaDeExemplo, Partida, PosJogo } from './Telas';
 import { Conta } from './Conta';
 import { TelaTaca } from './Taca';
+import { CampoOnline, TelaOnline } from './Online';
+import * as O from './duelo';
 import { Aprender, MaoGuia, TelaSituacoes, PlacarPenaltis, TopoPratica } from './Situacoes';
 import * as P from './pratica';
 import { TUTORIAL, pratica } from '../data/situacoes';
@@ -40,7 +42,8 @@ export function App() {
     p.debug = DEBUG;
     p.qualidadeFixa = TESTE && PARAMS.has('fixa');
     L.definirPalco(p);
-    if (TESTE) (window as unknown as Record<string, unknown>).__jogo = { palco: p, loja: L, carreira: C, pratica: P, T };
+    if (TESTE) (window as unknown as Record<string, unknown>).__jogo = { palco: p, loja: L, carreira: C, pratica: P, T, online: O };
+    O.lerConvite();
     let vivo = true;
     const reduzir = matchMedia('(prefers-reduced-motion: reduce)').matches;
     // A fonte entra nos números das camisas e nas placas; não vale travar o jogo por ela.
@@ -64,6 +67,7 @@ export function App() {
       {tela === 'partida' && <Partida />}
       {tela === 'posjogo' && <PosJogo />}
       {tela === 'taca' && <TelaTaca />}
+      {tela === 'online' && <TelaOnline />}
       {tela === 'temporada' && <FimTemporada />}
       {tela === 'janela' && <Janela />}
       {tela === 'fim' && <Aposentado />}
@@ -89,6 +93,12 @@ function Jogo() {
   const s = L.useLoja();
   const { modo, sit, fase, resultado, dica } = s;
   const mirando = fase === 'mira' || fase === 'entrada', palco = L.obterPalco(), fila = palco?.fila;
+  if (modo === 'online') return <>
+    <CampoOnline />
+    {dica && !resultado && mirando && <div key={dica.n} className="dica" role="status">{dica.texto}</div>}
+    {resultado && sit && fase !== 'replay' && <Manchete />}
+    {fase === 'replay' && <button className="replay" onClick={() => L.obterPalco()?.encerrar()}><b>Replay</b> toque para pular</button>}
+  </>;
   return (
     <>
       <header className="topo">
@@ -202,14 +212,15 @@ function Tabela() {
 function Manchete() {
   const { resultado, sit } = L.useLoja();
   const colega = L.obterPalco()?.vezDoColega;
-  const n = !colega ? narrar(resultado!, sit!) : L.obterPalco()!.sobra ? (resultado!.gol ? { titulo: 'GOL NA SOBRA!', sub: 'O goleiro soltou seu chute e o companheiro guardou.' } : { titulo: 'QUASE!', sub: 'Sobrou para o companheiro, mas não entrou.' }) : resultado!.gol ? { titulo: 'ASSISTÊNCIA!', sub: 'Passe seu, gol do companheiro.' } : { titulo: 'QUASE!', sub: 'O passe foi bom. A finalização, não.' };
+  const online = L.ler().modo === 'online' ? O.manchete(resultado!) : null;
+  const n = online ?? (!colega ? narrar(resultado!, sit!) : L.obterPalco()!.sobra ? (resultado!.gol ? { titulo: 'GOL NA SOBRA!', sub: 'O goleiro soltou seu chute e o companheiro guardou.' } : { titulo: 'QUASE!', sub: 'Sobrou para o companheiro, mas não entrou.' }) : resultado!.gol ? { titulo: 'ASSISTÊNCIA!', sub: 'Passe seu, gol do companheiro.' } : { titulo: 'QUASE!', sub: 'O passe foi bom. A finalização, não.' });
   const c = resultado!.comando;
   const selo = !colega && sit!.temAnel && resultado!.desfecho !== 'desarme'
     ? { perfeito: 'Contato perfeito', bom: 'Bom contato', ruim: c.atrasoContato < 0 ? 'Pegou cedo' : 'Pegou tarde' }[c.contato] : null;
   // Passe e jogada de meio: recado pequeno, que não cobre o lance.
   const leve = !resultado!.gol && (!!sit!.companheiros || !!sit!.meio);
   return (
-    <div className={`manchete ${leve ? 'leve' : ''} ${resultado!.gol || resultado!.desfecho === 'recebido' ? 'feliz' : 'triste'}`} role="status">
+    <div className={`manchete ${leve ? 'leve' : ''} ${(online ? online.bom : resultado!.gol || resultado!.desfecho === 'recebido') ? 'feliz' : 'triste'}`} role="status">
       <h2>{sit!.companheiros && !colega && <i className={resultado!.desfecho === 'recebido' ? 'certo' : 'errado'} aria-hidden="true">{resultado!.desfecho === 'recebido' ? '✓' : '✕'}</i>}{n.titulo}</h2>
       <p>{n.sub}</p>
       {selo && selo !== n.sub && <em className={c.contato}>{selo}</em>}
@@ -273,6 +284,7 @@ function Menu() {
               <div className="grupo"><button onClick={() => setNova(false)}><b>Cancelar</b></button><button aria-pressed onClick={C.recomecar}><b>Começar do zero</b></button></div></div>
           ) : <button className="secundario" onClick={() => setNova(true)}>Nova carreira</button>)}
           {!c && <button className="secundario" onClick={() => setConta(true)}>Já tenho uma carreira</button>}
+          <button className="secundario" onClick={O.abrirOnline}>Jogar online</button>
           <button className="secundario" aria-expanded={livre} onClick={() => setLivre(!livre)}>Treino livre e desafio</button>
           {livre && <>
           <div className="figurinhas">

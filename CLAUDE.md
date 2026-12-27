@@ -50,6 +50,8 @@ Drible: `core/drible.ts` monta a fila de marcadores (`criarFila`, `proximoMarcad
 
 Login: `src/config/nuvem.ts` vazio esconde a conta. O SQL com RLS está em `supabase/migrations/`.
 
+Online: `core/duelo.ts` tem as regras da disputa entre dois celulares e lê os recados (`Aviso`); `online/conexao.ts` liga pelo Supabase Realtime (projeto em `config/online.ts`, separado do login); `ui/duelo.ts` conduz a sala e as cobranças e `ui/Online.tsx` desenha. Cada celular repete o estado inteiro, então recado perdido não trava. Quem bate decide o resultado. Mudou regra do duelo ou formato do recado? Suba `VERSAO`. Meça com `npx tsx scripts/duelo.ts`.
+
 Coordenadas: metros, origem no centro do gol sobre a linha, x para a direita de quem ataca, y para cima, z para dentro do campo.
 
 ## Convenções

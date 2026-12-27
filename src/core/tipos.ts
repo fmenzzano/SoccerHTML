@@ -47,7 +47,7 @@ export interface Situacao {
   /** Nível de quem recebe e finaliza. Sem ele, a sobra é só sua ou de ninguém. */
   nivelTime?: number;
   /** Pênalti: canto que o goleiro escolheu. */
-  palpite?: { x: number; y: number };
+  palpite?: { x: number; y: number; /** Online: quem escolheu o canto salta com tudo. */ impulso?: number };
   /** Drible: para onde o marcador dá o bote, e quando (tempo real). */
   bote?: { lado: 1 | -1; quando: number };
   /** Fila de marcadores: de quem é a vez em `defensores`, e quantos são. */

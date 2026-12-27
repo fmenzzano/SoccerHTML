@@ -23,6 +23,8 @@ export interface Goleiro {
   segurou: boolean;
   semToqueAte: number;
   palpite: { x: number; y: number } | null;
+  /** Quanto o salto é mais explosivo que o normal. */
+  impulso: number;
   /** Segundos entre uma leitura e outra. */
   ritmo: number;
 }
@@ -52,6 +54,7 @@ export function novoGoleiro(nivel: number, x: number, z: number, rng: Rng): Gole
     segurou: false,
     semToqueAte: -1,
     palpite: null,
+    impulso: 1,
     ritmo: 0.1,
   };
 }
@@ -87,8 +90,8 @@ export function passoGoleiro(g: Goleiro, b: Bola, t: number, dt: number, vento: 
   if (passou && g.fase === 'salto') g.fase = 'caido';
   if (g.fase === 'caido') { cair(g, dt); return; }
 
-  const velMao = porAtributo(c.velMao, g.nivel);
-  const acel = porAtributo(c.acelMao, g.nivel);
+  const velMao = porAtributo(c.velMao, g.nivel) * g.impulso;
+  const acel = porAtributo(c.acelMao, g.nivel) * g.impulso ** 2;
   const falta = g.alvoT - t;
 
   if (g.fase === 'base') {

@@ -313,3 +313,15 @@ Um jogador saiu do 10º colocado na rodada 18, foi para o líder e ganhou o tít
 - **O nome começa sorteado e dá para mudar** em Minha vida, com até 16 letras.
 - **Acessório comprado conta na nota de vida, vestido ou não**, até três. Antes só contava o que estava na cabeça, na orelha e no pulso, e a tela não dizia: quem comprou tudo parava em 98.
 - **De 90 a 99 a tela diz quanto falta para 100** e o que conta. Antes dizia que não dava para melhorar.
+
+## Pênaltis online
+- **Sem login e sem servidor nosso.** Os dois celulares conversam por canais públicos do Supabase Realtime, com a chave pública. O apelido e o retrospecto ficam só no navegador.
+- **Sem proteção contra trapaça.** Quem mexer no código consegue ver o canto do outro. É jogo entre amigos.
+- **Cada celular repete o estado inteiro** a cada mudança e a cada 2,5 s, em vez de mandar eventos. Recado perdido não trava, e quem recarrega a página recupera o jogo pelo que o outro sabe.
+- **Quem bate faz a conta e publica o resultado antes de a bola sair.** Se o outro aparelho arredondar diferente, ele procura o chute vizinho que termina igual (`repetir`).
+- **A habilidade é igual para os dois** (atleta 80, goleiro 70) e não depende da carreira.
+- **O goleiro do duelo salta 30% mais explosivo.** Sem isso, bola forte no canto entrava em 100% das vezes mesmo com o canto certo, e escolher não valia nada. Agora o canto certo pega mais de 90%, e a bola perfeita no ângulo ainda entra. Lado errado é gol. Só vale no online.
+- **15 s para bater, 10 s para escolher o canto.** Passou, sai um chute fraco no meio ou o goleiro fica no meio.
+- **Quem defende vê de trás do gol**, com a arquibancada passada para o outro lado do campo.
+- **Caiu o sinal:** depois de 9 s o outro é avisado, espera, e com 1 minuto pode encerrar. Jogo encerrado assim não conta.
+- **A tabela `pulso` existe para o plano grátis não desligar o projeto.** Tem uma linha, só leitura, lida quando alguém abre o online.

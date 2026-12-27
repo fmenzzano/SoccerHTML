@@ -200,6 +200,8 @@ export const PADRAO = {
     redeRigidez: 620,
     redeAmortecimento: 26,
   },
+  /** Pênaltis online. `goleiro`: nível de quem você defende; `atributo`: de quem bate, igual para os dois. Segundos para decidir. */
+  duelo: { atributo: 80, goleiro: 70, impulso: 1.3, cantoX: 2.5, baixo: 0.5, alto: 1.8, mirar: 15, defender: 10 },
   goleiro: {
     reacao: [0.285, 0.2] as Par,
     erroLeitura: [0.62, 0.36] as Par,
@@ -224,6 +226,8 @@ export const PADRAO = {
     ventoMax: 1.2,
   },
   camera: {
+    /** Visão de quem defende, atrás do gol. */
+    goleiro: { y: 4, z: -12, olhaY: 3, meiaLargura: 4.1 },
     /** Largura do gol ÷ largura da tela. */
     golLargura: 0.54,
     /** Alturas na tela: 0 embaixo, 1 no topo. */
