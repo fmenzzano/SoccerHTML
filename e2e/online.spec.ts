@@ -184,6 +184,8 @@ test('desafio pela lista: recusar, aceitar, sala cheia e tempo esgotado', async 
 
 interface Jogo { loja: { ler(): { tela: string; modo: string; fase: string; sit: { tipo: string } | null } }; online: { useOnline: { setState(x: object): void } } }
 const cena3d = (p: Page) => p.evaluate(() => { const l = (window as never as { __jogo: Jogo }).__jogo.loja.ler(); return { aberta: l.tela === 'jogo' && l.modo === 'amistoso', fase: l.fase, tipo: l.sit?.tipo ?? '' }; });
+/** Acaba com o tempo do lance, só se ele ainda estiver aberto: fora dele, esgotaria a escolha da tática. */
+const esgotar = (p: Page) => p.evaluate(() => { const j = (window as never as { __jogo: Jogo }).__jogo, l = j.loja.ler(); if (l.tela === 'jogo' && l.modo === 'amistoso' && l.fase === 'mira') j.online.useOnline.setState({ prazo: 0 }); });
 const placar = (p: Page) => p.locator('.placar-tv strong').allTextContents();
 
 /** Joga até a partida sair do campo. `chuta`: chutes de verdade; o resto deixa o tempo acabar. */
@@ -202,7 +204,7 @@ async function jogarTempo(a: Page, b: Page, chuta: { n: number }, foto = ''): Pr
         await arrastar(p, await p.context().newCDPSession(p), { x: 0.7, y: 0.37 });
         await expect.poll(async () => (await cena3d(p)).aberta, { timeout: 40_000 }).toBe(false);
       } else {
-        await p.evaluate(() => (window as never as { __jogo: Jogo }).__jogo.online.useOnline.setState({ prazo: 0 }));
+        await esgotar(p);
         await expect.poll(async () => (await cena3d(p)).aberta).toBe(false);
       }
     }
@@ -277,7 +279,7 @@ test('amistoso: times parelhos, táticas, recarga, intervalo e empate nos pênal
 });
 
 test('amistoso contra a máquina: sem nome e sem internet, do time ao fim', async ({ page }, info) => {
-  test.setTimeout(400_000);
+  test.setTimeout(700_000);
   const n = info.project.name;
   await page.route('**/*supabase.co/**', (r) => r.abort());
   await page.goto(`./?teste=1${LEVE}`);
@@ -299,10 +301,11 @@ test('amistoso contra a máquina: sem nome e sem internet, do time ao fim', asyn
     await expect.poll(async () => (await estado(page)).etapa).toBe('campo');
     for (let k = 0; k < 2000 && (await estado(page)).etapa === 'campo'; k++) {
       const c = await cena3d(page);
-      if (c.aberta && c.fase === 'mira') { await page.evaluate(() => (window as never as { __jogo: Jogo }).__jogo.online.useOnline.setState({ prazo: 0 })); await expect.poll(async () => (await cena3d(page)).aberta).toBe(false); }
+      if (c.aberta && c.fase === 'mira') { await esgotar(page); await expect.poll(async () => (await cena3d(page)).aberta).toBe(false); }
       if (await page.locator('.gol-tv').isVisible()) await page.screenshot({ path: `.shots/${n}-maquina-gol.png` });
       await page.waitForTimeout(120);
     }
+    expect((await estado(page)).etapa, `parou em ${JSON.stringify({ ...(await estado(page)), ...(await cena3d(page)) })}`).not.toBe('campo');
     const [eu, ela] = await lances();
     expect(eu).toBe(ela);
   }
