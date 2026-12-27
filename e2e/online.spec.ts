@@ -126,6 +126,8 @@ test('convite, disputa inteira, recarga no meio e revanche', async ({ browser },
   await expect(a.getByRole('heading', { name: 'Você venceu!' })).toBeVisible();
   await expect(b.getByRole('heading', { name: 'Beto venceu' })).toBeVisible();
   await expect(a.getByText('Entre vocês dois')).toBeVisible();
+  // Na vitória o placar é amarelo; o overall não pode sumir no fundo dele.
+  expect(await a.locator('.time-over strong').first().evaluate((e) => { const c = getComputedStyle(e); return c.color === c.backgroundColor; })).toBe(false);
   await a.screenshot({ path: `.shots/${n}-online-fim.png` });
 
   const quem = (await estado(a)).bato;
