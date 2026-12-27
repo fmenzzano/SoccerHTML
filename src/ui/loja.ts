@@ -7,7 +7,7 @@ import type { Fase, Figurino, Online, Palco } from '../scene/palco';
 import { baixar, entrou, enviar } from '../save/nuvem';
 import { som } from '../audio/som';
 
-export type Modo = 'primeiro' | 'desafio' | 'treino' | 'teste' | 'partida' | 'treinoClube' | 'situacao' | 'tutorial' | 'online';
+export type Modo = 'primeiro' | 'desafio' | 'treino' | 'teste' | 'partida' | 'treinoClube' | 'situacao' | 'tutorial' | 'online' | 'amistoso';
 export type Treino = 'parada' | 'rolando' | 'falta';
 export type Tela = 'jogo' | 'menu' | 'placar' | 'criar' | 'contrato' | 'casa' | 'partida' | 'posjogo' | 'temporada' | 'janela' | 'fim' | 'situacoes' | 'aprender' | 'disputa' | 'conta' | 'taca' | 'online';
 

@@ -105,6 +105,7 @@ export function simular(s: Situacao, a: Atributos, c: Comando, grav?: Gravacao):
   const gol = novoGoleiro(s.goleiro.nivel, s.goleiro.x, s.goleiro.z, rng);
   gol.palpite = s.palpite ?? null;
   gol.impulso = s.palpite?.impulso ?? 1;
+  gol.plantado = s.palpite?.plantado ?? false;
 
   const naFalta = s.tipo === 'falta' && !c.cavadinha;
   const sigma = Math.hypot(sigmaChute(s, a, c), naFalta ? T.falta.loteria * Math.hypot(p0.x, p0.z) / 20 : 0);

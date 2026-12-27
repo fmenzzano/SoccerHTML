@@ -749,8 +749,6 @@ button.anel { background: none; border-radius: 50%; } .como-link { justify-self:
 @media (prefers-reduced-motion: reduce) { .gomos s, .fim-treino li, .ovr-treino em { animation: none !important; } }
 /* Online */
 .online .principal small { font-weight: 600; } a.principal { display: grid; place-items: center; text-decoration: none; }
-.campo select { font: 800 24px/1.2 var(--fonte); width: 100%; min-height: 56px; padding: 8px 12px; border: 0; border-radius: 8px; background: var(--papel); color: var(--tinta); }
-.campo select:disabled { opacity: .7; }
 .eu-online { display: flex; align-items: center; gap: 6px; font-size: 20px; } .eu-online .texto { width: auto; min-height: 44px; }
 .recado-online { background: var(--brasa-escura); padding: 10px 12px; border-radius: 8px; }
 .presentes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .presentes .secundario { width: auto; }
@@ -765,3 +763,12 @@ button.anel { background: none; border-radius: 50%; } .como-link { justify-self:
 .online-contexto { top: calc(env(safe-area-inset-top) + 96px); right: 84px; } .online-contexto .tempo { position: absolute; right: -72px; top: 0; width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; background: var(--sol); color: var(--tinta); font: 800 34px/1 var(--fonte); text-shadow: none; } .online-contexto .tempo.acaba { background: var(--brasa); }
 .cantos button { position: absolute; display: grid; place-items: center; border: 2px solid rgb(255 246 224 / .8); background: rgb(255 201 31 / .22); color: var(--papel); } .cantos button:active { background: rgb(255 201 31 / .6); } .cantos button:disabled { opacity: .35; } .cantos button.foi { opacity: 1; background: var(--sol); color: var(--tinta); }
 .cobre { position: absolute; inset: 0; z-index: 5; display: grid; align-items: end; background: rgb(6 15 31 / .72); } .folha .cobre { position: fixed; } .cobre > div { display: grid; gap: 12px; padding: 20px 16px calc(env(safe-area-inset-bottom) + 20px); background: var(--noite-2); } .cobre h2 { font-size: 28px; line-height: 1.1; font-weight: 800; }
+.times { display: grid; gap: 12px; } .times .mercado .meu { box-shadow: inset 0 0 0 2px var(--sol); }
+.time-escolhido { display: flex !important; } .time-escolhido .secundario { width: auto; }
+.duelo-sala > p { grid-column: 1 / -1; font-size: 20px; font-weight: 800; }
+.jogos-online { list-style: none; margin: 6px 0 0; padding: 0; width: 100%; display: grid; gap: 5px; } .jogos-online li { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 8px; background: var(--noite-2); border-left: 5px solid var(--brasa); } .jogos-online li.ganhei { border-color: var(--mar); } .jogos-online b { font-size: 20px; white-space: nowrap; } .jogos-online span { margin-left: auto; font-size: 16px; text-align: right; }
+.taticas { display: grid; gap: 9px; } .taticas button { display: grid; gap: 1px; text-align: left; padding: 11px 14px; border-radius: 10px; background: var(--noite-2); } .taticas b { font-size: 26px; line-height: 1.1; font-weight: 800; } .taticas span { font-size: 19px; } .taticas small { font-size: 16px; color: #c3cee0; } .taticas button:disabled { opacity: .45; } .taticas [aria-pressed='true'], .taticas [aria-pressed='true']:disabled { opacity: 1; background: var(--sol); color: var(--tinta); } .taticas [aria-pressed='true'] small { color: var(--tinta); }
+.nomes-online { display: flex; justify-content: space-between; padding: 0 14px 8px; } .nomes-online b { font-weight: 800; max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vez-dele { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 10px 16px 12px; background: var(--papel-2); color: var(--tinta); font-size: 26px; line-height: 1.1; animation: entra 220ms ease-out both; } .vez-dele b { font-weight: 800; }
+.taticas-agora { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: 19px; } .taticas-agora em { flex: 1 0 100%; font-style: normal; color: var(--sol); font-weight: 800; }
+.chapa.lance .conta { font-style: normal; display: inline-flex; align-items: center; gap: 4px; align-self: stretch; padding: 0 10px; background: var(--brasa); color: var(--tinta); font-weight: 800; font-size: 22px; } .chapa.lance .conta svg { width: 20px; height: 20px; }

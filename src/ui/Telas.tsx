@@ -362,7 +362,7 @@ function Contagem() {
 }
 
 /** Vinheta do gol: cobre o campinho com a cor de quem marcou, e o número vira. */
-function GolNaTv({ lados, de, nosso, quem }: { lados: readonly (readonly [ClubeBase, number])[]; de: ClubeBase; nosso: boolean; quem: string }) {
+export function GolNaTv({ lados, de, nosso, quem }: { lados: readonly (readonly [ClubeBase, number])[]; de: ClubeBase; nosso: boolean; quem: string }) {
   return (
     <div className={`gol-tv ${nosso ? 'nosso' : 'deles'}`} role="status" style={{ '--c1': de.c1, '--c2': de.c2 } as CSSProperties}>
       <i /><i /><div><strong>{nosso ? 'GOOOL!' : `Gol ${deQuem(de.nome)}`}</strong>

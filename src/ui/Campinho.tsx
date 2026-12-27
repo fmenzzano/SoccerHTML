@@ -63,8 +63,8 @@ function estrela(x: CanvasRenderingContext2D, cx: number, cy: number, r: number)
   x.fillStyle = '#ffc91f'; x.strokeStyle = TINTA; x.lineWidth = 0.4; x.lineJoin = 'round'; x.stroke(); x.fill();
 }
 
-export function Campinho({ p, sit, pele, cabelo, rapido, calmo, ...cores }: Cores & { p: Partida; sit: Situacao | null; pele: number; cabelo: string; rapido: boolean; /** Menos movimento. */ calmo: boolean }) {
-  const ref = useRef<HTMLCanvasElement>(null), jogo = useRef<Jogada | null>(null), agora = useRef({ cores, pele, cabelo, rapido, calmo }), visto = useRef(p.min), cobradas = useRef(p.disputa ? p.disputa.nos.length + p.disputa.eles.length : 0);
+export function Campinho({ p, sit, pele, cabelo, rapido, calmo, eco = 0, ...cores }: Cores & { p: Partida; sit: Situacao | null; pele: number; cabelo: string; rapido: boolean; /** Menos movimento. */ calmo: boolean; /** Online: o desfecho chega depois do minuto; mudou, encena de novo. */ eco?: number }) {
+  const ref = useRef<HTMLCanvasElement>(null), jogo = useRef<Jogada | null>(null), agora = useRef({ cores, pele, cabelo, rapido, calmo }), visto = useRef(p.min * 100 + eco), cobradas = useRef(p.disputa ? p.disputa.nos.length + p.disputa.eles.length : 0);
   useEffect(() => { agora.current = { cores, pele, cabelo, rapido, calmo }; });
   useEffect(() => {
     const j = (jogo.current ??= new Jogada({ p, sit }));
@@ -77,14 +77,14 @@ export function Campinho({ p, sit, pele, cabelo, rapido, calmo, ...cores }: Core
     }
     cobradas.current = n;
     if (p.fim) j.encerrar();
-    if (p.min === visto.current) return;
-    visto.current = p.min;
+    if (p.min * 100 + eco === visto.current) return;
+    visto.current = p.min * 100 + eco;
     for (const l of p.linhas.slice(-3)) {
       if (l.min !== p.min || (l.quem !== 'nos' && l.quem !== 'eles')) continue;
       const fim: Desfecho | null = l.tipo === 'golNosso' || l.tipo === 'golEmbalo' || l.tipo === 'golDeles' || l.tipo === 'golContra' ? 'gol' : l.tipo === 'perigo' ? 'fora' : l.tipo === 'defesa' || l.tipo === 'contra' || l.tipo === 'embalo' ? 'defesa' : null;
       if (fim) j.finalizar(l.quem === 'nos' ? 0 : 1, fim);
     }
-  }, [p, sit]);
+  }, [p, sit, eco]);
   useEffect(() => {
     const tela = ref.current!, x = tela.getContext('2d', { alpha: false })!;
     let raf = 0, antes = performance.now(), t = 0, esc = 1, fundo: HTMLCanvasElement | null = null, px = 1, nitido = false, papeis: Papel[] = [], festa = false;

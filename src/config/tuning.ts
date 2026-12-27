@@ -200,6 +200,17 @@ export const PADRAO = {
     redeRigidez: 620,
     redeAmortecimento: 26,
   },
+  /** Amistoso online. `lances` por tempo para cada lado; a tática soma o que você cria e o que cede. */
+  amistoso: {
+    atributo: 78, time: 72, rival: 74,
+    lances: 2, maximo: 4, vantagem: 0.12, limpo: 0.4, aperto: 8,
+    cria: { defesa: -0.5, meio: 0, ataque: 0.7 }, cede: { defesa: -0.5, meio: 0, ataque: 0.7 },
+    /** Diferença de força aceita entre os dois times. */
+    perto: 4,
+    narra: 0.16,
+    /** Segundos para jogar um lance e para escolher a tática. */
+    jogar: 25, escolher: 30,
+  },
   /** Pênaltis online. `goleiro`: nível de quem você defende; `atributo`: de quem bate, igual para os dois. Segundos para decidir. */
   duelo: { atributo: 80, goleiro: 70, impulso: 1.3, cantoX: 2.5, baixo: 0.5, alto: 1.8, mirar: 15, defender: 10 },
   goleiro: {
@@ -212,6 +223,8 @@ export const PADRAO = {
     alcance: [2.8, 2.95] as Par,
     velPasso: [2.1, 2.5] as Par,
     raioMao: 0.185,
+    /** Até onde vai, para cada lado, quem ficou parado no meio (online). */
+    plantado: 1.3,
     encaixaAte: [17, 23] as Par,
     frango: [0.05, 0.004] as Par,
     recuo: 1.1,
@@ -226,8 +239,8 @@ export const PADRAO = {
     ventoMax: 1.2,
   },
   camera: {
-    /** Visão de quem defende, atrás do gol. */
-    goleiro: { y: 4, z: -12, olhaY: 3, meiaLargura: 4.1 },
+    /** Visão de quem defende: atrás de quem bate, com o gol perto. */
+    goleiro: { y: 3.6, z: 17.5, olhaY: 0, meiaLargura: 4.1 },
     /** Largura do gol ÷ largura da tela. */
     golLargura: 0.54,
     /** Alturas na tela: 0 embaixo, 1 no topo. */

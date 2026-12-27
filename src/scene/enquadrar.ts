@@ -32,11 +32,11 @@ export function enquadrar(bx: number, bz: number, aspecto: number, q: Quadro): Q
   return q;
 }
 
-/** Do alto da arquibancada, atrás do gol: é o que vê quem defende um pênalti. */
+/** Quem defende um pênalti vê o goleiro de frente, com o gol grande para tocar no canto. */
 export function enquadrarGoleiro(aspecto: number, q: Quadro): Quadro {
   const c = T.camera.goleiro;
   q.x = 0; q.y = c.y; q.z = c.z; q.ox = 0; q.oy = c.olhaY; q.oz = 0;
-  q.fov = (Math.atan(c.meiaLargura / Math.hypot(c.z, c.y) / aspecto) * 360) / Math.PI;
+  q.fov = (Math.atan(c.meiaLargura / Math.hypot(c.z, c.y - 1.2) / aspecto) * 360) / Math.PI;
   return q;
 }
 

@@ -45,7 +45,7 @@ export interface Escuta {
   contexto(perdido: boolean): void;
 }
 
-/** Pênalti online: quem bate entrega o comando e espera o goleiro; quem defende olha de trás do gol. */
+/** Pênalti online: quem bate entrega o comando e espera o goleiro; quem defende vê o goleiro de frente e o gol de perto. */
 export interface Online { defende: boolean; mirou(c: Comando): void }
 
 export interface Uniforme { camisa: string; calcao: string; meiao: string; numero: string }
@@ -234,7 +234,7 @@ export class Palco {
 
   montar(s: Situacao, a: Atributos, fig: Figurino | null = null, online: Online | null = null): void {
     this.pararFesta();
-    this.online = online; this.mirou = false; this.estadio.olharDoGol(!!online?.defende);
+    this.online = online; this.mirou = false;
     this.trocarCorpo(this.pacote);
     this.atr = a;
     this.vezDoColega = false;
@@ -856,7 +856,6 @@ export class Palco {
             while (this.proxEvento < this.grav.eventos.length && this.grav.eventos[this.proxEvento]!.t < this.tVoo) this.proxEvento++;
             this.rastro.limpar(); this.confete.pontos.visible = false;
             { const o = Math.min(this.grav.n - 1, Math.floor(this.tVoo / DT)) * PASSO_QUADRO; this.origemReplay = { x: this.grav.quadros[o]!, z: Math.max(4, this.grav.quadros[o + 2]!) }; }
-            this.estadio.olharDoGol(false);
             this.mudar('replay'); this.posicionarCamera(0);
           } else this.encerrar();
         }
@@ -1024,7 +1023,7 @@ export class Palco {
     }
     // No replay a câmera fica por cima do ombro: só a bola e o gol interessam.
     if (f === 'replay' && !s.companheiros) e.esconder(0);
-    else if (f === 'voo' && !s.companheiros && !this.online?.defende && !this.reduzirMovimento && (nv ? Math.hypot(this.cam.position.x - p.pelve.x, this.cam.position.z - p.pelve.z) < 1.9 || this.cam.position.z < p.pelve.z : this.tFase > 0.1)) e.esconder(0);
+    else if (f === 'voo' && !s.companheiros && !this.reduzirMovimento && (nv ? Math.hypot(this.cam.position.x - p.pelve.x, this.cam.position.z - p.pelve.z) < 1.9 || this.cam.position.z < p.pelve.z : this.tFase > 0.1)) e.esconder(0);
     else {
       if (f !== this.faseDesenhada) { this.faseDesenhada = f; this.tTroca = 0; for (const j of JUNTAS_POSE) this.poseTroca[j].copy(this.poseAntes[j]); }
       this.tTroca += dt;
@@ -1032,7 +1031,7 @@ export class Palco {
       const dura = f === 'golpe' ? 0.07 : 0.24;
       if (!nv && this.tTroca < dura && this.poseTroca.pelve.distanceToSquared(p.pelve) < 1.4) misturar(p, this.poseTroca, this.tTroca / dura);
       for (const j of JUNTAS_POSE) this.poseAntes[j].copy(p[j]);
-      e.desenhar(0, p, !this.online?.defende);
+      e.desenhar(0, p, true);
     }
 
     // Goleiro
@@ -1046,7 +1045,7 @@ export class Palco {
       PF.set(g.x, 0, g.z); PT.set(g.x, 1.42, g.z); PM.set(g.x, 1.08, g.z + 0.3);
       poseGoleiro(p, PF, PT, PM, 0, this.relogio);
     }
-    e.desenhar(1, p, !!this.online?.defende && f !== 'replay');
+    e.desenhar(1, p, false);
 
     // Defensores
     if (s.companheiros || s.tipo === 'drible') this.desenharGente(s, voando, dt, o);
